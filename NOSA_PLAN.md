@@ -81,6 +81,7 @@ Bốn bản kiến trúc dưới đây là **trạng thái mục tiêu**. Mỗi 
 
 | Mã | Năng lực | Người dùng | Epic | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-04 | E0-T03 `[~]` | Đã thay logo, favicon, icon, logo email (commit `287981df02`); trang đăng nhập dùng `CUSTOM_LOGO_URL`. Đổi "Zulip" → "Uway Chat" trong bản dịch vi: web 43 chuỗi, server 218 dòng (giữ Zulip Cloud, Zulip Server, Botserver, API Zulip, cộng đồng/phát triển Zulip, app tải về). **Phát hiện E0-T07:** 358 chuỗi server có msgstr = msgid tiếng Anh (354 có sẵn từ upstream), web 16; con số "server 100%" trước đó chỉ đếm chuỗi không trống | `msgfmt --check-format` OK; `./tools/lint --skip gitlint` pass; ảnh trang đăng nhập vi 400px hiện logo và "Uway Chat" |
 | 2026-12-04 | E0-T01 `[x]` | Tạo logo `static/images/nosa/uway-icon.svg` + PNG 16/32/48/128/180/192/512. Tên miền dời sang E8 theo founder | AT-E0-01: file logo có trong `static/images/nosa/`, màu ghi ở mục 9; `rsvg-convert` render, xem ảnh 512px và 32px rõ |
 | 2026-12-04 | E0-T01 `[~]` | Founder chốt tên hiển thị Uway Chat, màu `#008253` (mục 9). Chờ logo, tên miền | Mục 9 |
 | B1 | Trao đổi nội bộ (nhóm, chủ đề, tin riêng) | Nhân viên | Có sẵn + E4 | Có sẵn |

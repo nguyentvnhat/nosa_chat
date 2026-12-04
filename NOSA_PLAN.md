@@ -81,6 +81,7 @@ Bốn bản kiến trúc dưới đây là **trạng thái mục tiêu**. Mỗi 
 
 | Mã | Năng lực | Người dùng | Epic | Trạng thái |
 |---|---|---|---|---|
+| 2026-12-04 | E0-T01 `[x]` | Tạo logo `static/images/nosa/uway-icon.svg` + PNG 16/32/48/128/180/192/512. Tên miền dời sang E8 theo founder | AT-E0-01: file logo có trong `static/images/nosa/`, màu ghi ở mục 9; `rsvg-convert` render, xem ảnh 512px và 32px rõ |
 | 2026-12-04 | E0-T01 `[~]` | Founder chốt tên hiển thị Uway Chat, màu `#008253` (mục 9). Chờ logo, tên miền | Mục 9 |
 | B1 | Trao đổi nội bộ (nhóm, chủ đề, tin riêng) | Nhân viên | Có sẵn + E4 | Có sẵn |
 | B2 | Giao việc nhanh trong chat | Mọi người | E1, E5 | Chưa có |
@@ -335,7 +336,7 @@ cho Agent sẵn sàng.
 **Ảnh hưởng kiến trúc:** Hệ thống (thương hiệu), Dữ liệu (DB mới), Vận hành
 (dev setup).
 
-- [~] **E0-T01 🧑 Chốt thương hiệu.** (Đã chốt tên Uway Chat, màu `#008253`; chờ logo và tên miền.) Tên hiển thị, logo (SVG + PNG các cỡ),
+- [x] **E0-T01 🧑 Chốt thương hiệu.** (Uway Chat, màu `#008253`, logo tạm `static/images/nosa/uway-icon.svg`; tên miền để E8.) Tên hiển thị, logo (SVG + PNG các cỡ),
   màu chủ đạo, tên miền.
   - AT-E0-01: Có file logo trong `static/images/nosa/` và bảng màu ghi trong
     mục 9.
@@ -888,7 +889,7 @@ Trả lời từng câu và ghi vào nhật ký. Một câu "không" = dừng, b
 | 2026-12-04 | Bổ sung | Thêm rà soát bảo mật, thử tải, kiểm tra giấy phép, tài liệu người dùng; xử lý xác thực app di động (ADR-014) | Founder |
 | 2026-12-04 | Database | Giữ DB riêng `nosa_agent` (ADR-002) | Founder |
 | 2026-12-04 | Ngôn ngữ | Bổ sung Việt hóa đầy đủ và tiếng Việt mặc định (E0-T07 → T09) | Founder |
-| 2026-12-04 | E0-T01 Thương hiệu | Tên hiển thị: **Uway Chat**. Màu chủ đạo: **`#008253`**. Còn thiếu: logo (SVG + PNG), tên miền. Tên nội bộ dự án/code vẫn là `nosa` (`nosa_agent`, `docs/nosa/`) | Founder |
+| 2026-12-04 | E0-T01 Thương hiệu | Tên hiển thị: **Uway Chat**. Màu chủ đạo: **`#008253`**. Logo: bản đơn giản do Claude tạo (bong bóng chat `#008253`, chữ U trắng), thay được sau. Tên miền: để sau, chốt trước E8. Tên nội bộ dự án/code vẫn là `nosa` (`nosa_agent`, `docs/nosa/`) | Founder |
 | | ADR-004 Vị trí code Agent | | |
 | | ADR-005 / E4-T01 Mức giao diện | | |
 | | ADR-008 Channel nhà và bình luận qua topic | | |

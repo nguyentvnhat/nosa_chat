@@ -299,6 +299,14 @@ def parse_my_tasks(content: str) -> int | None:
     return max(1, int(match.group("page") or 1))
 
 
+_DONE = re.compile(r"(?:da\s+)?xong(?:\s+roi)?|done")
+
+
+def is_done_message(content: str) -> bool:
+    """Whether a message in a task topic says the task is done ("xong")."""
+    return _DONE.fullmatch(fold(content.strip()).strip(" .!")) is not None
+
+
 def strip_bot_mention(content: str, bot_name: str, bot_user_id: int) -> str | None:
     """Removes a leading mention of the bot; None if it doesn't start with one."""
     match = _MENTION.match(content.strip())

@@ -120,6 +120,8 @@ class Task(Base):
     # The chat message that created the task; unique so a redelivered
     # event cannot create it twice (AT-E1-13).
     source_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # The bot's task card in the topic; reacting to it completes the task.
+    card_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"))
     recurrence_rule: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

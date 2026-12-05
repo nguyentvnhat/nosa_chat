@@ -17,6 +17,8 @@ from typing import Any
 from nosa_agent.zulip_api import ZulipClient, ZulipError
 
 GUEST_ROLE = 600
+# Zulip roles: owner 100, administrator 200, moderator 300.
+MODERATOR_ROLE = 300
 CACHE_SECONDS = 30.0
 
 
@@ -56,3 +58,10 @@ class ZulipAccessChecker:
                 lambda: self.client.is_subscribed(user_id, stream_id),
             )
         )
+
+    def is_moderator(self, user_id: int) -> bool:
+        try:
+            user = self._cached(("user", user_id, 0), lambda: self.client.get_user(user_id))
+        except ZulipError:
+            return False
+        return bool(user.get("is_active")) and int(user.get("role", GUEST_ROLE)) <= MODERATOR_ROLE

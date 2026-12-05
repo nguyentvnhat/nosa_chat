@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Connection
@@ -16,18 +16,29 @@ from nosa_agent.commands import (
     AssignCommand,
     CommandError,
     fold,
+    is_done_message,
     parse_assign,
     parse_my_tasks,
     render_error,
     strip_bot_mention,
 )
-from nosa_agent.domain import AccessChecker, PermissionDeniedError, TaskService, TaskSnapshot
+from nosa_agent.domain import (
+    AccessChecker,
+    DomainError,
+    PermissionDeniedError,
+    TaskService,
+    TaskSnapshot,
+)
 from nosa_agent.zulip_api import ZulipClient, ZulipError
 
 logger = logging.getLogger(__name__)
 
 USERS_CACHE_SECONDS = 60.0
 MY_TASKS_PAGE_SIZE = 20
+# ✅ and ✔️; either one on a task card completes the task.
+CHECK_EMOJI_CODES = {"2705", "2714"}
+# Removing the reaction within this time reopens the task (AT-E1-18).
+UNDO_WINDOW = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -96,6 +107,9 @@ class Bot:
             self.client.send_direct_message(place.user_ids, content)
 
     def handle(self, event: dict[str, Any]) -> None:
+        if event.get("type") == "reaction":
+            self.handle_reaction(event)
+            return
         if event.get("type") != "message":
             return
         message = event["message"]
@@ -105,6 +119,8 @@ class Bot:
         content = strip_bot_mention(message["content"], self.name, self.user_id)
         if message["type"] == "stream":
             if content is None:
+                if is_done_message(message["content"]):
+                    self.complete_from_topic(message)
                 return
             place = Place(int(message["stream_id"]), str(message["subject"]))
         else:
@@ -127,6 +143,62 @@ class Bot:
             self.reply(place, messages.text(language, "assign_in_channel"))
             return
         self.assign(command, message, place, place.stream_id, language)
+
+    def _post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
+        user = self.directory.find("", user_id)
+        name = mention(user[0]) if user else f"@**|{user_id}**"
+        self.client.send_stream_message(
+            task.home_stream_id, task.topic_name, messages.text(self.language(), key, user=name)
+        )
+
+    def _complete(self, user_id: int, task: TaskSnapshot) -> None:
+        try:
+            with self.transaction() as connection:
+                TaskService(connection, self.access).complete_task(
+                    user_id, task.id, expected_version=task.version
+                )
+        except PermissionDeniedError:
+            # AT-E1-17: only the task's people and moderators complete it.
+            logger.info("Ignored completion of task #%d by a user without permission", task.number)
+            return
+        except DomainError as error:
+            logger.info("Could not complete task #%d: %s", task.number, type(error).__name__)
+            return
+        self._post_in_task_topic(task, "completed", user_id)
+
+    def complete_from_topic(self, message: dict[str, Any]) -> None:
+        with self.transaction() as connection:
+            task = TaskService(connection, self.access).find_task_by_topic(
+                int(message["stream_id"]), str(message["subject"])
+            )
+        if task is not None and task.status != "done":
+            self._complete(int(message["sender_id"]), task)
+
+    def handle_reaction(self, event: dict[str, Any]) -> None:
+        user_id = int(event["user_id"])
+        if user_id == self.user_id or event.get("emoji_code") not in CHECK_EMOJI_CODES:
+            return
+        with self.transaction() as connection:
+            task = TaskService(connection, self.access).find_task_by_card(int(event["message_id"]))
+        if task is None:
+            return
+        if event.get("op") == "add":
+            if task.status != "done":
+                self._complete(user_id, task)
+            return
+        if task.status != "done" or task.done_at is None:
+            return
+        if self.now() - task.done_at > UNDO_WINDOW:
+            return
+        try:
+            with self.transaction() as connection:
+                TaskService(connection, self.access).reopen_task(
+                    user_id, task.id, expected_version=task.version
+                )
+        except DomainError as error:
+            logger.info("Could not reopen task #%d: %s", task.number, type(error).__name__)
+            return
+        self._post_in_task_topic(task, "reopened", user_id)
 
     def _stream_name(self, stream_id: int) -> str:
         if stream_id not in self._stream_names:
@@ -245,7 +317,9 @@ class Bot:
             dates=dates,
             priority=messages.priority_label(language, task.priority),
         )
-        self.client.send_stream_message(task.home_stream_id, task.topic_name, card)
+        card_id = self.client.send_stream_message(task.home_stream_id, task.topic_name, card)
+        with self.transaction() as connection:
+            TaskService(connection, self.access).attach_card(task.id, card_id)
         link = topic_link(stream_name, task.topic_name)
         self.reply(place, messages.text(language, "created", link=link, assignee=mention(assignee)))
         if int(assignee["user_id"]) != int(message["sender_id"]):

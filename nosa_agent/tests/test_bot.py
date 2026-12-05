@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -8,15 +8,17 @@ from sqlalchemy import Connection, func, select
 
 from nosa_agent.bot import Bot
 from nosa_agent.commands import TIMEZONE
-from nosa_agent.store.models import Board, Task
+from nosa_agent.domain import TaskService
+from nosa_agent.store.models import Board, BoardColumn, Task
 from nosa_agent.zulip_api import ZulipError
 
-BOT = {"user_id": 29, "full_name": "Trợ lý", "is_active": True}
-IAGO = {"user_id": 1, "full_name": "Iago", "is_active": True}
-LAN = {"user_id": 2, "full_name": "Lan", "is_active": True}
-LAN_2 = {"user_id": 3, "full_name": "Lan", "is_active": True}
-GONE = {"user_id": 4, "full_name": "Old Staff", "is_active": False}
-OUTSIDER = {"user_id": 5, "full_name": "Khách", "is_active": True}
+BOT: dict[str, Any] = {"user_id": 29, "full_name": "Trợ lý", "is_active": True}
+IAGO: dict[str, Any] = {"user_id": 1, "full_name": "Iago", "is_active": True}
+LAN: dict[str, Any] = {"user_id": 2, "full_name": "Lan", "is_active": True}
+LAN_2: dict[str, Any] = {"user_id": 3, "full_name": "Lan", "is_active": True}
+GONE: dict[str, Any] = {"user_id": 4, "full_name": "Old Staff", "is_active": False}
+OUTSIDER: dict[str, Any] = {"user_id": 5, "full_name": "Khách", "is_active": True}
+COLLEAGUE: dict[str, Any] = {"user_id": 6, "full_name": "Đồng Nghiệp", "is_active": True}
 STREAM_ID = 10
 NOW = datetime(2026, 12, 4, 10, 0, tzinfo=TIMEZONE)
 
@@ -53,7 +55,16 @@ class FakeZulip:
 
 class FakeAccess:
     def can_view_stream(self, user_id: int, stream_id: int) -> bool:
-        return user_id in {BOT["user_id"], IAGO["user_id"], LAN["user_id"], LAN_2["user_id"]}
+        return user_id in {
+            BOT["user_id"],
+            IAGO["user_id"],
+            LAN["user_id"],
+            LAN_2["user_id"],
+            COLLEAGUE["user_id"],
+        }
+
+    def is_moderator(self, user_id: int) -> bool:
+        return False
 
 
 def make_bot(connection: Connection, zulip: FakeZulip, language: str = "vi") -> Bot:
@@ -107,7 +118,7 @@ def tasks(connection: Connection) -> list[Any]:
 
 @pytest.fixture
 def zulip() -> FakeZulip:
-    return FakeZulip([BOT, IAGO, LAN, GONE, OUTSIDER])
+    return FakeZulip([BOT, IAGO, LAN, GONE, OUTSIDER, COLLEAGUE])
 
 
 def test_assign_creates_task_card_reply_and_dm(connection: Connection, zulip: FakeZulip) -> None:
@@ -277,3 +288,105 @@ def test_my_tasks_in_a_channel_replies_privately(connection: Connection, zulip: 
     [(kind, where, reply)] = zulip.sent
     assert (kind, where) == ("direct", (IAGO["user_id"],))
     assert reply == "Bạn không có việc nào đang mở."
+
+
+def reaction(message_id: int, user: dict[str, Any], op: str = "add", code: str = "2705") -> Any:
+    return {
+        "type": "reaction",
+        "op": op,
+        "message_id": message_id,
+        "user_id": user["user_id"],
+        "emoji_code": code,
+        "emoji_name": "check",
+    }
+
+
+def created_task(connection: Connection, zulip: FakeZulip) -> tuple[Bot, Any, int]:
+    """A bot with one task for Lan; returns the bot, the task and its card id."""
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    card_id = 1
+    task = connection.execute(select(Task.id, Task.topic_name, Task.card_message_id)).one()
+    assert task.card_message_id == card_id
+    return bot, task, card_id
+
+
+def status_and_column(connection: Connection) -> tuple[str, str]:
+    row = connection.execute(
+        select(Task.status, BoardColumn.name).join(BoardColumn, Task.column_id == BoardColumn.id)
+    ).one()
+    return row.status, row.name
+
+
+def test_check_reaction_completes_task(connection: Connection, zulip: FakeZulip) -> None:
+    bot, task, card_id = created_task(connection, zulip)
+    zulip.sent.clear()
+    bot.handle(reaction(card_id, LAN))
+    assert status_and_column(connection) == ("done", "Xong")
+    [(_, where, reply)] = zulip.sent
+    assert where == (STREAM_ID, task.topic_name)
+    assert reply == ":check: @**Lan|2** đã hoàn thành việc này."
+
+
+def test_reaction_without_permission_changes_nothing(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    # AT-E1-17
+    bot, _, card_id = created_task(connection, zulip)
+    zulip.sent.clear()
+    bot.handle(reaction(card_id, COLLEAGUE))
+    assert status_and_column(connection) == ("active", "Cần làm")
+    assert zulip.sent == []
+
+
+def test_other_reactions_are_ignored(connection: Connection, zulip: FakeZulip) -> None:
+    bot, _, card_id = created_task(connection, zulip)
+    bot.handle(reaction(card_id, LAN, code="1f44d"))
+    bot.handle(reaction(card_id + 100, LAN))
+    assert status_and_column(connection) == ("active", "Cần làm")
+
+
+def test_removing_check_within_five_minutes_reopens(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    # AT-E1-18
+    bot, task, card_id = created_task(connection, zulip)
+    doing = connection.execute(
+        select(BoardColumn.id).where(BoardColumn.name == "Đang làm")
+    ).scalar_one()
+    with connection.begin_nested():
+        TaskService(connection, FakeAccess()).move_task(
+            LAN["user_id"], task.id, expected_version=1, column_id=doing
+        )
+    bot.handle(reaction(card_id, LAN))
+    zulip.sent.clear()
+
+    bot.now = lambda: datetime.now(timezone.utc) + timedelta(minutes=4)
+    bot.handle(reaction(card_id, LAN, op="remove"))
+    assert status_and_column(connection) == ("active", "Đang làm")
+    assert "đã mở lại việc này" in zulip.sent[-1][2]
+
+
+def test_removing_check_later_keeps_task_done(connection: Connection, zulip: FakeZulip) -> None:
+    bot, _, card_id = created_task(connection, zulip)
+    bot.handle(reaction(card_id, LAN))
+    bot.now = lambda: datetime.now(timezone.utc) + timedelta(minutes=6)
+    bot.handle(reaction(card_id, LAN, op="remove"))
+    assert status_and_column(connection) == ("done", "Xong")
+
+
+@pytest.mark.parametrize("word", ["xong", "Xong!", "đã xong", "xong rồi", "done"])
+def test_done_message_in_task_topic_completes(
+    connection: Connection, zulip: FakeZulip, word: str
+) -> None:
+    bot, task, _ = created_task(connection, zulip)
+    event = stream_event(word, message_id=500, sender=LAN)
+    event["message"]["subject"] = task.topic_name
+    bot.handle(event)
+    assert status_and_column(connection) == ("done", "Xong")
+
+
+def test_done_message_elsewhere_is_ignored(connection: Connection, zulip: FakeZulip) -> None:
+    bot, _, _ = created_task(connection, zulip)
+    bot.handle(stream_event("xong", message_id=500, sender=LAN))
+    assert status_and_column(connection) == ("active", "Cần làm")

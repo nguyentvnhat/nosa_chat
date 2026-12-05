@@ -23,6 +23,8 @@ OTHER_STREAM = 20
 ALICE = 1
 BOB = 2
 OUTSIDER = 3
+CAROL = 4
+MODERATOR = 5
 VN = timezone(timedelta(hours=7))
 
 
@@ -33,10 +35,21 @@ class FakeAccess:
     def can_view_stream(self, user_id: int, stream_id: int) -> bool:
         return (user_id, stream_id) in self.visible
 
+    def is_moderator(self, user_id: int) -> bool:
+        return user_id == MODERATOR
+
 
 @pytest.fixture
 def service(connection: Connection) -> TaskService:
-    access = FakeAccess({(ALICE, STREAM), (BOB, STREAM), (ALICE, OTHER_STREAM)})
+    access = FakeAccess(
+        {
+            (ALICE, STREAM),
+            (BOB, STREAM),
+            (CAROL, STREAM),
+            (MODERATOR, STREAM),
+            (ALICE, OTHER_STREAM),
+        }
+    )
     return TaskService(connection, access)
 
 
@@ -301,3 +314,29 @@ def test_open_tasks_assigned_to(
         no_due_urgent.title,
         no_due_low.title,
     ]
+
+
+def test_only_task_people_and_moderators_complete(service: TaskService, board_id: int) -> None:
+    task = create(service, board_id)
+    with pytest.raises(PermissionDeniedError):
+        service.complete_task(CAROL, task.id, expected_version=1)
+    done = service.complete_task(MODERATOR, task.id, expected_version=1)
+    with pytest.raises(PermissionDeniedError):
+        service.reopen_task(CAROL, task.id, expected_version=done.version)
+    # The creator can reopen it.
+    service.reopen_task(ALICE, task.id, expected_version=done.version)
+
+
+def test_find_task_by_card_and_topic(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    task = create(service, board_id)
+    service.attach_card(task.id, 777)
+    found = service.find_task_by_card(777)
+    assert found is not None
+    assert found.id == task.id
+    assert found.version == 1
+    assert len(events(connection, task.id)) == 1
+    assert service.find_task_by_card(778) is None
+    assert service.find_task_by_topic(STREAM, task.topic_name) == found
+    assert service.find_task_by_topic(STREAM, "khác") is None

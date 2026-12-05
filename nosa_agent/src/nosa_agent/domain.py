@@ -40,9 +40,13 @@ def task_topic_name(number: int, title: str) -> str:
 
 
 class AccessChecker(Protocol):
-    """Answers visibility questions from Zulip's point of view."""
+    """Answers visibility and role questions from Zulip's point of view."""
 
     def can_view_stream(self, user_id: int, stream_id: int) -> bool: ...
+
+    def is_moderator(self, user_id: int) -> bool:
+        """Whether the user is an organization moderator or above."""
+        ...
 
 
 class DomainError(Exception):
@@ -80,6 +84,7 @@ class TaskSnapshot:
     home_stream_id: int
     topic_name: str
     done_at: datetime | None
+    card_message_id: int | None
     version: int
 
 
@@ -103,6 +108,7 @@ _SNAPSHOT_COLUMNS = (
     Task.home_stream_id,
     Task.topic_name,
     Task.done_at,
+    Task.card_message_id,
     Task.version,
 )
 
@@ -148,6 +154,43 @@ class TaskService:
         task = _snapshot(self.connection, task_id)
         self._require_view(actor_id, task.home_stream_id)
         return task
+
+    def _require_can_complete(self, actor_id: int, task: TaskSnapshot) -> None:
+        """Completing or reopening is for the task's people and moderators."""
+        if actor_id in (task.assignee_zulip_id, self._creator(task.id)):
+            return
+        if self.access.is_moderator(actor_id):
+            return
+        raise PermissionDeniedError(f"User {actor_id} cannot complete task {task.id}")
+
+    def _creator(self, task_id: int) -> int:
+        return int(
+            self.connection.execute(
+                select(Task.creator_zulip_id).where(Task.id == task_id)
+            ).scalar_one()
+        )
+
+    def find_task_by_card(self, message_id: int) -> TaskSnapshot | None:
+        task_id = self.connection.execute(
+            select(Task.id).where(Task.card_message_id == message_id)
+        ).scalar_one_or_none()
+        return None if task_id is None else _snapshot(self.connection, task_id)
+
+    def find_task_by_topic(self, stream_id: int, topic_name: str) -> TaskSnapshot | None:
+        task_id = self.connection.execute(
+            select(Task.id).where(Task.home_stream_id == stream_id, Task.topic_name == topic_name)
+        ).scalar_one_or_none()
+        return None if task_id is None else _snapshot(self.connection, task_id)
+
+    def attach_card(self, task_id: int, message_id: int) -> None:
+        """Records the bot's card message for the task.
+
+        This is a reference to a Zulip message, not a task field users
+        see or edit, so it neither bumps the version nor adds history.
+        """
+        self.connection.execute(
+            update(Task).where(Task.id == task_id).values(card_message_id=message_id)
+        )
 
     def open_tasks_assigned_to(self, user_id: int) -> list[TaskSnapshot]:
         """The user's active tasks in channels they can still see.
@@ -357,6 +400,7 @@ class TaskService:
     def complete_task(self, actor_id: int, task_id: int, *, expected_version: int) -> TaskSnapshot:
         with self.connection.begin_nested():
             task = self._load_for_change(actor_id, task_id)
+            self._require_can_complete(actor_id, task)
             done_columns = [cid for cid, is_done in self._columns(task.board_id) if is_done]
             if not done_columns:
                 raise InvalidChangeError(f"Board {task.board_id} has no done column")
@@ -366,6 +410,7 @@ class TaskService:
         """Moves a done task back to the column it was completed from."""
         with self.connection.begin_nested():
             task = self._load_for_change(actor_id, task_id)
+            self._require_can_complete(actor_id, task)
             if task.status != TaskStatus.DONE.value:
                 raise InvalidChangeError(f"Task {task_id} is not done")
             columns = self._columns(task.board_id)

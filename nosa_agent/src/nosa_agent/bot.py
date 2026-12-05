@@ -17,6 +17,7 @@ from nosa_agent.commands import (
     CommandError,
     fold,
     parse_assign,
+    parse_my_tasks,
     render_error,
     strip_bot_mention,
 )
@@ -26,6 +27,7 @@ from nosa_agent.zulip_api import ZulipClient, ZulipError
 logger = logging.getLogger(__name__)
 
 USERS_CACHE_SECONDS = 60.0
+MY_TASKS_PAGE_SIZE = 20
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class Bot:
         own = client.get_own_user()
         self.user_id = int(own["user_id"])
         self.name = str(own["full_name"])
+        self._stream_names: dict[int, str] = {}
 
     def reply(self, place: Place, content: str) -> None:
         if place.stream_id is not None and place.topic is not None:
@@ -108,10 +111,15 @@ class Bot:
             content = message["content"] if content is None else content
             place = Place(None, None, (sender_id,))
 
+        language = self.language()
+        page = parse_my_tasks(content)
+        if page is not None:
+            # Always private, even when asked in a channel.
+            self.client.send_direct_message([sender_id], self.my_tasks(sender_id, page, language))
+            return
         command = parse_assign(content, self.now())
         if command is None:
             return
-        language = self.language()
         if isinstance(command, CommandError):
             self.reply(place, render_error(command, language))
             return
@@ -119,6 +127,34 @@ class Bot:
             self.reply(place, messages.text(language, "assign_in_channel"))
             return
         self.assign(command, message, place, place.stream_id, language)
+
+    def _stream_name(self, stream_id: int) -> str:
+        if stream_id not in self._stream_names:
+            self._stream_names[stream_id] = str(self.client.get_stream(stream_id)["name"])
+        return self._stream_names[stream_id]
+
+    def my_tasks(self, user_id: int, page: int, language: str) -> str:
+        with self.transaction() as connection:
+            tasks = TaskService(connection, self.access).open_tasks_assigned_to(user_id)
+        if not tasks:
+            return messages.text(language, "my_tasks_empty")
+        pages = (len(tasks) + MY_TASKS_PAGE_SIZE - 1) // MY_TASKS_PAGE_SIZE
+        page = min(page, pages)
+        shown = tasks[(page - 1) * MY_TASKS_PAGE_SIZE : page * MY_TASKS_PAGE_SIZE]
+        now = self.now()
+        lines = [
+            messages.text(language, "my_tasks_header", total=len(tasks), page=page, pages=pages)
+        ]
+        for index, task in enumerate(shown, start=(page - 1) * MY_TASKS_PAGE_SIZE + 1):
+            parts = [topic_link(self._stream_name(task.home_stream_id), task.topic_name)]
+            if task.due_at is not None:
+                key = "my_tasks_overdue" if task.due_at < now else "my_tasks_due"
+                parts.append(messages.text(language, key, value=messages.format_when(task.due_at)))
+            parts.append(messages.priority_label(language, task.priority))
+            lines.append(f"{index}. " + " · ".join(parts))
+        if page < pages:
+            lines.append(messages.text(language, "my_tasks_more", next=page + 1))
+        return "\n".join(lines)
 
     def _resolve_assignee(
         self, command: AssignCommand, stream_id: int, language: str

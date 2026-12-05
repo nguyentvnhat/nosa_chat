@@ -35,7 +35,7 @@ class FakeZulip:
         return self.users
 
     def get_stream(self, stream_id: int) -> dict[str, Any]:
-        return {"stream_id": stream_id, "topics_policy": self.topics_policy}
+        return {"stream_id": stream_id, "name": "Kinh doanh", "topics_policy": self.topics_policy}
 
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         if not self.can_change_policy:
@@ -87,15 +87,15 @@ def stream_event(content: str, message_id: int = 100, sender: dict[str, Any] = I
     }
 
 
-def direct_event(content: str) -> Any:
+def direct_event(content: str, sender: dict[str, Any] = IAGO) -> Any:
     return {
         "type": "message",
         "message": {
             "id": 200,
             "type": "private",
-            "display_recipient": [{"id": IAGO["user_id"]}, {"id": BOT["user_id"]}],
-            "sender_id": IAGO["user_id"],
-            "sender_full_name": IAGO["full_name"],
+            "display_recipient": [{"id": sender["user_id"]}, {"id": BOT["user_id"]}],
+            "sender_id": sender["user_id"],
+            "sender_full_name": sender["full_name"],
             "content": content,
         },
     }
@@ -223,3 +223,57 @@ def test_reports_when_topics_cannot_be_enabled(connection: Connection) -> None:
     assert where == (STREAM_ID, "chung")
     assert f"Đã tạo việc #{task.number}" in reply
     assert "đang tắt chủ đề" in reply
+
+
+def assign_many(bot: Bot, count: int, assignee: str = "Lan") -> None:
+    for index in range(count):
+        bot.handle(
+            stream_event(
+                f"@**Trợ lý** giao @**{assignee}** việc số {index + 1} hạn {index % 28 + 1}/1",
+                message_id=1000 + index,
+            )
+        )
+
+
+def test_my_tasks_lists_only_own_tasks(connection: Connection, zulip: FakeZulip) -> None:
+    # AT-E1-15
+    bot = make_bot(connection, zulip)
+    assign_many(bot, 2, "Lan")
+    bot.handle(stream_event("@**Trợ lý** giao @**Iago** việc của Iago", message_id=999))
+    zulip.sent.clear()
+
+    bot.handle(direct_event("việc của tôi", sender=LAN))
+    [(kind, where, reply)] = zulip.sent
+    assert (kind, where) == ("direct", (LAN["user_id"],))
+    assert "(2 việc đang mở, trang 1/1)" in reply
+    assert "việc số 1" in reply
+    assert "việc số 2" in reply
+    assert "Iago" not in reply
+    assert "hạn 01/01/2027 17:00" in reply
+
+
+def test_my_tasks_paginates(connection: Connection, zulip: FakeZulip) -> None:
+    # AT-E1-16
+    bot = make_bot(connection, zulip)
+    assign_many(bot, 45)
+    zulip.sent.clear()
+
+    bot.handle(direct_event("việc của tôi", sender=LAN))
+    first = zulip.sent[-1][2]
+    assert "(45 việc đang mở, trang 1/3)" in first
+    assert first.count("\n") == 21
+    assert "Gõ `việc của tôi 2`" in first
+    assert len(first) < 10000
+
+    bot.handle(direct_event("việc của tôi 3", sender=LAN))
+    last = zulip.sent[-1][2]
+    assert "trang 3/3" in last
+    assert last.splitlines()[1].startswith("41. ")
+    assert "Gõ `việc của tôi" not in last
+
+
+def test_my_tasks_in_a_channel_replies_privately(connection: Connection, zulip: FakeZulip) -> None:
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** việc của tôi"))
+    [(kind, where, reply)] = zulip.sent
+    assert (kind, where) == ("direct", (IAGO["user_id"],))
+    assert reply == "Bạn không có việc nào đang mở."

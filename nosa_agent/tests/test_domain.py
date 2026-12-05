@@ -271,3 +271,33 @@ def test_only_domain_uses_task_tables() -> None:
                 if any(f"{verb} tasks" in text for verb in ("insert into", "update")):
                     offenders.append(str(path.relative_to(package)))
     assert offenders == []
+
+
+def test_open_tasks_assigned_to(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    other_board = service.get_or_create_stream_board(ALICE, OTHER_STREAM, "Khác")
+    due_late = datetime(2026, 12, 9, 17, 0, tzinfo=VN)
+    due_soon = datetime(2026, 12, 7, 17, 0, tzinfo=VN)
+    no_due_low = create(service, board_id, title="Không hạn", priority=TaskPriority.LOW)
+    no_due_urgent = create(service, board_id, title="Không hạn gấp", priority=TaskPriority.URGENT)
+    late = create(service, board_id, title="Muộn", due_at=due_late)
+    soon_low = create(
+        service, board_id, title="Sớm thấp", due_at=due_soon, priority=TaskPriority.LOW
+    )
+    soon_high = create(
+        service, board_id, title="Sớm cao", due_at=due_soon, priority=TaskPriority.HIGH
+    )
+    done = create(service, board_id, title="Xong rồi")
+    service.complete_task(BOB, done.id, expected_version=1)
+    create(service, board_id, title="Của Alice", assignee_zulip_id=ALICE)
+    # Bob cannot see OTHER_STREAM, so its task is hidden from him.
+    service.create_task(ALICE, board_id=other_board, title="Kênh khác", home_stream_id=OTHER_STREAM)
+    titles = [task.title for task in service.open_tasks_assigned_to(BOB)]
+    assert titles == [
+        soon_high.title,
+        soon_low.title,
+        late.title,
+        no_due_urgent.title,
+        no_due_low.title,
+    ]

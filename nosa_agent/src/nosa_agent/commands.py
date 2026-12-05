@@ -288,6 +288,17 @@ def parse_assign(content: str, now: datetime) -> AssignCommand | CommandError | 
     return AssignCommand(assignee, title, start_at, due_at, priority)
 
 
+_MY_TASKS = re.compile(r"(?:viec cua toi|viec toi)(?:\s+(?:trang\s+)?(?P<page>\d+))?\s*[.!?]?")
+
+
+def parse_my_tasks(content: str) -> int | None:
+    """The requested page of "việc của tôi [trang] [N]", or None."""
+    match = _MY_TASKS.fullmatch(fold(unicodedata.normalize("NFC", content).strip()))
+    if match is None:
+        return None
+    return max(1, int(match.group("page") or 1))
+
+
 def strip_bot_mention(content: str, bot_name: str, bot_user_id: int) -> str | None:
     """Removes a leading mention of the bot; None if it doesn't start with one."""
     match = _MENTION.match(content.strip())

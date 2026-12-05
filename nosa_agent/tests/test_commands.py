@@ -8,6 +8,7 @@ from nosa_agent.commands import (
     CommandError,
     Mention,
     parse_assign,
+    parse_my_tasks,
     render_error,
     strip_bot_mention,
 )
@@ -188,3 +189,21 @@ def test_error_reply_follows_user_language() -> None:
 )
 def test_strip_bot_mention(content: str, expected: str | None) -> None:
     assert strip_bot_mention(content, "Trợ lý", 29) == expected
+
+
+@pytest.mark.parametrize(
+    ("message", "page"),
+    [
+        ("việc của tôi", 1),
+        ("Việc của tôi?", 1),
+        ("viec cua toi", 1),
+        ("việc tôi", 1),
+        ("việc của tôi 2", 2),
+        ("viec cua toi trang 3", 3),
+        ("việc của tôi 0", 1),
+        ("việc của tôi đâu", None),
+        ("giao @**Lan** việc của tôi", None),
+    ],
+)
+def test_parse_my_tasks(message: str, page: int | None) -> None:
+    assert parse_my_tasks(message) == page

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import Connection, func, insert, select, update
+from sqlalchemy import Connection, case, func, insert, select, update
 
 from nosa_agent.store.models import (
     Board,
@@ -89,23 +89,30 @@ def _to_json(value: Any) -> Any:
     return value
 
 
+_SNAPSHOT_COLUMNS = (
+    Task.id,
+    Task.number,
+    Task.board_id,
+    Task.column_id,
+    Task.title,
+    Task.assignee_zulip_id,
+    Task.priority,
+    Task.start_at,
+    Task.due_at,
+    Task.status,
+    Task.home_stream_id,
+    Task.topic_name,
+    Task.done_at,
+    Task.version,
+)
+
+_PRIORITY_ORDER = case(
+    {priority.value: rank for rank, priority in enumerate(TaskPriority)}, value=Task.priority
+)
+
+
 def _snapshot(connection: Connection, task_id: int, *, for_update: bool = False) -> TaskSnapshot:
-    query = select(
-        Task.id,
-        Task.number,
-        Task.board_id,
-        Task.column_id,
-        Task.title,
-        Task.assignee_zulip_id,
-        Task.priority,
-        Task.start_at,
-        Task.due_at,
-        Task.status,
-        Task.home_stream_id,
-        Task.topic_name,
-        Task.done_at,
-        Task.version,
-    ).where(Task.id == task_id)
+    query = select(*_SNAPSHOT_COLUMNS).where(Task.id == task_id)
     if for_update:
         query = query.with_for_update()
     row = connection.execute(query).one_or_none()
@@ -141,6 +148,26 @@ class TaskService:
         task = _snapshot(self.connection, task_id)
         self._require_view(actor_id, task.home_stream_id)
         return task
+
+    def open_tasks_assigned_to(self, user_id: int) -> list[TaskSnapshot]:
+        """The user's active tasks in channels they can still see.
+
+        Sorted by deadline (none last), then priority, then age.
+        """
+        rows = self.connection.execute(
+            select(*_SNAPSHOT_COLUMNS)
+            .where(Task.assignee_zulip_id == user_id, Task.status == TaskStatus.ACTIVE.value)
+            .order_by(Task.due_at.asc().nulls_last(), _PRIORITY_ORDER, Task.id)
+        ).all()
+        visible: dict[int, bool] = {}
+        tasks = []
+        for row in rows:
+            stream_id = row.home_stream_id
+            if stream_id not in visible:
+                visible[stream_id] = self.access.can_view_stream(user_id, stream_id)
+            if visible[stream_id]:
+                tasks.append(TaskSnapshot(**row._asdict()))
+        return tasks
 
     def get_or_create_stream_board(self, actor_id: int, stream_id: int, name: str) -> int:
         """Returns the channel's board, creating it with default columns."""

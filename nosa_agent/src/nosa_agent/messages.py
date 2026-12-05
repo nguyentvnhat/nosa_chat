@@ -40,6 +40,11 @@ TEXTS = {
             "được thẻ việc. Quản trị viên hãy bật chủ đề cho kênh, hoặc cho Trợ lý quyền "
             "đổi chế độ chủ đề (xem docs/nosa/org-setup.md)."
         ),
+        "my_tasks_header": "**Việc của bạn** ({total} việc đang mở, trang {page}/{pages})",
+        "my_tasks_empty": "Bạn không có việc nào đang mở.",
+        "my_tasks_more": "Gõ `việc của tôi {next}` để xem trang sau.",
+        "my_tasks_due": "hạn {value}",
+        "my_tasks_overdue": "**quá hạn** {value}",
         "urgent": "Khẩn",
         "high": "Cao",
         "medium": "Trung bình",
@@ -75,6 +80,11 @@ TEXTS = {
             "post the task card. An administrator can enable topics for the channel or let "
             "Trợ lý change the topics setting (see docs/nosa/org-setup.md)."
         ),
+        "my_tasks_header": "**Your tasks** ({total} open, page {page}/{pages})",
+        "my_tasks_empty": "You have no open tasks.",
+        "my_tasks_more": "Type `việc của tôi {next}` for the next page.",
+        "my_tasks_due": "due {value}",
+        "my_tasks_overdue": "**overdue** {value}",
         "urgent": "Urgent",
         "high": "High",
         "medium": "Medium",

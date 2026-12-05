@@ -41,6 +41,7 @@ DB), không hiển thị cho người dùng.
 | D9 | Trang đăng nhập, đăng ký, lỗi | `templates/zerver/*.html`, `templates/zerver/portico_error_pages/`, `templates/zerver/config_error/`, `templates/zerver/create_user/`, `templates/zerver/create_realm/`, `templates/confirmation/` | |
 | D10 | Email | `templates/zerver/emails/` (65 file; 53 file `.html`/`.source.html`) | Tiêu đề, chân email, nội dung chào mừng |
 | D11 | 60 chuỗi dịch web, 99 chuỗi dịch server có chữ "Zulip" | `locale/vi/translations.json`, `locale/vi/LC_MESSAGES/django.po` | Xem mục "Cách đổi" |
+| D13 | Logo xoay khi tải app | `templates/zerver/app/index.html` (SVG nhúng `.app-loading-logo`) | Bị sót ở lượt rà đầu, phát hiện khi chụp ảnh |
 | D12 | Trang lỗi tĩnh | `web/html/5xx-cloud.html` | Chỉ dùng cho Zulip Cloud; nếu bộ cài E8 dùng trang 5xx khác thì chuyển sang Giữ |
 
 ## 2. Giữ

@@ -1,0 +1,258 @@
+import ast
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import Connection, func, select
+
+from nosa_agent.domain import (
+    DEFAULT_COLUMNS,
+    InvalidChangeError,
+    PermissionDeniedError,
+    TaskService,
+    TaskSnapshot,
+    VersionConflictError,
+)
+from nosa_agent.store.models import BoardColumn, Task, TaskEvent, TaskPriority
+
+STREAM = 10
+OTHER_STREAM = 20
+ALICE = 1
+BOB = 2
+OUTSIDER = 3
+VN = timezone(timedelta(hours=7))
+
+
+class FakeAccess:
+    def __init__(self, visible: set[tuple[int, int]]) -> None:
+        self.visible = visible
+
+    def can_view_stream(self, user_id: int, stream_id: int) -> bool:
+        return (user_id, stream_id) in self.visible
+
+
+@pytest.fixture
+def service(connection: Connection) -> TaskService:
+    access = FakeAccess({(ALICE, STREAM), (BOB, STREAM), (ALICE, OTHER_STREAM)})
+    return TaskService(connection, access)
+
+
+@pytest.fixture
+def board_id(service: TaskService) -> int:
+    return service.get_or_create_stream_board(ALICE, STREAM, "Bảng kênh")
+
+
+def column_ids(connection: Connection, board_id: int) -> list[int]:
+    return list(
+        connection.execute(
+            select(BoardColumn.id)
+            .where(BoardColumn.board_id == board_id)
+            .order_by(BoardColumn.position)
+        ).scalars()
+    )
+
+
+def events(connection: Connection, task_id: int) -> list[Any]:
+    return list(
+        connection.execute(
+            select(TaskEvent.kind, TaskEvent.field, TaskEvent.old_value, TaskEvent.new_value)
+            .where(TaskEvent.task_id == task_id)
+            .order_by(TaskEvent.id)
+        ).all()
+    )
+
+
+def task_count(connection: Connection) -> int:
+    return connection.execute(select(func.count()).select_from(Task)).scalar_one()
+
+
+def create(service: TaskService, board_id: int, **overrides: Any) -> TaskSnapshot:
+    values: dict[str, Any] = {
+        "board_id": board_id,
+        "title": "Gửi báo giá",
+        "home_stream_id": STREAM,
+        "topic_name": "Gửi báo giá",
+        "assignee_zulip_id": BOB,
+    }
+    return service.create_task(ALICE, **(values | overrides))
+
+
+def test_stream_board_is_created_once_with_default_columns(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    assert service.get_or_create_stream_board(ALICE, STREAM, "Khác") == board_id
+    names = connection.execute(
+        select(BoardColumn.name, BoardColumn.is_done_column)
+        .where(BoardColumn.board_id == board_id)
+        .order_by(BoardColumn.position)
+    ).all()
+    assert [name for name, _ in names] == list(DEFAULT_COLUMNS)
+    assert [is_done for _, is_done in names] == [False, False, False, True]
+
+
+def test_create_task(service: TaskService, connection: Connection, board_id: int) -> None:
+    due = datetime(2026, 12, 8, 17, 0, tzinfo=VN)
+    task = create(service, board_id, priority=TaskPriority.HIGH, due_at=due)
+    assert task.column_id == column_ids(connection, board_id)[0]
+    assert task.status == "active"
+    assert task.priority == "high"
+    assert task.due_at == due
+    assert task.version == 1
+    [event] = events(connection, task.id)
+    assert event.kind == "created"
+    assert event.old_value is None
+    assert event.new_value["title"] == "Gửi báo giá"
+    assert event.new_value["due_at"] == due.isoformat()
+
+
+def test_create_task_is_idempotent_per_source_message(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    first = create(service, board_id, source_message_id=500)
+    second = create(service, board_id, source_message_id=500, title="Khác")
+    assert second == first
+    assert task_count(connection) == 1
+    assert len(events(connection, first.id)) == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        # The actor cannot see the channel.
+        {"home_stream_id": OTHER_STREAM, "assignee_zulip_id": None, "actor": BOB},
+        # The assignee cannot see the channel (AT-E1-14).
+        {"assignee_zulip_id": OUTSIDER},
+    ],
+)
+def test_create_task_requires_channel_access(
+    service: TaskService, connection: Connection, board_id: int, overrides: dict[str, Any]
+) -> None:
+    actor = overrides.pop("actor", ALICE)
+    values: dict[str, Any] = {
+        "board_id": board_id,
+        "title": "Việc",
+        "home_stream_id": STREAM,
+        "topic_name": "Việc",
+        "assignee_zulip_id": BOB,
+    }
+    with pytest.raises(PermissionDeniedError):
+        service.create_task(actor, **(values | overrides))
+    assert task_count(connection) == 0
+
+
+def test_create_task_rejects_start_after_due(service: TaskService, board_id: int) -> None:
+    due = datetime(2026, 12, 8, tzinfo=VN)
+    with pytest.raises(InvalidChangeError):
+        create(service, board_id, start_at=due + timedelta(days=1), due_at=due)
+
+
+def test_each_changed_field_gets_one_event(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    # AT-E1-05
+    task = create(service, board_id)
+    todo, doing, _, _ = column_ids(connection, board_id)
+
+    moved = service.move_task(BOB, task.id, expected_version=1, column_id=doing)
+    assert moved.version == 2
+    assert [tuple(e) for e in events(connection, task.id)[1:]] == [
+        ("changed", "column_id", todo, doing)
+    ]
+
+    reassigned = service.assign_task(ALICE, task.id, expected_version=2, assignee_zulip_id=ALICE)
+    assert reassigned.version == 3
+    assert tuple(events(connection, task.id)[-1]) == ("changed", "assignee_zulip_id", BOB, ALICE)
+
+
+def test_unchanged_value_records_nothing(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    task = create(service, board_id)
+    same = service.assign_task(ALICE, task.id, expected_version=1, assignee_zulip_id=BOB)
+    assert same.version == 1
+    assert len(events(connection, task.id)) == 1
+
+
+def test_stale_version_is_rejected(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    # AT-E1-06
+    task = create(service, board_id)
+    doing = column_ids(connection, board_id)[1]
+    service.move_task(ALICE, task.id, expected_version=1, column_id=doing)
+
+    with pytest.raises(VersionConflictError):
+        service.assign_task(ALICE, task.id, expected_version=1, assignee_zulip_id=ALICE)
+    current = service.get_task(ALICE, task.id)
+    assert current.assignee_zulip_id == BOB
+    assert current.version == 2
+    assert len(events(connection, task.id)) == 2
+
+
+def test_complete_and_reopen_returns_to_previous_column(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    task = create(service, board_id)
+    _, doing, _, done = column_ids(connection, board_id)
+    service.move_task(BOB, task.id, expected_version=1, column_id=doing)
+
+    completed = service.complete_task(BOB, task.id, expected_version=2)
+    assert completed.status == "done"
+    assert completed.column_id == done
+    assert completed.done_at is not None
+    assert {e.field for e in events(connection, task.id)[-3:]} == {
+        "column_id",
+        "status",
+        "done_at",
+    }
+
+    reopened = service.reopen_task(BOB, task.id, expected_version=3)
+    assert reopened.status == "active"
+    assert reopened.column_id == doing
+    assert reopened.done_at is None
+
+
+def test_moving_into_and_out_of_done_column_updates_status(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    task = create(service, board_id)
+    todo, _, _, done = column_ids(connection, board_id)
+    assert service.move_task(BOB, task.id, expected_version=1, column_id=done).status == "done"
+    back = service.move_task(BOB, task.id, expected_version=2, column_id=todo)
+    assert back.status == "active"
+    assert back.done_at is None
+
+
+def test_changes_require_channel_access(service: TaskService, board_id: int) -> None:
+    task = create(service, board_id)
+    with pytest.raises(PermissionDeniedError):
+        service.complete_task(OUTSIDER, task.id, expected_version=1)
+    with pytest.raises(PermissionDeniedError):
+        service.get_task(OUTSIDER, task.id)
+
+
+def test_reopen_requires_done_task(service: TaskService, board_id: int) -> None:
+    task = create(service, board_id)
+    with pytest.raises(InvalidChangeError):
+        service.reopen_task(ALICE, task.id, expected_version=1)
+
+
+def test_only_domain_uses_task_tables() -> None:
+    # AT-E1-07
+    package = Path(__file__).parent.parent / "src" / "nosa_agent"
+    allowed = {package / "domain.py", package / "store" / "models.py"}
+    offenders = []
+    for path in package.rglob("*.py"):
+        if path in allowed:
+            continue
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module == "nosa_agent.store.models":
+                names = {alias.name for alias in node.names}
+                if names & {"Task", "TaskEvent", "*"}:
+                    offenders.append(str(path.relative_to(package)))
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                text = node.value.lower()
+                if any(f"{verb} tasks" in text for verb in ("insert into", "update")):
+                    offenders.append(str(path.relative_to(package)))
+    assert offenders == []

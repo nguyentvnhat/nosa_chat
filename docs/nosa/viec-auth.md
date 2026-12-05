@@ -21,10 +21,11 @@ Kết quả spike E2-T01, làm căn cứ cho ADR-010, ADR-011, ADR-014 trong
 trình duyệt gửi kèm cookie phiên của Zulip.
 
 - Production: thêm file `/etc/nginx/zulip-include/app.d/nosa-viec.conf`
-  (`location /viec/ { proxy_pass http://127.0.0.1:<port>; }`). Nginx của Zulip
-  đã `include` thư mục này, không sửa lõi.
-- Dev: `./tools/run-dev` chuyển `/viec/` sang cổng của `web_api` khi có biến
-  `NOSA_VIEC_PORT`.
+  (`location /viec/ { proxy_pass http://127.0.0.1:<NOSA_VIEC_PORT>;
+proxy_set_header Host $host; }`). Nginx của Zulip đã `include` thư mục này,
+  không sửa lõi. Phải giữ header `Host` vì `web_api` so `Origin` với nó.
+- Dev: `./tools/run-dev` chuyển `/viec/` sang cổng 9999 (cổng gốc + 8), là
+  giá trị mặc định của `NOSA_VIEC_PORT`.
 
 **Xác thực (ADR-011).** `web_api` nhận cookie từ request, tự gọi
 `GET /json/users/me` của Zulip với đúng cookie đó ở **mỗi** request API,
@@ -34,15 +35,16 @@ không cache. Lý do:
   nginx không chuyển được user cho `web_api`.
 - Không cache thì đăng xuất, bị vô hiệu hóa, đổi vai trò có hiệu lực ngay
   (AT-E2-02). Chi phí: thêm một request nội bộ mỗi lần gọi API.
-- `web_api` chỉ chuyển tiếp cookie phiên và CSRF của Zulip, không lưu, không ghi
-  log.
+- `web_api` chỉ chuyển tiếp cookie phiên của Zulip, không lưu, không ghi log.
+- Mỗi request API tính vào giới hạn tốc độ của người dùng trên Zulip (mặc định
+  200 request/phút); giao diện cần gộp request, không gọi dồn dập.
 
 **Chống CSRF.** API `/viec/api/` xác thực bằng cookie nên phải chống CSRF cho
 mọi method thay đổi dữ liệu:
 
-- Trang `/viec/` do `web_api` trả về nhúng giá trị cookie CSRF của Zulip
-  (giống `page_params` của Zulip). JavaScript không đọc được cookie này vì nó
-  `HttpOnly`.
+- `GET /viec/api/me` trả giá trị cookie CSRF của Zulip trong trường
+  `csrf_token`, vì JavaScript không đọc được cookie `HttpOnly`. Trang khác tên
+  miền không đọc được phản hồi này (không bật CORS).
 - Request `POST`/`PATCH`/`PUT`/`DELETE` tới `/viec/api/` phải có header
   `X-CSRFToken` khớp cookie CSRF (so sánh hằng thời gian) **và** header
   `Origin` (nếu có) khớp tên miền. Sai → 403.

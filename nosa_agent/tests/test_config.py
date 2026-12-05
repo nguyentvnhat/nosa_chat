@@ -21,6 +21,7 @@ def test_defaults() -> None:
     assert config.zulip.site == "http://localhost:9991"
     assert config.ai_mode is AIMode.OFF
     assert config.log_level == "INFO"
+    assert config.viec_port == 9999
 
 
 def test_missing_required_variables_are_all_reported() -> None:
@@ -37,6 +38,7 @@ def test_invalid_values_are_reported() -> None:
         "NOSA_AGENT_DB_PORT": "abc",
         "AI_MODE": "gpt",
         "NOSA_AGENT_LOG_LEVEL": "loud",
+        "NOSA_VIEC_PORT": "web",
     }
     with pytest.raises(ConfigError) as error:
         load_config(env)
@@ -44,6 +46,7 @@ def test_invalid_values_are_reported() -> None:
     assert "NOSA_AGENT_DB_PORT must be a number" in message
     assert "AI_MODE must be one of off, local, cloud" in message
     assert "NOSA_AGENT_LOG_LEVEL must be one of" in message
+    assert "NOSA_VIEC_PORT must be a number" in message
 
 
 def test_repr_hides_secrets() -> None:

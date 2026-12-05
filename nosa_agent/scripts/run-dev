@@ -17,4 +17,7 @@ set -a
 set +a
 
 uv run python -m nosa_agent migrate
-exec uv run python -m nosa_agent run
+uv run python -m nosa_agent web &
+web_pid=$!
+trap 'kill "$web_pid"' EXIT
+uv run python -m nosa_agent run

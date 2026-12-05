@@ -57,6 +57,10 @@ class PermissionDeniedError(DomainError):
     pass
 
 
+class NotVisibleError(PermissionDeniedError):
+    """The user cannot see the home channel, so must not learn the task exists."""
+
+
 class NotFoundError(DomainError):
     pass
 
@@ -138,7 +142,7 @@ class TaskService:
 
     def _require_view(self, user_id: int, stream_id: int) -> None:
         if not self.access.can_view_stream(user_id, stream_id):
-            raise PermissionDeniedError(f"User {user_id} cannot view stream {stream_id}")
+            raise NotVisibleError(f"User {user_id} cannot view stream {stream_id}")
 
     def _columns(self, board_id: int) -> list[tuple[int, bool]]:
         rows = self.connection.execute(
@@ -153,6 +157,30 @@ class TaskService:
             select(func.max(Task.position)).where(Task.column_id == column_id)
         ).scalar_one()
         return 0 if current is None else current + 1
+
+    def list_board_tasks(
+        self, actor_id: int, board_id: int, *, offset: int, limit: int
+    ) -> tuple[list[TaskSnapshot], bool]:
+        """A page of the board's tasks in column, then card order.
+
+        Returns the tasks and whether more follow.
+        """
+        stream_id = self.connection.execute(
+            select(Board.stream_id).where(Board.id == board_id)
+        ).scalar_one_or_none()
+        if stream_id is None:
+            raise NotFoundError(f"Board {board_id} does not exist")
+        self._require_view(actor_id, stream_id)
+        rows = self.connection.execute(
+            select(*_SNAPSHOT_COLUMNS)
+            .join(BoardColumn, BoardColumn.id == Task.column_id)
+            .where(Task.board_id == board_id)
+            .order_by(BoardColumn.position, Task.position, Task.id)
+            .offset(offset)
+            .limit(limit + 1)
+        ).all()
+        tasks = [TaskSnapshot(**row._asdict()) for row in rows[:limit]]
+        return tasks, len(rows) > limit
 
     def get_task(self, actor_id: int, task_id: int) -> TaskSnapshot:
         task = _snapshot(self.connection, task_id)

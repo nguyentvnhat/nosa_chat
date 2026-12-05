@@ -46,7 +46,7 @@ scripts/create_db.sh   # tạo DB và user nosa_agent (E0-T05)
 Trong một terminal khác, song song với `./tools/run-dev`:
 
 ```bash
-scripts/run-dev   # nạp .env, cập nhật DB, rồi lắng nghe sự kiện
+scripts/run-dev   # nạp .env, cập nhật DB, chạy API ứng dụng Việc và lắng nghe sự kiện
 ```
 
 Hoặc từng bước:
@@ -56,7 +56,13 @@ unset VIRTUAL_ENV            # môi trường dev của Zulip bật sẵn virtua
 set -a; . ./.env; set +a
 uv run python -m nosa_agent migrate
 uv run python -m nosa_agent run
+uv run python -m nosa_agent web   # API ứng dụng Việc, cổng NOSA_VIEC_PORT (mặc định 9999)
 ```
+
+`./tools/run-dev` chuyển mọi đường dẫn `/viec/` sang cổng 9999, nên API ứng
+dụng Việc có ở `http://localhost:9991/viec/api/` và dùng phiên đăng nhập Zulip
+của trình duyệt (`docs/nosa/viec-auth.md`). Tài liệu OpenAPI:
+`/viec/api/openapi.json` (cần đăng nhập).
 
 Khi Agent tắt một lúc, hàng đợi sự kiện của Zulip hết hạn; lúc chạy lại, Agent
 đăng ký hàng đợi mới và xử lý bù các tin nhắn đã bỏ lỡ.

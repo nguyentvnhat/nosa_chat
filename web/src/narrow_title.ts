@@ -75,7 +75,7 @@ export function redraw_title(): void {
         " - " +
         realm.realm_name +
         " - " +
-        "Zulip";
+        "Uway Chat";
 
     document.title = new_title;
 }

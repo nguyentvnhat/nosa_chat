@@ -200,7 +200,7 @@ class InviteUserBase(ZulipTestCase):
         if len(mail.outbox) == 0:
             return
 
-        self.assertIn("Zulip", self.email_display_from(mail.outbox[0]))
+        self.assertIn("Uway Chat", self.email_display_from(mail.outbox[0]))
 
         self.assertEqual(self.email_envelope_from(mail.outbox[0]), settings.NOREPLY_EMAIL_ADDRESS)
         self.assertRegex(

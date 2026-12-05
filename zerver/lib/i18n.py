@@ -90,15 +90,10 @@ def get_browser_language_code(request: HttpRequest) -> str | None:
 
 
 def get_default_language_for_new_user(realm: Realm, *, request: HttpRequest | None) -> str:
-    if request is None:
-        # Users created via the API or LDAP will not have a
-        # browser/request associated with them, and should just use
-        # the realm's default language.
-        return realm.default_language
-
-    browser_language_code = get_browser_language_code(request)
-    if browser_language_code is not None:
-        return browser_language_code
+    # Uway Chat uses the organization's language rather than the
+    # browser's: workplace computers often have English browsers even
+    # when the organization works in Vietnamese.  Users can still
+    # change their language in their personal settings.
     return realm.default_language
 
 

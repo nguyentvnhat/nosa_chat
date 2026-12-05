@@ -27,6 +27,7 @@ from sentry_sdk import set_tag
 from typing_extensions import ParamSpec, override
 
 from zerver.actions.message_summary import get_ai_requests, get_ai_time
+from zerver.context_processors import get_realm_from_request
 from zerver.lib.cache import get_remote_cache_requests, get_remote_cache_time
 from zerver.lib.db_connections import reset_queries
 from zerver.lib.debug import maybe_tracemalloc_listen
@@ -480,6 +481,24 @@ def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
 
 
 class LocaleMiddleware(DjangoLocaleMiddleware):
+    @override
+    def process_request(self, request: HttpRequest) -> None:
+        super().process_request(request)
+        # Without an explicit choice (a language cookie or URL prefix),
+        # use the organization's language rather than the browser's;
+        # see get_default_language_for_new_user.  API requests are
+        # skipped to avoid a realm query on every one of them.
+        if request.path_info.startswith(("/api/", "/json/")):
+            return
+        if settings.LANGUAGE_COOKIE_NAME in request.COOKIES:
+            return
+        if translation.get_language_from_path(request.path_info) is not None:
+            return
+        realm = get_realm_from_request(request)
+        if realm is not None:
+            translation.activate(realm.default_language)
+            request.LANGUAGE_CODE = translation.get_language()
+
     @override
     def process_response(
         self, request: HttpRequest, response: HttpResponseBase

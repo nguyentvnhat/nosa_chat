@@ -605,7 +605,7 @@ SEND_DIGEST_EMAILS = True
 INSTALLATION_NAME = EXTERNAL_HOST
 
 # Used to change the Zulip logo in portico pages.
-CUSTOM_LOGO_URL: str | None = None
+CUSTOM_LOGO_URL: str | None = "/static/images/nosa/uway-logo.svg"
 
 # Random salt used when deterministically generating passwords in
 # development.

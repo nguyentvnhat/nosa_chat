@@ -556,8 +556,11 @@ export function show_new_stream_modal(): void {
         true,
     );
 
-    $("#id_new_topics_policy").val(settings_config.get_stream_topics_policy_values().inherit.code);
-    if (!stream_data.user_can_set_topics_policy()) {
+    const stream_topics_policy_values = settings_config.get_stream_topics_policy_values();
+    if (stream_data.user_can_set_topics_policy()) {
+        $("#id_new_topics_policy").val(stream_topics_policy_values.empty_topic_only.code);
+    } else {
+        $("#id_new_topics_policy").val(stream_topics_policy_values.inherit.code);
         $("#id_new_topics_policy").prop("disabled", true);
     }
 

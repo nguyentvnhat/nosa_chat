@@ -834,6 +834,24 @@ export function initialize(): void {
         e.stopPropagation();
     });
 
+    $("body").on("click", ".compose-formatting-toggle", function (e) {
+        const $button_bar = $(this).closest(".compose-scrollable-buttons");
+        const expanded = !$button_bar.hasClass("formatting-buttons-expanded");
+        $button_bar.toggleClass("formatting-buttons-expanded", expanded);
+        $(this).attr("aria-expanded", expanded.toString());
+        // Showing or hiding the buttons changes whether the bar
+        // overflows, and thus whether it needs scroller buttons.
+        if ($button_bar.closest("#message-formatting-controls-container").length > 0) {
+            compose_ui.maybe_show_scrolling_formatting_buttons(
+                "#message-formatting-controls-container",
+            );
+        } else {
+            compose_ui.maybe_show_scrolling_formatting_buttons(".message-edit-feature-group");
+        }
+        e.preventDefault();
+        e.stopPropagation();
+    });
+
     if (page_params.narrow !== undefined) {
         if (page_params.narrow_topic !== undefined) {
             compose_actions.start({

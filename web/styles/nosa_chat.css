@@ -24,10 +24,71 @@
         hsl(150deg 38% 79%),
         hsl(155deg 35% 27%)
     );
+    --nosa-color-bubble-meta: light-dark(hsl(210deg 8% 38%), hsl(0deg 0% 66%));
+    --nosa-color-system-message: light-dark(
+        hsl(210deg 12% 86%),
+        hsl(0deg 0% 17%)
+    );
+    --nosa-color-system-message-text: light-dark(
+        hsl(210deg 10% 26%),
+        hsl(0deg 0% 80%)
+    );
     --nosa-bubble-radius: 0.75em;
 }
 
 .message-feed {
+    /* The recipient bar is a pill centered above its messages,
+       rather than a bar across the message list. */
+    .message_header,
+    .message_header.sticky_header {
+        background-color: var(--nosa-color-message-list-background);
+        box-shadow: none;
+
+        .message-header-contents {
+            box-sizing: border-box;
+            width: fit-content;
+            max-width: 100%;
+            margin-inline: auto;
+            border-bottom-color: var(--color-message-header-contents-border);
+            /* Half of the bar's 1.8666em height. */
+            border-radius: 0.9333em;
+        }
+
+        .recipient_row_date {
+            text-transform: none;
+            letter-spacing: normal;
+        }
+    }
+
+    .message_header_private_message .message-header-contents {
+        border-bottom-color: var(--color-private-message-header-border);
+    }
+
+    /* Likewise, a date change between messages is a centered pill
+       rather than a line with the date on the right. */
+    .message_feed_divider:has(.date-divider-content):not(:has(.stream-status)) {
+        grid-template-columns: 1fr auto 1fr;
+
+        &::before {
+            display: none;
+        }
+
+        .date-divider-content {
+            grid-area: middle_divider_content;
+            padding: 0.125em 0.25em;
+            border-radius: 1em;
+            background-color: var(--nosa-color-system-message);
+            color: var(--nosa-color-system-message-text);
+            text-transform: none;
+            letter-spacing: normal;
+
+            &::before,
+            &::after {
+                display: none;
+            }
+        }
+    }
+
     .message_row,
     .message_row.private-message,
     .message_row.direct_mention,
@@ -39,6 +100,10 @@
 
     .recipient_row .message_row:last-of-type {
         border-bottom: none;
+    }
+
+    .message-avatar .inline_profile_picture {
+        border-radius: 50%;
     }
 
     .messagebox-content {
@@ -66,17 +131,71 @@
         }
     }
 
-    /* The selected message's outline follows its bubble. */
-    .selected_message .messagebox-content {
-        outline: none;
+    /* The time and the edited notice go on the bubble's last line,
+       below the text, instead of in columns beside it. Zulip's
+       layout for /me messages is left as it is. */
+    .messagebox-content:not(.is-me-message) {
+        grid-template-columns:
+            var(--message-box-avatar-column-width) minmax(0, 1fr)
+            max-content 0 0;
+        grid-template-areas:
+            ".      message   controls . ."
+            ".      more      .        . ."
+            ".      reactions .        . ."
+            ".      reminders .        . ."
+            ".      time      edited   . .";
 
-        &::before {
-            outline: 2px solid var(--color-selected-message-outline);
+        &.content_edit_mode {
+            grid-template-columns:
+                var(--message-box-avatar-column-width) minmax(0, 1fr)
+                0 0 0;
         }
+
+        .message-time {
+            justify-self: start;
+            padding-right: 0;
+            line-height: var(--base-line-height-unitless);
+            /* 12px at 14px/1em */
+            font-size: 0.8571em;
+            font-weight: normal;
+            letter-spacing: normal;
+            opacity: 1;
+            color: var(--nosa-color-bubble-meta);
+        }
+
+        > .message_edit_notice {
+            justify-self: start;
+            margin-left: 0.5em;
+            padding-right: 0;
+        }
+    }
+
+    .messagebox-includes-sender .messagebox-content:not(.is-me-message) {
+        grid-template-areas:
+            "avatar sender    controls . ."
+            "avatar message   .        . ."
+            ".      more      .        . ."
+            ".      reactions .        . ."
+            ".      reminders .        . ."
+            ".      time      edited   . .";
     }
 
     .messagebox-includes-sender .messagebox-content {
         margin-top: 0.5em;
+    }
+
+    /* Zulip's "EDITED" and "MOVED" are written in capitals, which
+       Vietnamese words don't fit in the avatar column. */
+    .message_edit_notice {
+        /* 12px at 14px/1em */
+        font-size: 0.8571em;
+        opacity: 1;
+        color: var(--nosa-color-bubble-meta);
+        text-transform: lowercase;
+
+        &::first-letter {
+            text-transform: uppercase;
+        }
     }
 
     .direct_mention .messagebox-content::before {
@@ -100,13 +219,20 @@
         /* Your own avatar and name add nothing next to your messages,
            so the first message of a group is laid out like the ones
            after it: what is left of the sender line (the edited
-           notice) goes in the left column. */
-        &.messagebox-includes-sender .messagebox-content {
+           notice) goes on the last line, where the edited notice of
+           the following messages goes. */
+        &.messagebox-includes-sender .messagebox-content:not(.is-me-message) {
             grid-template-areas:
-                "sender message   controls . time"
-                ".      more      .        . .   "
-                ".      reactions .        . .   "
-                ".      reminders .        . .   ";
+                ".      message   controls . ."
+                ".      more      .        . ."
+                ".      reactions .        . ."
+                ".      reminders .        . ."
+                ".      time      sender   . .";
+
+            .message_sender {
+                justify-self: start;
+                margin-left: 0.5em;
+            }
         }
 
         /* Zulip pulls the content up toward the sender name, which is
@@ -119,6 +245,64 @@
         .message-avatar,
         .message_sender .sender_name {
             display: none;
+        }
+    }
+
+    /* Notification Bot's messages, such as "This topic was moved
+       here", are notices about the conversation rather than part of
+       it, so they are shown as a small centered line without sender
+       or time. */
+    .notification-bot-message {
+        /* The equal side columns center the line; the message actions
+           go in the right one, which never gets narrower than they
+           are. */
+        .messagebox-content:not(.is-me-message) {
+            grid-template-columns: 1fr fit-content(40em) 1fr;
+            grid-template-areas:
+                ". message   controls"
+                ". more      .       "
+                ". reactions .       "
+                ". reminders .       ";
+            width: auto;
+            max-width: none;
+            margin-inline: 0;
+            padding-inline: 0.75em;
+
+            &::before {
+                grid-column: 2 / 3;
+                background-color: var(--nosa-color-system-message);
+                border-color: transparent;
+            }
+        }
+
+        .message_controls {
+            justify-self: start;
+            margin-left: 0.75em;
+        }
+
+        .message_content {
+            margin-top: 0;
+            /* 13px at 14px/1em */
+            font-size: 0.9286em;
+            color: var(--nosa-color-system-message-text);
+        }
+
+        .message-avatar,
+        .message_sender,
+        .message-time,
+        .message_edit_notice,
+        .edit-notifications {
+            display: none;
+        }
+    }
+
+    /* The selected message's outline follows its bubble. */
+    .selected_message .messagebox-content {
+        outline: none;
+
+        &::before {
+            border-color: var(--color-selected-message-outline);
+            box-shadow: 0 0 0 1px var(--color-selected-message-outline);
         }
     }
 }

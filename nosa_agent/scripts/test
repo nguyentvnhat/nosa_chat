@@ -6,4 +6,10 @@ cd "$(dirname "$0")/.."
 # The Zulip development environment activates its own virtualenv.
 unset VIRTUAL_ENV
 
+if [ -z "${NOSA_AGENT_TEST_DB_URL:-}" ]; then
+    # Matches DEFAULT_TEST_DB_URL in tests/conftest.py.
+    NOSA_AGENT_DB_NAME=nosa_agent_test NOSA_AGENT_DB_USER=nosa_agent_test \
+        NOSA_AGENT_DB_PASSWORD=nosa-agent-test scripts/create_db.sh >/dev/null
+fi
+
 uv run pytest "$@"

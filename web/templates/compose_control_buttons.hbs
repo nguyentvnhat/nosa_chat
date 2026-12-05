@@ -40,14 +40,15 @@
     </div>
     {{/unless}}
     <div class="divider"></div>
-    <div class="compose-control-buttons-container preview_mode_disabled disable-on-invalid-recipient">
+    <button type="button" class="compose_control_button compose-formatting-toggle preview_mode_disabled compose_button_tooltip" aria-expanded="false" aria-label="{{t 'Formatting' }}" data-tippy-content="{{t 'Formatting' }}">Aa</button>
+    <div class="compose-control-buttons-container formatting-buttons-group preview_mode_disabled disable-on-invalid-recipient">
         <a role="button" data-format-type="link" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-link formatting_button" aria-label="{{t 'Link' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tooltip-template-id="link-tooltip" data-tippy-maxWidth="none"></a>
         <a role="button" data-format-type="bold" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-bold formatting_button" aria-label="{{t 'Bold' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tooltip-template-id="bold-tooltip" data-tippy-maxWidth="none"></a>
         <a role="button" data-format-type="italic" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-italic formatting_button" aria-label="{{t 'Italic' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tooltip-template-id="italic-tooltip" data-tippy-maxWidth="none"></a>
         <a role="button" data-format-type="strikethrough" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-strikethrough formatting_button" aria-label="{{t 'Strikethrough' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tippy-content="{{t 'Strikethrough' }}"></a>
     </div>
-    <div class="divider"></div>
-    <div class="compose-control-buttons-container preview_mode_disabled disable-on-invalid-recipient">
+    <div class="divider formatting-buttons-group"></div>
+    <div class="compose-control-buttons-container formatting-buttons-group preview_mode_disabled disable-on-invalid-recipient">
         <a role="button" data-format-type="numbered" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-ordered-list formatting_button" aria-label="{{t 'Numbered list' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tippy-content="{{t 'Numbered list' }}"></a>
         <a role="button" data-format-type="bulleted" class="compose_button_tooltip compose_control_button zulip-icon zulip-icon-unordered-list formatting_button" aria-label="{{t 'Bulleted list' }}" {{#unless preview_mode_on}} tabindex=0 {{/unless}} data-tippy-content="{{t 'Bulleted list' }}"></a>
         <div class="divider"></div>

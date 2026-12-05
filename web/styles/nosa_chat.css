@@ -357,3 +357,56 @@
         }
     }
 }
+
+/* The compose box, like Zalo's: a row of buttons above an input
+   without a frame, across the bottom of the message list. */
+#compose-content {
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background-color: var(--nosa-color-bubble);
+}
+
+#send_message_form .messagebox {
+    grid-template:
+        var(--compose-formatting-buttons-row-height) minmax(0, 1fr) /
+        minmax(0, 1fr) var(--compose-send-controls-width);
+    grid-template-areas:
+        "message-formatting-controls-container message-formatting-controls-container"
+        "message-content-container message-send-controls-container";
+}
+
+#message-formatting-controls-container {
+    margin: 0;
+    border-radius: 0;
+    background-color: transparent;
+}
+
+/* The input's border shows only when it is focused, or when Zulip
+   colors it to warn about the message length. */
+.message_comp #message-content-container {
+    border-color: transparent;
+}
+
+/* The formatting buttons stay behind the "Aa" button until it is
+   pressed; their keyboard shortcuts work either way. */
+.compose-scrollable-buttons:not(.formatting-buttons-expanded)
+    .formatting-buttons-group {
+    display: none;
+}
+
+.compose-control-buttons-container .compose-formatting-toggle {
+    /* 30px at 15px/1em, like the icon buttons around it. */
+    width: 2em;
+    height: 2em;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.formatting-buttons-expanded .compose-formatting-toggle {
+    opacity: 1;
+    color: var(--nosa-color-brand);
+}

@@ -831,6 +831,7 @@
   "For more examples, see the <z-link>help center documentation</z-link> on adding linkifiers.": "Để xem thêm ví dụ, hãy xem <z-link>tài liệu trung tâm trợ giúp</z-link> về cách thêm bộ tạo liên kết.",
   "Forgot it?": "Quên rồi?",
   "Forked from upstream at {zulip_merge_base}": "Phân nhánh từ upstream tại {zulip_merge_base}",
+  "Formatting": "Định dạng",
   "Forward message": "Chuyển tiếp tin nhắn",
   "Forward message or selection": "Chuyển tiếp tin nhắn hoặc phần đã chọn",
   "Forward selected messages": "Chuyển tiếp tin nhắn đã chọn",

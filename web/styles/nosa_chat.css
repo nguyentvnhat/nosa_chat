@@ -113,7 +113,9 @@
         z-index: 0;
         width: fit-content;
         max-width: min(100%, 48em);
-        margin: 0.125em 0.5em 0.125em 0;
+        /* The bubble reaches 10px past the grid vertically, so this
+           leaves 4px between bubbles: 7px + 7px - 10px at 16px/1em. */
+        margin: 0.4375em 0.5em 0.4375em 0;
         padding-right: 0.75em;
 
         /* The bubble covers every column but the avatar's, so the
@@ -180,8 +182,10 @@
             ".      time      edited   . .";
     }
 
+    /* 12px between one sender's messages and the next sender's:
+       15px + 7px - 10px at 16px/1em. */
     .messagebox-includes-sender .messagebox-content {
-        margin-top: 0.5em;
+        margin-top: 0.9375em;
     }
 
     /* Zulip's "EDITED" and "MOVED" are written in capitals, which

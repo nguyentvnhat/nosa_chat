@@ -48,9 +48,13 @@ class FakeZulip:
     def get_own_user(self) -> dict[str, Any]:
         return {"user_id": BOT_ID}
 
-    def register(self, event_types: Any) -> tuple[str, int]:
+    def register(self, event_types: Any) -> dict[str, Any]:
         self.registrations += 1
-        return f"queue-{self.registrations}", -1
+        return {
+            "queue_id": f"queue-{self.registrations}",
+            "last_event_id": -1,
+            "realm_default_language": "vi",
+        }
 
     def get_events(self, queue_id: str, last_event_id: int) -> list[dict[str, Any]]:
         batch = self.event_batches.pop(0)
@@ -167,7 +171,7 @@ def test_client_sends_auth_and_json_encoded_params() -> None:
         requests.append(request)
         return httpx.Response(200, json={"result": "success", "queue_id": "q1", "last_event_id": 7})
 
-    assert mock_client(handle).register(["message"]) == ("q1", 7)
+    assert mock_client(handle).register(["message"])["queue_id"] == "q1"
     [request] = requests
     assert request.url == "http://zulip.test/api/v1/register"
     assert request.headers["authorization"].startswith("Basic ")

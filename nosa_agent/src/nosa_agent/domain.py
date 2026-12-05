@@ -27,6 +27,16 @@ from nosa_agent.store.models import (
 )
 
 DEFAULT_COLUMNS = ("Cần làm", "Đang làm", "Chờ duyệt", "Xong")
+# Zulip's default max_topic_length.
+MAX_TOPIC_LENGTH = 60
+
+
+def task_topic_name(number: int, title: str) -> str:
+    """The home channel topic holding the task's discussion (ADR-008)."""
+    name = f"#{number} {title}"
+    if len(name) <= MAX_TOPIC_LENGTH:
+        return name
+    return name[: MAX_TOPIC_LENGTH - 1].rstrip() + "…"
 
 
 class AccessChecker(Protocol):
@@ -165,22 +175,23 @@ class TaskService:
         board_id: int,
         title: str,
         home_stream_id: int,
-        topic_name: str,
         assignee_zulip_id: int | None = None,
         priority: TaskPriority = TaskPriority.MEDIUM,
         start_at: datetime | None = None,
         due_at: datetime | None = None,
         source_message_id: int | None = None,
-    ) -> TaskSnapshot:
+    ) -> tuple[TaskSnapshot, bool]:
         """Creates a task in the board's first column.
 
-        If a task already exists for `source_message_id`, returns it
-        unchanged, so a redelivered chat event is harmless (AT-E1-13).
+        Returns the task and whether it was created now.  If a task
+        already exists for `source_message_id`, returns it unchanged, so
+        a redelivered chat event is harmless (AT-E1-13).
         """
         self._require_view(actor_id, home_stream_id)
         if assignee_zulip_id is not None:
             self._require_view(assignee_zulip_id, home_stream_id)
-        if not title.strip():
+        clean_title = title.strip()
+        if not clean_title:
             raise InvalidChangeError("A task needs a title")
         if start_at is not None and due_at is not None and start_at > due_at:
             raise InvalidChangeError("The start must not be after the due date")
@@ -191,7 +202,7 @@ class TaskService:
                     select(Task.id).where(Task.source_message_id == source_message_id)
                 ).scalar_one_or_none()
                 if existing is not None:
-                    return _snapshot(self.connection, existing)
+                    return _snapshot(self.connection, existing), False
 
             columns = self._columns(board_id)
             if not columns:
@@ -201,7 +212,7 @@ class TaskService:
                 "board_id": board_id,
                 "column_id": first_column_id,
                 "position": self._next_position(first_column_id),
-                "title": title.strip(),
+                "title": clean_title,
                 "assignee_zulip_id": assignee_zulip_id,
                 "creator_zulip_id": actor_id,
                 "priority": priority.value,
@@ -209,12 +220,17 @@ class TaskService:
                 "due_at": due_at,
                 "status": TaskStatus.ACTIVE.value,
                 "home_stream_id": home_stream_id,
-                "topic_name": topic_name,
+                # Replaced below, once the task number is known.
+                "topic_name": "",
                 "source_message_id": source_message_id,
             }
-            task_id = self.connection.execute(
-                insert(Task).values(**values).returning(Task.id)
-            ).scalar_one()
+            task_id, number = self.connection.execute(
+                insert(Task).values(**values).returning(Task.id, Task.number)
+            ).one()
+            values["topic_name"] = task_topic_name(number, clean_title)
+            self.connection.execute(
+                update(Task).where(Task.id == task_id).values(topic_name=values["topic_name"])
+            )
             self.connection.execute(
                 insert(TaskEvent).values(
                     task_id=task_id,
@@ -225,7 +241,7 @@ class TaskService:
                     new_value={key: _to_json(value) for key, value in values.items()},
                 )
             )
-            return _snapshot(self.connection, task_id)
+            return _snapshot(self.connection, task_id), True
 
     def _apply(
         self,

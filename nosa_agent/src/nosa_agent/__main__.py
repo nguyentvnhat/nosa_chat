@@ -8,8 +8,10 @@ import argparse
 import logging
 import sys
 
+from nosa_agent.access import ZulipAccessChecker
+from nosa_agent.bot import Bot
 from nosa_agent.config import Config, ConfigError, load_config
-from nosa_agent.listener import Event, EventListener
+from nosa_agent.listener import EventListener
 from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
 from nosa_agent.zulip_api import ZulipClient
@@ -17,14 +19,16 @@ from nosa_agent.zulip_api import ZulipClient
 logger = logging.getLogger("nosa_agent")
 
 
-def handle_event(event: Event) -> None:
-    # Commands arrive with E1-T05; log only the event type, never content.
-    logger.debug("Received %s event", event.get("type"))
-
-
 def run(config: Config) -> None:
     engine = db.make_engine(db.database_url(config.database))
-    listener = EventListener(ZulipClient(config.zulip), DatabaseCheckpoint(engine), handle_event)
+    client = ZulipClient(config.zulip)
+    bot = Bot(
+        client,
+        transaction=engine.begin,
+        access=ZulipAccessChecker(client),
+        language=lambda: listener.realm_default_language,
+    )
+    listener = EventListener(client, DatabaseCheckpoint(engine), bot.handle)
     logger.info("Listening for events as %s", config.zulip.bot_email)
     listener.run_forever()
 

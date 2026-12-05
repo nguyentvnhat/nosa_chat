@@ -70,10 +70,17 @@ class ZulipClient:
     def get_own_user(self) -> dict[str, Any]:
         return self._call("GET", "/users/me")
 
-    def register(self, event_types: Sequence[str]) -> tuple[str, int]:
-        """Registers an event queue; returns (queue_id, last_event_id)."""
-        body = self._call("POST", "/register", {"event_types": list(event_types)})
-        return str(body["queue_id"]), int(body["last_event_id"])
+    def register(self, event_types: Sequence[str]) -> dict[str, Any]:
+        """Registers an event queue.
+
+        The result has `queue_id`, `last_event_id` and the
+        organization's `realm_default_language`.
+        """
+        return self._call(
+            "POST",
+            "/register",
+            {"event_types": list(event_types), "fetch_event_types": ["realm"]},
+        )
 
     def get_events(self, queue_id: str, last_event_id: int) -> list[dict[str, Any]]:
         body = self._call(
@@ -103,6 +110,25 @@ class ZulipClient:
         )
         messages: list[dict[str, Any]] = body["messages"]
         return messages
+
+    def get_user(self, user_id: int) -> dict[str, Any]:
+        user: dict[str, Any] = self._call("GET", f"/users/{user_id}")["user"]
+        return user
+
+    def get_users(self) -> list[dict[str, Any]]:
+        users: list[dict[str, Any]] = self._call("GET", "/users")["members"]
+        return users
+
+    def get_stream(self, stream_id: int) -> dict[str, Any]:
+        stream: dict[str, Any] = self._call("GET", f"/streams/{stream_id}")["stream"]
+        return stream
+
+    def is_subscribed(self, user_id: int, stream_id: int) -> bool:
+        body = self._call("GET", f"/users/{user_id}/subscriptions/{stream_id}")
+        return bool(body["is_subscribed"])
+
+    def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
+        self._call("PATCH", f"/streams/{stream_id}", {"topics_policy": topics_policy})
 
     def send_stream_message(self, stream_id: int, topic: str, content: str) -> int:
         body = self._call(

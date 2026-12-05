@@ -62,6 +62,7 @@ class EventListener:
         self.sleep = sleep
         self.bot_user_id: int | None = None
         self.queue_id: str | None = None
+        self.realm_default_language = "vi"
         self.last_event_id = -1
         self.retry_delay = 1.0
 
@@ -101,8 +102,11 @@ class EventListener:
 
     def _register(self) -> str:
         self._bot_id()
-        queue_id, self.last_event_id = self.client.register(EVENT_TYPES)
+        state = self.client.register(EVENT_TYPES)
+        queue_id = str(state["queue_id"])
         self.queue_id = queue_id
+        self.last_event_id = int(state["last_event_id"])
+        self.realm_default_language = str(state.get("realm_default_language", "vi"))
         logger.info("Registered event queue")
         self._backfill()
         return queue_id

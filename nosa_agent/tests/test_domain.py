@@ -8,11 +8,13 @@ from sqlalchemy import Connection, func, select
 
 from nosa_agent.domain import (
     DEFAULT_COLUMNS,
+    MAX_TOPIC_LENGTH,
     InvalidChangeError,
     PermissionDeniedError,
     TaskService,
     TaskSnapshot,
     VersionConflictError,
+    task_topic_name,
 )
 from nosa_agent.store.models import BoardColumn, Task, TaskEvent, TaskPriority
 
@@ -72,10 +74,10 @@ def create(service: TaskService, board_id: int, **overrides: Any) -> TaskSnapsho
         "board_id": board_id,
         "title": "Gửi báo giá",
         "home_stream_id": STREAM,
-        "topic_name": "Gửi báo giá",
         "assignee_zulip_id": BOB,
     }
-    return service.create_task(ALICE, **(values | overrides))
+    task, _ = service.create_task(ALICE, **(values | overrides))
+    return task
 
 
 def test_stream_board_is_created_once_with_default_columns(
@@ -104,13 +106,27 @@ def test_create_task(service: TaskService, connection: Connection, board_id: int
     assert event.old_value is None
     assert event.new_value["title"] == "Gửi báo giá"
     assert event.new_value["due_at"] == due.isoformat()
+    assert task.topic_name == f"#{task.number} Gửi báo giá"
+    assert event.new_value["topic_name"] == task.topic_name
+
+
+def test_long_titles_fit_in_a_topic() -> None:
+    name = task_topic_name(1234, "Chuẩn bị hồ sơ " * 10)
+    assert len(name) == MAX_TOPIC_LENGTH
+    assert name.startswith("#1234 Chuẩn bị hồ sơ")
+    assert name.endswith("…")
 
 
 def test_create_task_is_idempotent_per_source_message(
     service: TaskService, connection: Connection, board_id: int
 ) -> None:
-    first = create(service, board_id, source_message_id=500)
-    second = create(service, board_id, source_message_id=500, title="Khác")
+    first, first_created = service.create_task(
+        ALICE, board_id=board_id, title="Gửi báo giá", home_stream_id=STREAM, source_message_id=500
+    )
+    second, second_created = service.create_task(
+        ALICE, board_id=board_id, title="Khác", home_stream_id=STREAM, source_message_id=500
+    )
+    assert (first_created, second_created) == (True, False)
     assert second == first
     assert task_count(connection) == 1
     assert len(events(connection, first.id)) == 1
@@ -133,7 +149,6 @@ def test_create_task_requires_channel_access(
         "board_id": board_id,
         "title": "Việc",
         "home_stream_id": STREAM,
-        "topic_name": "Việc",
         "assignee_zulip_id": BOB,
     }
     with pytest.raises(PermissionDeniedError):

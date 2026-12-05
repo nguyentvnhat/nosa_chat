@@ -9,7 +9,7 @@
 # Pham Tuan Anh <tuananh301099@gmail.com>, 2020
 msgid ""
 msgstr ""
-"Project-Id-Version: Zulip\n"
+"Project-Id-Version: Uway Chat\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-18 11:46+0000\n"
 "PO-Revision-Date: 2026-08-03 09:26+0000\n"
@@ -412,7 +412,7 @@ msgid ""
 "information, and <a href=\"mailto:%(support_email)s\">contact Zulip support</"
 "a> with any questions."
 msgstr ""
-"Vui lòng xem <a href=\"%(status_url)s\">trạng thái Zulip Cloud</a> để biết "
+"Vui lòng xem <a href=\"%(status_url)s\">trạng thái Uway Chat Cloud</a> để biết "
 "thêm thông tin, và <a href=\"mailto:%(support_email)s\">liên hệ hỗ trợ "
 "Uway Chat</a> nếu có thắc mắc."
 
@@ -825,7 +825,7 @@ msgstr "Không khả dụng"
 
 #: templates/corporate/development-community.html
 msgid "The Zulip development community"
-msgstr "Cộng đồng phát triển Zulip"
+msgstr "Cộng đồng phát triển Uway Chat"
 
 #: templates/corporate/development-community.html
 msgid "Join as a user"
@@ -862,7 +862,7 @@ msgstr "Xem bản demo"
 #: templates/corporate/for/research.html templates/corporate/for/use-cases.html
 #: templates/corporate/role/engineers.html
 msgid "Self-host Zulip"
-msgstr "Tự lưu trữ Zulip"
+msgstr "Tự lưu trữ Uway Chat"
 
 #: templates/corporate/for/communities.html templates/corporate/for/events.html
 #: templates/corporate/for/open-source.html
@@ -881,7 +881,7 @@ msgstr "Xem bảng giá"
 #: templates/corporate/role/engineers.html
 #: templates/corporate/self-hosting.html
 msgid "Zulip for business"
-msgstr "Zulip cho doanh nghiệp"
+msgstr "Uway Chat cho doanh nghiệp"
 
 #: templates/corporate/role/engineers.html
 msgid "Zulip for open source"
@@ -1003,7 +1003,7 @@ msgid ""
 "href=\"https://zulip.com/policies/terms\">Zulip Terms of Service</a> to "
 "continue."
 msgstr ""
-"This team chat is now being hosted on Zulip Cloud. Please accept the <a "
+"This team chat is now being hosted on Uway Chat Cloud. Please accept the <a "
 "href=\"https://zulip.com/policies/terms\">Uway Chat Terms of Service</a> to "
 "continue."
 
@@ -2123,7 +2123,7 @@ msgid ""
 "Your email address %(email)s has accounts with the following Zulip Cloud "
 "organizations:"
 msgstr ""
-"Địa chỉ email %(email)s của bạn có tài khoản trong các tổ chức Zulip Cloud "
+"Địa chỉ email %(email)s của bạn có tài khoản trong các tổ chức Uway Chat Cloud "
 "sau:"
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
@@ -2150,7 +2150,7 @@ msgstr "Bạn đã yêu cầu danh sách tài khoản Uway Chat cho địa chỉ
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
 msgid "Unfortunately, no Zulip Cloud accounts were found."
-msgstr "Rất tiếc, không tìm thấy tài khoản Zulip Cloud nào."
+msgstr "Rất tiếc, không tìm thấy tài khoản Uway Chat Cloud nào."
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
 #, python-format
@@ -2920,7 +2920,7 @@ msgid ""
 "the Zulip Cloud Free plan because of unpaid invoices. The unpaid invoices "
 "have been voided."
 msgstr ""
-"Tổ chức của bạn, %(organization_name_with_link)s, đã bị hạ xuống gói Zulip "
+"Tổ chức của bạn, %(organization_name_with_link)s, đã bị hạ xuống gói Uway Chat "
 "Cloud Free do có hóa đơn chưa thanh toán. Các hóa đơn chưa thanh toán đã bị "
 "hủy."
 
@@ -2930,7 +2930,7 @@ msgid ""
 "To continue on the Zulip Cloud Standard plan, please upgrade again by going "
 "to %(upgrade_url)s."
 msgstr ""
-"Để tiếp tục dùng gói Zulip Cloud Standard, hãy nâng cấp lại tại "
+"Để tiếp tục dùng gói Uway Chat Cloud Standard, hãy nâng cấp lại tại "
 "%(upgrade_url)s."
 
 #: templates/zerver/emails/realm_auto_downgraded.html
@@ -3269,7 +3269,7 @@ msgstr "Sản phẩm"
 
 #: templates/zerver/footer.html
 msgid "Why Zulip"
-msgstr "Vì sao chọn Zulip"
+msgstr "Vì sao chọn Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Switch from Slack"
@@ -3285,7 +3285,7 @@ msgstr "Gói & giá"
 
 #: templates/zerver/footer.html
 msgid "Zulip Cloud"
-msgstr "Zulip Cloud"
+msgstr "Uway Chat Cloud"
 
 #: templates/zerver/footer.html
 msgid "Self-hosting"
@@ -3369,7 +3369,7 @@ msgstr "Đối tác"
 
 #: templates/zerver/footer.html
 msgid "Zulip Cloud status"
-msgstr "Trạng thái Zulip Cloud"
+msgstr "Trạng thái Uway Chat Cloud"
 
 #: templates/zerver/footer.html
 msgid "Moving to Zulip"
@@ -3377,11 +3377,11 @@ msgstr "Chuyển sang Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Installing a Zulip server"
-msgstr "Cài đặt máy chủ Zulip"
+msgstr "Cài đặt máy chủ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Upgrading a Zulip server"
-msgstr "Nâng cấp máy chủ Zulip"
+msgstr "Nâng cấp máy chủ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Contributing"
@@ -3429,7 +3429,7 @@ msgstr "Blog"
 
 #: templates/zerver/footer.html
 msgid "Support Zulip"
-msgstr "Hỗ trợ Zulip"
+msgstr "Hỗ trợ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Mastodon"
@@ -3526,7 +3526,7 @@ msgid ""
 "%(support_email)s\">contact Zulip support</a>."
 msgstr ""
 "Vui lòng thử URL khác, <a href=\"%(root_domain_url)s/accounts/find/\">lấy "
-"danh sách tài khoản Zulip Cloud của bạn</a>, hoặc <a href=\"mailto:"
+"danh sách tài khoản Uway Chat Cloud của bạn</a>, hoặc <a href=\"mailto:"
 "%(support_email)s\">liên hệ hỗ trợ Uway Chat</a>."
 
 #: templates/zerver/invalid_realm.html
@@ -3606,7 +3606,7 @@ msgid ""
 "a> because all Zulip Cloud licenses are in use."
 msgstr ""
 "Thành viên mới hiện không thể tham gia <a "
-"href=\"%(realm_url)s\">%(realm_name)s</a> vì tất cả giấy phép Zulip Cloud "
+"href=\"%(realm_url)s\">%(realm_name)s</a> vì tất cả giấy phép Uway Chat Cloud "
 "đang được sử dụng."
 
 #: templates/zerver/no_spare_licenses.html
@@ -3928,7 +3928,7 @@ msgid ""
 msgstr ""
 "Đã xảy ra lỗi không mong đợi trong quá trình nhập. Vui lòng làm theo hướng "
 "dẫn cho <a href=\"https://zulip.com/help/import-from-slack#import-your-data-"
-"into-zulip\"> quy trình nhập Zulip Cloud (qua hỗ trợ) </a> để hoàn tất việc "
+"into-zulip\"> quy trình nhập Uway Chat Cloud (qua hỗ trợ) </a> để hoàn tất việc "
 "nhập."
 
 #: templates/zerver/slack_import.html
@@ -6915,7 +6915,7 @@ msgstr "Emoji tùy chỉnh"
 
 #: zerver/models/messages.py
 msgid "Zulip extra emoji"
-msgstr "Emoji bổ sung của Zulip"
+msgstr "Emoji bổ sung của Uway Chat"
 
 #: zerver/models/realm_emoji.py
 msgid "Invalid characters in emoji name"
@@ -6971,11 +6971,11 @@ msgstr "Cập nhật Uway Chat"
 
 #: zerver/models/realms.py
 msgid "Available on Zulip Cloud Standard. Upgrade to access."
-msgstr "Có trên gói Zulip Cloud Standard. Nâng cấp để sử dụng."
+msgstr "Có trên gói Uway Chat Cloud Standard. Nâng cấp để sử dụng."
 
 #: zerver/models/realms.py
 msgid "Available on Zulip Cloud Plus. Upgrade to access."
-msgstr "Có sẵn trên Zulip Cloud Plus. Nâng cấp để sử dụng."
+msgstr "Có sẵn trên Uway Chat Cloud Plus. Nâng cấp để sử dụng."
 
 #: zerver/models/realms.py
 msgid "Disabled"
@@ -8116,7 +8116,7 @@ msgstr "Tên miền con không hợp lệ cho dịch vụ chuyển tiếp thông
 
 #: zilencer/auth.py
 msgid "Must validate with valid Zulip server API key"
-msgstr "Phải xác thực bằng khóa API hợp lệ của máy chủ Zulip"
+msgstr "Phải xác thực bằng khóa API hợp lệ của máy chủ Uway Chat"
 
 #. error
 #: zilencer/views.py

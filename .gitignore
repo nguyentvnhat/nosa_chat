@@ -90,3 +90,6 @@ core
 ## Miscellaneous
 # (Ideally this section is empty.)
 .transifexrc
+
+## nosa_agent secrets
+/nosa_agent/.env

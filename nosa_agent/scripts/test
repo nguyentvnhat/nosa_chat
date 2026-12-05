@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the nosa_agent test suite.  Arguments are passed to pytest.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# The Zulip development environment activates its own virtualenv.
+unset VIRTUAL_ENV
+
+uv run pytest "$@"

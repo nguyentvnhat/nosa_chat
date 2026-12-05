@@ -91,5 +91,6 @@ core
 # (Ideally this section is empty.)
 .transifexrc
 
-## nosa_agent secrets
+## nosa_agent secrets and virtualenv
 /nosa_agent/.env
+/nosa_agent/.venv

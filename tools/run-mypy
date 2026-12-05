@@ -15,6 +15,8 @@ from tools.lib.test_script import add_provision_check_override_param, assert_pro
 
 exclude = [
     "stubs/",
+    # Separate service with its own dependencies and mypy run
+    "nosa_agent/",
 ]
 
 parser = argparse.ArgumentParser(description="Run mypy on files tracked by git.")

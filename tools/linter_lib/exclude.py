@@ -2,6 +2,8 @@
 EXCLUDED_FILES = [
     # Third-party code that doesn't match our style
     "web/third",
+    # Separate service with its own dependencies and linters
+    "nosa_agent",
 ]
 
 PUPPET_CHECK_RULES_TO_EXCLUDE = [

@@ -782,11 +782,14 @@ class PasswordResetTest(ZulipTestCase):
         user_profile = self.example_user("hamlet")
         email = user_profile.delivery_email
 
-        # Send a password reset request with a different language to a wrong subdomain
+        do_set_realm_property(get_realm("lear"), "default_language", "de", acting_user=None)
+
+        # Send a password reset request to a wrong subdomain; the email
+        # uses that organization's language, not the browser's.
         result = self.client_post(
             "/accounts/password/reset/",
             {"email": email},
-            HTTP_ACCEPT_LANGUAGE="de",
+            HTTP_ACCEPT_LANGUAGE="en",
             subdomain="lear",
         )
         self.assertEqual(result.status_code, 302)
@@ -1069,7 +1072,7 @@ class LoginTest(ZulipTestCase):
         # to sending messages, such as getting the welcome bot, looking up
         # the alert words for a realm, etc.
         with (
-            self.assert_database_query_count(99),
+            self.assert_database_query_count(101),
             self.assert_memcached_count(18),
             self.captureOnCommitCallbacks(execute=True),
         ):
@@ -1549,7 +1552,8 @@ class UserSignUpTest(ZulipTestCase):
 
     def test_user_default_language_and_timezone(self) -> None:
         """
-        Check if the default language of new user is set using the browser locale
+        Check that a new user gets the organization's default language,
+        not the browser locale
         """
         email = self.nonreg_email("newguy")
         password = "newpassword"
@@ -1563,7 +1567,7 @@ class UserSignUpTest(ZulipTestCase):
             result["Location"].endswith(f"/accounts/send_confirm/?email={quote(email)}")
         )
         result = self.client_get(result["Location"])
-        self.assert_in_response("check your email", result)
+        self.assert_in_response("Bestätige deine E-Mail-Adresse", result)
 
         # Visit the confirmation link.
         confirmation_url = self.get_confirmation_url_from_outbox(email)
@@ -1577,8 +1581,7 @@ class UserSignUpTest(ZulipTestCase):
         self.assertEqual(result.status_code, 302)
 
         user_profile = self.nonreg_user("newguy")
-        self.assertNotEqual(user_profile.default_language, realm.default_language)
-        self.assertEqual(user_profile.default_language, "fr")
+        self.assertEqual(user_profile.default_language, "de")
         self.assertEqual(user_profile.timezone, timezone)
         from django.core.mail import outbox
 
@@ -1596,7 +1599,7 @@ class UserSignUpTest(ZulipTestCase):
             result["Location"].endswith(f"/accounts/send_confirm/?email={quote(email)}")
         )
         result = self.client_get(result["Location"])
-        self.assert_in_response("check your email", result)
+        self.assert_in_response("Bestätige deine E-Mail-Adresse", result)
 
         # Visit the confirmation link.
         confirmation_url = self.get_confirmation_url_from_outbox(email)
@@ -3748,13 +3751,13 @@ class UserSignUpTest(ZulipTestCase):
         realm = get_realm("zulip")
         req = HostRequestMock()
         req.META["HTTP_ACCEPT_LANGUAGE"] = "de,en"
-        self.assertEqual(get_default_language_for_new_user(realm, request=req), "de")
+        self.assertEqual(get_default_language_for_new_user(realm, request=req), "en")
 
         do_set_realm_property(realm, "default_language", "hi", acting_user=None)
         realm.refresh_from_db()
         req = HostRequestMock()
         req.META["HTTP_ACCEPT_LANGUAGE"] = "de,en"
-        self.assertEqual(get_default_language_for_new_user(realm, request=req), "de")
+        self.assertEqual(get_default_language_for_new_user(realm, request=req), "hi")
 
         req = HostRequestMock()
         req.META["HTTP_ACCEPT_LANGUAGE"] = ""

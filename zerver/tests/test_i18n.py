@@ -8,11 +8,13 @@ from django.core import mail
 from django.utils import translation
 from typing_extensions import override
 
+from zerver.actions.realm_settings import do_set_realm_property
 from zerver.lib.email_notifications import enqueue_welcome_emails
 from zerver.lib.i18n import get_browser_language_code
 from zerver.lib.test_classes import ZulipTestCase
 from zerver.lib.test_helpers import HostRequestMock
 from zerver.management.commands import makemessages
+from zerver.models.realms import get_realm
 from zerver.models.streams import get_realm_stream
 
 if TYPE_CHECKING:
@@ -50,8 +52,9 @@ class EmailTranslationTestCase(ZulipTestCase):
             "/json/settings",
             {"email": "hamlets-new@zulip.com"},
         )
+        # The organization's language is used, not the browser's.
         check_translation(
-            "Excelente!",
+            "Super!",
             "post",
             "/accounts/home/",
             {"email": "new-email@zulip.com"},
@@ -98,16 +101,24 @@ class TranslationTestCase(ZulipTestCase):
         return response
 
     def test_accept_language_header(self) -> None:
-        languages = [
-            ("en", "Sign up"),
-            ("de", "Registrieren"),
-            ("sr", "Региструјте се"),
-            ("zh-hans", "注册"),
-        ]
+        # Without an organization, the browser's language is used.
+        for lang in ["en", "de", "sr", "zh-hans"]:
+            response = self.fetch(
+                "get", "/integrations/", 200, HTTP_ACCEPT_LANGUAGE=lang, subdomain=""
+            )
+            self.assert_in_response(f"<html lang='{lang}'", response)
 
-        for lang, word in languages:
-            response = self.fetch("get", "/integrations/", 200, HTTP_ACCEPT_LANGUAGE=lang)
-            self.assert_in_response(word, response)
+    def test_organization_language_overrides_accept_language_header(self) -> None:
+        realm = get_realm("zulip")
+        do_set_realm_property(realm, "default_language", "de", acting_user=None)
+
+        response = self.fetch("get", "/login/", 200, HTTP_ACCEPT_LANGUAGE="en")
+        self.assert_in_response("Registrieren", response)
+
+        # An explicit choice in the language cookie still wins.
+        self.client.cookies = SimpleCookie({str(settings.LANGUAGE_COOKIE_NAME): "en"})
+        response = self.fetch("get", "/login/", 200, HTTP_ACCEPT_LANGUAGE="de")
+        self.assert_in_response("Sign up", response)
 
     def test_cookie(self) -> None:
         languages = [

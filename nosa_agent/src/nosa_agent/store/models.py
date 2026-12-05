@@ -1,0 +1,161 @@
+"""Tables in the nosa_agent database (NOSA_PLAN.md section 2.2).
+
+Zulip objects are referenced by their Zulip IDs (users, streams,
+messages); there are no foreign keys into the Zulip database (G2).
+Only the domain layer writes to `tasks` (AT-E1-07).
+"""
+
+import enum
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    MetaData,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class TaskStatus(enum.Enum):
+    PENDING_CONFIRM = "pending_confirm"
+    ACTIVE = "active"
+    DONE = "done"
+    CANCELLED = "cancelled"
+
+
+class TaskPriority(enum.Enum):
+    URGENT = "urgent"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+def _in_values(column: str, values: type[enum.Enum]) -> str:
+    quoted = ", ".join(f"'{member.value}'" for member in values)
+    return f"{column} IN ({quoted})"
+
+
+class Board(Base):
+    """A kanban board, owned by exactly one project or one channel."""
+
+    __tablename__ = "boards"
+    __table_args__ = (
+        CheckConstraint("(project_id IS NULL) <> (stream_id IS NULL)", name="exactly_one_owner"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    # References projects.id, which arrives with E2.
+    project_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    stream_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    name: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Set while the board's channel is archived; its tasks are read-only.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BoardColumn(Base):
+    __tablename__ = "board_columns"
+    __table_args__ = (
+        CheckConstraint("wip_limit IS NULL OR wip_limit > 0", name="wip_limit_positive"),
+        Index("uq_board_columns_board_id_position", "board_id", "position", unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(Text)
+    position: Mapped[int] = mapped_column(Integer)
+    is_done_column: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    wip_limit: Mapped[int | None] = mapped_column(Integer)
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+    __table_args__ = (
+        CheckConstraint(_in_values("status", TaskStatus), name="status_valid"),
+        CheckConstraint(_in_values("priority", TaskPriority), name="priority_valid"),
+        CheckConstraint(
+            "start_at IS NULL OR due_at IS NULL OR start_at <= due_at", name="start_before_due"
+        ),
+        CheckConstraint("version > 0", name="version_positive"),
+        Index("ix_tasks_board_id_column_id_position", "board_id", "column_id", "position"),
+        Index("ix_tasks_assignee_zulip_id_status", "assignee_zulip_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id"))
+    column_id: Mapped[int] = mapped_column(ForeignKey("board_columns.id"))
+    position: Mapped[int] = mapped_column(Integer)
+    # The task code shown to users (#<number>), unique per installation.
+    number: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text, server_default="")
+    assignee_zulip_id: Mapped[int | None] = mapped_column(BigInteger)
+    creator_zulip_id: Mapped[int] = mapped_column(BigInteger)
+    priority: Mapped[str] = mapped_column(Text, server_default=TaskPriority.MEDIUM.value)
+    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(Text, server_default=TaskStatus.ACTIVE.value)
+    home_stream_id: Mapped[int] = mapped_column(BigInteger)
+    topic_name: Mapped[str] = mapped_column(Text)
+    # The chat message that created the task; unique so a redelivered
+    # event cannot create it twice (AT-E1-13).
+    source_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # The bot's task card in the topic; reacting to it completes the task.
+    card_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"))
+    recurrence_rule: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Optimistic locking (ADR-012).
+    version: Mapped[int] = mapped_column(Integer, server_default="1")
+
+
+class TaskEvent(Base):
+    """History of every change to a task.
+
+    Rows are never updated or deleted; a database trigger enforces this.
+    """
+
+    __tablename__ = "task_events"
+    __table_args__ = (Index("ix_task_events_task_id_created_at", "task_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"))
+    actor_zulip_id: Mapped[int] = mapped_column(BigInteger)
+    kind: Mapped[str] = mapped_column(Text)
+    field: Mapped[str | None] = mapped_column(Text)
+    old_value: Mapped[Any] = mapped_column(JSONB)
+    new_value: Mapped[Any] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AgentSetting(Base):
+    __tablename__ = "agent_settings"
+
+    key: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[Any] = mapped_column(JSONB)
+    updated_by: Mapped[int | None] = mapped_column(BigInteger)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

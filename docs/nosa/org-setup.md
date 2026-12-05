@@ -46,4 +46,10 @@ do_set_realm_user_default_setting(defaults, "twenty_four_hour_time", True, actin
   `can_set_topics_policy_group` của tổ chức (mặc định: quản trị viên). Muốn mọi
   thành viên tạo channel kiểu Zalo thì đổi nhóm này trong Cài đặt tổ chức →
   Quyền.
+- **Quyền cho bot Trợ lý bật chủ đề** (ADR-013): khi giao việc đầu tiên trong
+  một kênh "chỉ trò chuyện chung", bot đổi kênh sang cho phép chủ đề để mỗi
+  việc có chủ đề riêng `#<mã> <tiêu đề>`. Bot cần nằm trong nhóm
+  `can_set_topics_policy_group`: tạo nhóm người dùng (ví dụ "Trợ lý") chứa bot,
+  rồi ở Cài đặt tổ chức → Quyền, cho "quản trị viên" và nhóm đó quyền cấu hình
+  chủ đề của kênh. Nếu thiếu quyền, bot vẫn tạo việc và báo quản trị viên.
 - **DB của Agent:** chạy `nosa_agent/scripts/create_db.sh` (E0-T05).

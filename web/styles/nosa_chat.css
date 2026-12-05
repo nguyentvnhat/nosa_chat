@@ -7,14 +7,20 @@
    rebase cleanly (G6). */
 
 :root {
+    --nosa-color-brand: light-dark(hsl(158deg 100% 25%), hsl(156deg 55% 52%));
     --nosa-color-message-list-background: light-dark(
-        hsl(210deg 12% 93%),
+        hsl(213deg 30% 92%),
         hsl(0deg 0% 9%)
     );
     --nosa-color-bubble: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 15%));
     --nosa-color-bubble-border: light-dark(
-        hsl(210deg 14% 86%),
+        hsl(213deg 22% 87%),
         hsl(0deg 0% 22%)
+    );
+    --nosa-bubble-shadow: 0 1px 2px hsl(213deg 30% 30% / 8%);
+    --nosa-color-quote-background: light-dark(
+        hsl(213deg 25% 95%),
+        hsl(0deg 0% 20%)
     );
     --nosa-color-bubble-sent-by-me: light-dark(
         hsl(151deg 46% 89%),
@@ -130,6 +136,47 @@
             background-color: var(--nosa-color-bubble);
             border: 1px solid var(--nosa-color-bubble-border);
             border-radius: var(--nosa-bubble-radius);
+            box-shadow: var(--nosa-bubble-shadow);
+        }
+    }
+
+    /* Inside a bubble the sender's name is a quiet label, as the
+       bubble already sets the message apart. */
+    .messagebox-includes-sender .message_sender .sender_name {
+        font-weight: normal;
+        color: var(--nosa-color-bubble-meta);
+    }
+
+    /* Mentions are blue text, without the highlight behind them;
+       mentions of you stay bold. */
+    .rendered_markdown {
+        .user-mention,
+        .user-mention[data-user-id="*"],
+        .user-group-mention,
+        .topic-mention {
+            padding: 0;
+            font-size: 1em;
+            color: var(--color-text-link);
+            background-color: transparent;
+
+            &:hover {
+                color: var(--color-text-link-hover);
+                background-color: transparent;
+            }
+        }
+
+        .mention-content-wrapper {
+            font-size: 1em;
+        }
+
+        /* A quote, such as one made by quoting a message to reply to
+           it, is a tinted box with a bar in the brand color. */
+        & blockquote {
+            padding: 0.375em 0.75em;
+            margin-inline-start: 0;
+            border-inline-start: 3px solid var(--nosa-color-brand);
+            border-radius: 0.375em;
+            background-color: var(--nosa-color-quote-background);
         }
     }
 

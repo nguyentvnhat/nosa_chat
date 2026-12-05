@@ -28,6 +28,7 @@ class FakeZulip:
         self.users = users
         self.topics_policy = topics_policy
         self.can_change_policy = True
+        self.archived = False
         self.sent: list[tuple[str, Any, str]] = []
 
     def get_own_user(self) -> dict[str, Any]:
@@ -37,7 +38,12 @@ class FakeZulip:
         return self.users
 
     def get_stream(self, stream_id: int) -> dict[str, Any]:
-        return {"stream_id": stream_id, "name": "Kinh doanh", "topics_policy": self.topics_policy}
+        return {
+            "stream_id": stream_id,
+            "name": "Kinh doanh",
+            "topics_policy": self.topics_policy,
+            "is_archived": self.archived,
+        }
 
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         if not self.can_change_policy:
@@ -390,3 +396,77 @@ def test_done_message_elsewhere_is_ignored(connection: Connection, zulip: FakeZu
     bot, _, _ = created_task(connection, zulip)
     bot.handle(stream_event("xong", message_id=500, sender=LAN))
     assert status_and_column(connection) == ("active", "Cần làm")
+
+
+def test_renamed_task_topic_is_followed(connection: Connection, zulip: FakeZulip) -> None:
+    # AT-E1-19
+    bot, task, card_id = created_task(connection, zulip)
+    rename = {
+        "type": "update_message",
+        "user_id": IAGO["user_id"],
+        "stream_id": STREAM_ID,
+        "orig_subject": task.topic_name,
+        "subject": "#1 Báo giá khách A",
+        "propagate_mode": "change_all",
+        "message_ids": [card_id],
+    }
+    bot.handle(rename | {"propagate_mode": "change_one", "subject": "khác"})
+    assert connection.execute(select(Task.topic_name)).scalar_one() == task.topic_name
+
+    bot.handle(rename)
+    assert connection.execute(select(Task.topic_name)).scalar_one() == "#1 Báo giá khách A"
+
+    # "xong" in the new topic still completes the task.
+    event = stream_event("xong", message_id=500, sender=LAN)
+    event["message"]["subject"] = "#1 Báo giá khách A"
+    bot.handle(event)
+    assert status_and_column(connection) == ("done", "Xong")
+
+
+def test_archived_channel_explains_read_only(connection: Connection, zulip: FakeZulip) -> None:
+    # AT-E1-20
+    bot, task, _ = created_task(connection, zulip)
+    archive = {"type": "stream", "op": "update", "stream_id": STREAM_ID}
+    bot.handle(archive | {"property": "is_archived", "value": True})
+    zulip.sent.clear()
+
+    event = stream_event("xong", message_id=500, sender=LAN)
+    event["message"]["subject"] = task.topic_name
+    bot.handle(event)
+    assert status_and_column(connection) == ("active", "Cần làm")
+    [(_, where, reply)] = zulip.sent
+    assert where == (STREAM_ID, task.topic_name)
+    assert "đã được lưu trữ" in reply
+
+    bot.handle(archive | {"property": "is_archived", "value": False})
+    bot.handle(event | {"message": event["message"] | {"id": 501}})
+    assert status_and_column(connection) == ("done", "Xong")
+
+
+def test_deleted_card_no_longer_completes(connection: Connection, zulip: FakeZulip) -> None:
+    bot, _, card_id = created_task(connection, zulip)
+    bot.handle({"type": "delete_message", "message_ids": [card_id]})
+    bot.handle(reaction(card_id, LAN))
+    assert status_and_column(connection) == ("active", "Cần làm")
+
+
+def test_command_in_archived_channel_creates_nothing(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    # A command fetched after the agent was down, when the channel has
+    # since been archived.
+    zulip.archived = True
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** giao @**Lan** việc"))
+    assert tasks(connection) == []
+    assert zulip.sent == []
+    assert connection.execute(select(func.count()).select_from(Board)).scalar_one() == 0
+
+
+def test_command_in_archived_channel_marks_existing_board(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    bot, _, _ = created_task(connection, zulip)
+    zulip.archived = True
+    bot.handle(stream_event("@**Trợ lý** giao @**Lan** việc khác", message_id=101))
+    assert len(tasks(connection)) == 1
+    assert connection.execute(select(Board.archived_at)).scalar_one() is not None

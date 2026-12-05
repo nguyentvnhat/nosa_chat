@@ -177,6 +177,10 @@ def test_client_sends_auth_and_json_encoded_params() -> None:
     assert request.headers["authorization"].startswith("Basic ")
     form = dict(item.split("=", 1) for item in request.content.decode().split("&"))
     assert json.loads(httpx.QueryParams(f"x={form['event_types']}")["x"]) == ["message"]
+    capabilities = json.loads(httpx.QueryParams(f"x={form['client_capabilities']}")["x"])
+    # The server rejects registrations without this field.
+    assert capabilities["notification_settings_null"] is False
+    assert capabilities["archived_channels"] is True
 
 
 def test_client_maps_bad_queue_error() -> None:

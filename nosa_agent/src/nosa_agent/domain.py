@@ -69,6 +69,10 @@ class InvalidChangeError(DomainError):
     pass
 
 
+class ReadOnlyError(DomainError):
+    """The task's channel is archived."""
+
+
 @dataclass(frozen=True)
 class TaskSnapshot:
     id: int
@@ -356,7 +360,51 @@ class TaskService:
     def _load_for_change(self, actor_id: int, task_id: int) -> TaskSnapshot:
         task = _snapshot(self.connection, task_id, for_update=True)
         self._require_view(actor_id, task.home_stream_id)
+        archived = self.connection.execute(
+            select(Board.archived_at).where(Board.id == task.board_id)
+        ).scalar_one()
+        if archived is not None:
+            raise ReadOnlyError(f"Task {task_id} is in an archived channel")
         return task
+
+    def sync_topic_move(
+        self,
+        actor_id: int,
+        *,
+        old_stream_id: int,
+        old_topic: str,
+        new_stream_id: int,
+        new_topic: str,
+    ) -> TaskSnapshot | None:
+        """Follows a whole task topic renamed or moved in Zulip (AT-E1-19).
+
+        The move already happened in Zulip, so this records it without
+        permission or version checks.
+        """
+        with self.connection.begin_nested():
+            task = self.find_task_by_topic(old_stream_id, old_topic)
+            if task is None:
+                return None
+            return self._apply(
+                actor_id,
+                task,
+                task.version,
+                {"topic_name": new_topic, "home_stream_id": new_stream_id},
+            )
+
+    def set_stream_archived(self, stream_id: int, archived: bool) -> None:
+        """Makes the channel's board read-only while it is archived (AT-E1-20)."""
+        self.connection.execute(
+            update(Board)
+            .where(Board.stream_id == stream_id)
+            .values(archived_at=func.now() if archived else None)
+        )
+
+    def detach_card(self, message_ids: list[int]) -> None:
+        """Forgets task cards whose messages were deleted."""
+        self.connection.execute(
+            update(Task).where(Task.card_message_id.in_(message_ids)).values(card_message_id=None)
+        )
 
     def move_task(
         self, actor_id: int, task_id: int, *, expected_version: int, column_id: int

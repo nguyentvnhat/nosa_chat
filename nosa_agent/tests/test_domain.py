@@ -11,6 +11,7 @@ from nosa_agent.domain import (
     MAX_TOPIC_LENGTH,
     InvalidChangeError,
     PermissionDeniedError,
+    ReadOnlyError,
     TaskService,
     TaskSnapshot,
     VersionConflictError,
@@ -340,3 +341,51 @@ def test_find_task_by_card_and_topic(
     assert service.find_task_by_card(778) is None
     assert service.find_task_by_topic(STREAM, task.topic_name) == found
     assert service.find_task_by_topic(STREAM, "khác") is None
+
+
+def test_sync_topic_move(service: TaskService, connection: Connection, board_id: int) -> None:
+    # AT-E1-19
+    task = create(service, board_id)
+    moved = service.sync_topic_move(
+        CAROL,
+        old_stream_id=STREAM,
+        old_topic=task.topic_name,
+        new_stream_id=STREAM,
+        new_topic="#1 Báo giá khách A",
+    )
+    assert moved is not None
+    assert moved.topic_name == "#1 Báo giá khách A"
+    assert moved.version == 2
+    assert tuple(events(connection, task.id)[-1]) == (
+        "changed",
+        "topic_name",
+        task.topic_name,
+        "#1 Báo giá khách A",
+    )
+    assert (
+        service.sync_topic_move(
+            CAROL, old_stream_id=STREAM, old_topic="khác", new_stream_id=STREAM, new_topic="x"
+        )
+        is None
+    )
+
+
+def test_archived_channel_tasks_are_read_only(service: TaskService, board_id: int) -> None:
+    # AT-E1-20
+    task = create(service, board_id)
+    service.set_stream_archived(STREAM, True)
+    with pytest.raises(ReadOnlyError):
+        service.complete_task(BOB, task.id, expected_version=1)
+    with pytest.raises(ReadOnlyError):
+        service.assign_task(ALICE, task.id, expected_version=1, assignee_zulip_id=ALICE)
+    assert service.get_task(BOB, task.id).status == "active"
+
+    service.set_stream_archived(STREAM, False)
+    assert service.complete_task(BOB, task.id, expected_version=1).status == "done"
+
+
+def test_detach_card(service: TaskService, board_id: int) -> None:
+    task = create(service, board_id)
+    service.attach_card(task.id, 900)
+    service.detach_card([899, 900])
+    assert service.find_task_by_card(900) is None

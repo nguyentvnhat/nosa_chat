@@ -24,7 +24,14 @@ from nosa_agent.zulip_api import BadEventQueueError, ZulipClient, ZulipError
 
 logger = logging.getLogger(__name__)
 
-EVENT_TYPES = ("message", "reaction", "update_message", "delete_message", "subscription")
+EVENT_TYPES = (
+    "message",
+    "reaction",
+    "update_message",
+    "delete_message",
+    "subscription",
+    "stream",
+)
 BACKFILL_BATCH_SIZE = 1000
 MAX_RETRY_DELAY_SECONDS = 60.0
 

@@ -26,6 +26,7 @@ from nosa_agent.domain import (
     AccessChecker,
     DomainError,
     PermissionDeniedError,
+    ReadOnlyError,
     TaskService,
     TaskSnapshot,
 )
@@ -107,8 +108,14 @@ class Bot:
             self.client.send_direct_message(place.user_ids, content)
 
     def handle(self, event: dict[str, Any]) -> None:
-        if event.get("type") == "reaction":
-            self.handle_reaction(event)
+        handlers = {
+            "reaction": self.handle_reaction,
+            "update_message": self.handle_message_update,
+            "delete_message": self.handle_message_delete,
+            "stream": self.handle_stream_update,
+        }
+        if event.get("type") in handlers:
+            handlers[event["type"]](event)
             return
         if event.get("type") != "message":
             return
@@ -151,12 +158,16 @@ class Bot:
             task.home_stream_id, task.topic_name, messages.text(self.language(), key, user=name)
         )
 
-    def _complete(self, user_id: int, task: TaskSnapshot) -> None:
+    def _complete(self, user_id: int, task: TaskSnapshot, place: Place | None = None) -> None:
         try:
             with self.transaction() as connection:
                 TaskService(connection, self.access).complete_task(
                     user_id, task.id, expected_version=task.version
                 )
+        except ReadOnlyError:
+            if place is not None:
+                self.reply(place, messages.text(self.language(), "read_only", number=task.number))
+            return
         except PermissionDeniedError:
             # AT-E1-17: only the task's people and moderators complete it.
             logger.info("Ignored completion of task #%d by a user without permission", task.number)
@@ -172,7 +183,8 @@ class Bot:
                 int(message["stream_id"]), str(message["subject"])
             )
         if task is not None and task.status != "done":
-            self._complete(int(message["sender_id"]), task)
+            place = Place(task.home_stream_id, task.topic_name)
+            self._complete(int(message["sender_id"]), task, place)
 
     def handle_reaction(self, event: dict[str, Any]) -> None:
         user_id = int(event["user_id"])
@@ -199,6 +211,40 @@ class Bot:
             logger.info("Could not reopen task #%d: %s", task.number, type(error).__name__)
             return
         self._post_in_task_topic(task, "reopened", user_id)
+
+    def handle_message_update(self, event: dict[str, Any]) -> None:
+        if "orig_subject" not in event or event.get("propagate_mode") != "change_all":
+            return
+        old_stream_id = int(event["stream_id"])
+        with self.transaction() as connection:
+            task = TaskService(connection, self.access).sync_topic_move(
+                int(event["user_id"]),
+                old_stream_id=old_stream_id,
+                old_topic=str(event["orig_subject"]),
+                new_stream_id=int(event.get("new_stream_id", old_stream_id)),
+                new_topic=str(event.get("subject", event["orig_subject"])),
+            )
+        if task is not None:
+            logger.info("Task #%d follows its renamed topic", task.number)
+
+    def handle_message_delete(self, event: dict[str, Any]) -> None:
+        message_ids = event.get("message_ids") or [event.get("message_id")]
+        with self.transaction() as connection:
+            TaskService(connection, self.access).detach_card(
+                [int(message_id) for message_id in message_ids if message_id is not None]
+            )
+
+    def handle_stream_update(self, event: dict[str, Any]) -> None:
+        if event.get("op") != "update":
+            return
+        stream_id = int(event["stream_id"])
+        if event.get("property") == "name":
+            self._stream_names.pop(stream_id, None)
+        elif event.get("property") == "is_archived":
+            with self.transaction() as connection:
+                TaskService(connection, self.access).set_stream_archived(
+                    stream_id, bool(event["value"])
+                )
 
     def _stream_name(self, stream_id: int) -> str:
         if stream_id not in self._stream_names:
@@ -259,6 +305,13 @@ class Bot:
             return
         sender_id = int(message["sender_id"])
         stream_name = str(message["display_recipient"])
+        if self.client.get_stream(stream_id).get("is_archived"):
+            # A command caught up after its channel was archived; also
+            # records the archiving in case its event was missed.
+            with self.transaction() as connection:
+                TaskService(connection, self.access).set_stream_archived(stream_id, True)
+            logger.info("Ignored a command in an archived channel")
+            return
         try:
             with self.transaction() as connection:
                 service = TaskService(connection, self.access)

@@ -79,7 +79,18 @@ class ZulipClient:
         return self._call(
             "POST",
             "/register",
-            {"event_types": list(event_types), "fetch_event_types": ["realm"]},
+            {
+                "event_types": list(event_types),
+                "fetch_event_types": ["realm"],
+                "client_capabilities": {
+                    # Required by the server for historical reasons.
+                    "notification_settings_null": False,
+                    # Receive archiving as a channel update rather than
+                    # as the channel disappearing.
+                    "archived_channels": True,
+                    "bulk_message_deletion": True,
+                },
+            },
         )
 
     def get_events(self, queue_id: str, last_event_id: int) -> list[dict[str, Any]]:

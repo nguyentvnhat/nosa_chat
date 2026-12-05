@@ -22,7 +22,8 @@ SERVER_TRANSLATIONS = ZULIP_PATH / "locale/vi/LC_MESSAGES/django.po"
 
 # Strings using "group" in other senses than a user group.
 NOT_USER_GROUP = re.compile(
-    r"direct message|\bDMs?\b|group channels|channel groups?|political group|grouped|group by", re.IGNORECASE
+    r"direct message|\bDMs?\b|group channels|channel groups?|political group|grouped|group by",
+    re.IGNORECASE,
 )
 USER_GROUP = re.compile(r"group", re.IGNORECASE)
 # Tags and variables like <z-group-pill> or {group_name} don't put
@@ -43,14 +44,12 @@ def _keep_case(replacement: str, match: re.Match[str]) -> str:
 
 
 def _replace(pattern: str, replacement: str, text: str) -> str:
-    return re.sub(
-        pattern, lambda match: _keep_case(replacement, match), text, flags=re.IGNORECASE
-    )
+    return re.sub(pattern, lambda match: _keep_case(replacement, match), text, flags=re.IGNORECASE)
 
 
-def apply_terms(msgid: str, msgstr: str) -> str:
+def apply_terms(source: str, msgstr: str) -> str:
     text = msgstr
-    words = PLACEHOLDERS.sub("", msgid)
+    words = PLACEHOLDERS.sub("", source)
     if (
         USER_GROUP.search(words)
         and not NOT_USER_GROUP.search(words)
@@ -58,10 +57,10 @@ def apply_terms(msgid: str, msgstr: str) -> str:
     ):
         text = _replace(r"nhóm người dùng", "tổ", text)
         text = _replace(r"nhóm", "tổ", text)
-    if re.search(r"group channels", msgid, re.IGNORECASE):
+    if re.search(r"group channels", source, re.IGNORECASE):
         # "nhóm" is a verb here; "nhóm nhóm" would be unreadable.
         text = _replace(r"nhóm kênh", "xếp nhóm", text)
-    if re.search(r"channel group", msgid, re.IGNORECASE):
+    if re.search(r"channel group", source, re.IGNORECASE):
         # A set of default channels, not a user group.
         text = _replace(r"nhóm kênh", "bộ nhóm", text)
     text = text.replace("tênkênh", "tênnhóm")
@@ -71,10 +70,10 @@ def apply_terms(msgid: str, msgstr: str) -> str:
 def update_web() -> int:
     translations: dict[str, str] = json.loads(WEB_TRANSLATIONS.read_text())
     changed = 0
-    for msgid, msgstr in translations.items():
-        new = apply_terms(msgid, msgstr)
+    for source, msgstr in translations.items():
+        new = apply_terms(source, msgstr)
         if new != msgstr:
-            translations[msgid] = new
+            translations[source] = new
             changed += 1
     WEB_TRANSLATIONS.write_text(
         json.dumps(translations, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
@@ -89,23 +88,23 @@ def _po_string(line: str) -> str:
 def update_server() -> int:
     """Edits msgstr lines in place, so the file keeps Transifex's wrapping."""
     lines = SERVER_TRANSLATIONS.read_text().splitlines(keepends=True)
-    msgid = ""
+    source = ""
     in_msgid = in_msgstr = False
     changed = 0
     for index, line in enumerate(lines):
         if line.startswith("msgid"):
             if not line.startswith("msgid_plural"):
-                msgid = ""
-            msgid += _po_string(line)
+                source = ""
+            source += _po_string(line)
             in_msgid, in_msgstr = True, False
         elif line.startswith("msgstr"):
             in_msgid, in_msgstr = False, True
         elif not line.startswith('"'):
             in_msgid = in_msgstr = False
         elif in_msgid:
-            msgid += _po_string(line)
+            source += _po_string(line)
         if in_msgstr:
-            new = apply_terms(msgid, line)
+            new = apply_terms(source, line)
             if new != line:
                 lines[index] = new
                 changed += 1

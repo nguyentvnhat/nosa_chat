@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
@@ -470,3 +471,23 @@ def test_command_in_archived_channel_marks_existing_board(
     bot.handle(stream_event("@**Trợ lý** giao @**Lan** việc khác", message_id=101))
     assert len(tasks(connection)) == 1
     assert connection.execute(select(Board.archived_at)).scalar_one() is not None
+
+
+def test_info_logs_contain_no_message_or_task_content(
+    connection: Connection, zulip: FakeZulip, caplog: pytest.LogCaptureFixture
+) -> None:
+    # AT-E1-22
+    caplog.set_level(logging.INFO)
+    zulip.users.append({"user_id": 7, "full_name": "Bí Mật", "is_active": True})
+    bot, task, card_id = created_task(connection, zulip)
+    private_title = "hợp đồng mật số 42"
+    bot.handle(stream_event(f"@**Trợ lý** giao @**Lan** {private_title} hạn mai", message_id=301))
+    bot.handle(stream_event(f"@**Trợ lý** giao @**Bí Mật** {private_title}", message_id=302))
+    bot.handle(stream_event(f"@**Trợ lý** giao @**Lan** {private_title} hạn 32/13", message_id=303))
+    bot.handle(direct_event("việc của tôi", sender=LAN))
+    bot.handle(reaction(card_id, COLLEAGUE))
+    bot.handle(reaction(card_id, LAN))
+    assert caplog.records, "expected some INFO logs"
+    logged = "\n".join(record.getMessage() for record in caplog.records)
+    for content in [private_title, "gửi báo giá", task.topic_name, "Bí Mật", "Lan"]:
+        assert content not in logged

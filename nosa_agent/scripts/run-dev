@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs the agent against the development server, next to ./tools/run-dev.
+# Reads nosa_agent/.env; see README.md for creating the bot and database.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# The Zulip development environment activates its own virtualenv.
+unset VIRTUAL_ENV
+
+if [ ! -f .env ]; then
+    echo "error: nosa_agent/.env is missing; copy .env.example and fill it in" >&2
+    exit 1
+fi
+set -a
+# shellcheck source=/dev/null
+. ./.env
+set +a
+
+uv run python -m nosa_agent migrate
+exec uv run python -m nosa_agent run

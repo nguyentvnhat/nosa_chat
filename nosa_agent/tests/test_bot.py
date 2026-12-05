@@ -171,7 +171,7 @@ def test_assigning_yourself_sends_no_dm(connection: Connection, zulip: FakeZulip
     [
         # AT-E1-14
         ("@**Trợ lý** giao @**Old Staff** việc", "Old Staff đã bị vô hiệu hóa"),
-        ("@**Trợ lý** giao @**Khách** việc", "Khách không xem được kênh này"),
+        ("@**Trợ lý** giao @**Khách** việc", "Khách không xem được nhóm này"),
         ("@**Trợ lý** giao @**Ai Đó** việc", "Không tìm thấy người dùng `Ai Đó`"),
         ("@**Trợ lý** giao Lan việc", "Bạn chưa @nhắc người nhận việc"),
     ],
@@ -212,7 +212,7 @@ def test_direct_message_asks_to_use_a_channel(connection: Connection, zulip: Fak
     assert tasks(connection) == []
     [(kind, where, reply)] = zulip.sent
     assert (kind, where) == ("direct", (IAGO["user_id"],))
-    assert "Hãy giao việc trong một kênh" in reply
+    assert "Hãy giao việc trong một nhóm" in reply
 
 
 def test_messages_without_bot_mention_are_ignored(connection: Connection, zulip: FakeZulip) -> None:

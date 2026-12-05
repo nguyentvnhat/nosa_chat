@@ -269,7 +269,11 @@ python_rules = RuleList(
         },
         {
             "pattern": "msgid|MSGID",
-            "exclude": {"tools/check-capitalization"},
+            "exclude": {
+                "tools/check-capitalization",
+                "tools/nosa/apply-brand-name",
+                "tools/nosa/apply-vi-terms",
+            },
             "description": 'Avoid using "msgid" as a variable name; use "message_id" instead.',
         },
         {

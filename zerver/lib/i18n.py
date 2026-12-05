@@ -43,8 +43,8 @@ def get_available_language_codes() -> list[str]:
 
 
 def get_language_translation_data(language: str) -> dict[str, str]:
-    if language == "en":
-        return {}
+    # English has translations too: Uway Chat's rebranding
+    # (tools/nosa/apply-brand-name).
     locale = translation.to_locale(language)
     path = os.path.join(settings.DEPLOY_ROOT, "locale", locale, "translations.json")
     try:

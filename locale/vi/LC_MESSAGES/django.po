@@ -9,7 +9,7 @@
 # Pham Tuan Anh <tuananh301099@gmail.com>, 2020
 msgid ""
 msgstr ""
-"Project-Id-Version: Zulip\n"
+"Project-Id-Version: Uway Chat\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-18 11:46+0000\n"
 "PO-Revision-Date: 2026-08-03 09:26+0000\n"
@@ -33,11 +33,11 @@ msgstr "Nhóm đã ngừng hoạt động"
 
 #: analytics/views/stats.py
 msgid "Public channels"
-msgstr "Các kênh công cộng"
+msgstr "Các nhóm công cộng"
 
 #: analytics/views/stats.py
 msgid "Private channels"
-msgstr "Các kênh riêng tư"
+msgstr "Các nhóm riêng tư"
 
 #: analytics/views/stats.py
 msgid "Direct messages"
@@ -50,7 +50,7 @@ msgstr "Tin nhắn nhóm riêng"
 #: analytics/views/stats.py
 #, python-brace-format
 msgid "Missing channel for chart: {chart_name}"
-msgstr "Thiếu kênh cho biểu đồ: {chart_name}"
+msgstr "Thiếu nhóm cho biểu đồ: {chart_name}"
 
 #: analytics/views/stats.py
 #, python-brace-format
@@ -412,7 +412,7 @@ msgid ""
 "information, and <a href=\"mailto:%(support_email)s\">contact Zulip support</"
 "a> with any questions."
 msgstr ""
-"Vui lòng xem <a href=\"%(status_url)s\">trạng thái Zulip Cloud</a> để biết "
+"Vui lòng xem <a href=\"%(status_url)s\">trạng thái Uway Chat Cloud</a> để biết "
 "thêm thông tin, và <a href=\"mailto:%(support_email)s\">liên hệ hỗ trợ "
 "Uway Chat</a> nếu có thắc mắc."
 
@@ -825,7 +825,7 @@ msgstr "Không khả dụng"
 
 #: templates/corporate/development-community.html
 msgid "The Zulip development community"
-msgstr "Cộng đồng phát triển Zulip"
+msgstr "Cộng đồng phát triển Uway Chat"
 
 #: templates/corporate/development-community.html
 msgid "Join as a user"
@@ -862,7 +862,7 @@ msgstr "Xem bản demo"
 #: templates/corporate/for/research.html templates/corporate/for/use-cases.html
 #: templates/corporate/role/engineers.html
 msgid "Self-host Zulip"
-msgstr "Tự lưu trữ Zulip"
+msgstr "Tự lưu trữ Uway Chat"
 
 #: templates/corporate/for/communities.html templates/corporate/for/events.html
 #: templates/corporate/for/open-source.html
@@ -881,7 +881,7 @@ msgstr "Xem bảng giá"
 #: templates/corporate/role/engineers.html
 #: templates/corporate/self-hosting.html
 msgid "Zulip for business"
-msgstr "Zulip cho doanh nghiệp"
+msgstr "Uway Chat cho doanh nghiệp"
 
 #: templates/corporate/role/engineers.html
 msgid "Zulip for open source"
@@ -939,7 +939,7 @@ msgstr "Xem so sánh"
 
 #: templates/corporate/slack-alternative.html
 msgid "A Zulip channel with conversations organized by topic"
-msgstr "Một kênh Uway Chat với các cuộc trò chuyện được sắp xếp theo chủ đề"
+msgstr "Một nhóm Uway Chat với các cuộc trò chuyện được sắp xếp theo chủ đề"
 
 #: templates/corporate/slack-alternative.html
 msgid "The Zulip inbox, listing each conversation with unread messages"
@@ -1003,7 +1003,7 @@ msgid ""
 "href=\"https://zulip.com/policies/terms\">Zulip Terms of Service</a> to "
 "continue."
 msgstr ""
-"This team chat is now being hosted on Zulip Cloud. Please accept the <a "
+"This team chat is now being hosted on Uway Chat Cloud. Please accept the <a "
 "href=\"https://zulip.com/policies/terms\">Uway Chat Terms of Service</a> to "
 "continue."
 
@@ -1075,7 +1075,7 @@ msgstr "Chế độ xem công khai của {org_name} | Trò chuyện nhóm Uway C
 #, python-brace-format
 msgid ""
 "Browse the publicly accessible channels in {org_name} without logging in."
-msgstr "Xem các kênh công khai trong {org_name} mà không cần đăng nhập."
+msgstr "Xem các nhóm công khai trong {org_name} mà không cần đăng nhập."
 
 #: templates/zerver/app/index.html
 msgid ""
@@ -1985,7 +1985,7 @@ msgstr ""
 
 #: templates/zerver/emails/digest.html templates/zerver/emails/digest.txt
 msgid "New channels"
-msgstr "Kênh mới"
+msgstr "Nhóm mới"
 
 #: templates/zerver/emails/digest.html
 #, python-format
@@ -1994,7 +1994,7 @@ msgid ""
 "%(new_streams_count)s new channels in <a "
 "href=\"%(realm_url)s\">%(realm_name)s</a>."
 msgstr ""
-"Bạn có %(new_messages_count)s tin nhắn mới và có %(new_streams_count)s kênh "
+"Bạn có %(new_messages_count)s tin nhắn mới và có %(new_streams_count)s nhóm "
 "mới trong <a href=\"%(realm_url)s\">%(realm_name)s</a>."
 
 #: templates/zerver/emails/digest.html
@@ -2012,7 +2012,7 @@ msgid ""
 "There are %(new_streams_count)s new channels in <a "
 "href=\"%(realm_url)s\">%(realm_name)s</a>."
 msgstr ""
-"Có %(new_streams_count)s kênh mới trong <a "
+"Có %(new_streams_count)s nhóm mới trong <a "
 "href=\"%(realm_url)s\">%(realm_name)s</a>."
 
 #: templates/zerver/emails/digest.html
@@ -2059,7 +2059,7 @@ msgid ""
 "You have %(new_messages_count)s new messages, and there are "
 "%(new_streams_count)s new channels in %(realm_name)s."
 msgstr ""
-"Bạn có %(new_messages_count)s tin nhắn mới và có %(new_streams_count)s kênh "
+"Bạn có %(new_messages_count)s tin nhắn mới và có %(new_streams_count)s nhóm "
 "mới trong %(realm_name)s."
 
 #: templates/zerver/emails/digest.txt
@@ -2070,7 +2070,7 @@ msgstr "Bạn có %(new_messages_count)s tin nhắn mới trong %(realm_name)s."
 #: templates/zerver/emails/digest.txt
 #, python-format
 msgid "There are %(new_streams_count)s new channels in %(realm_name)s."
-msgstr "Có %(new_streams_count)s kênh mới trong %(realm_name)s."
+msgstr "Có %(new_streams_count)s nhóm mới trong %(realm_name)s."
 
 #: templates/zerver/emails/digest.txt
 #: templates/zerver/emails/missed_message.txt
@@ -2123,7 +2123,7 @@ msgid ""
 "Your email address %(email)s has accounts with the following Zulip Cloud "
 "organizations:"
 msgstr ""
-"Địa chỉ email %(email)s của bạn có tài khoản trong các tổ chức Zulip Cloud "
+"Địa chỉ email %(email)s của bạn có tài khoản trong các tổ chức Uway Chat Cloud "
 "sau:"
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
@@ -2150,7 +2150,7 @@ msgstr "Bạn đã yêu cầu danh sách tài khoản Uway Chat cho địa chỉ
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
 msgid "Unfortunately, no Zulip Cloud accounts were found."
-msgstr "Rất tiếc, không tìm thấy tài khoản Zulip Cloud nào."
+msgstr "Rất tiếc, không tìm thấy tài khoản Uway Chat Cloud nào."
 
 #: templates/zerver/emails/find_team.html templates/zerver/emails/find_team.txt
 #, python-format
@@ -2765,7 +2765,7 @@ msgid ""
 "In Zulip, <b>channels</b> determine who gets a message. <b>Topics</b> tell "
 "you what the message is about."
 msgstr ""
-"Trong Uway Chat, <b>kênh</b> quyết định ai sẽ nhận tin nhắn. <b>Chủ đề</b> cho "
+"Trong Uway Chat, <b>nhóm</b> quyết định ai sẽ nhận tin nhắn. <b>Chủ đề</b> cho "
 "biết tin nhắn nói về điều gì."
 
 #: templates/zerver/emails/onboarding_zulip_topics.html
@@ -2779,7 +2779,7 @@ msgstr ""
 
 #: templates/zerver/emails/onboarding_zulip_topics.html
 msgid "Channels and topics in the Zulip app"
-msgstr "Kênh và chủ đề trong ứng dụng Uway Chat"
+msgstr "Nhóm và chủ đề trong ứng dụng Uway Chat"
 
 #: templates/zerver/emails/onboarding_zulip_topics.html
 #: templates/zerver/emails/onboarding_zulip_topics.txt
@@ -2789,7 +2789,7 @@ msgid ""
 "For a good topic name, think about finishing the sentence: “Hey, can we chat "
 "about…?”"
 msgstr ""
-"Để bắt đầu một cuộc trò chuyện mới, chỉ cần chọn một kênh và tạo chủ đề mới. "
+"Để bắt đầu một cuộc trò chuyện mới, chỉ cần chọn một nhóm và tạo chủ đề mới. "
 "Như vậy, cuộc trò chuyện mới sẽ không làm gián đoạn các cuộc thảo luận đang "
 "diễn ra. Để đặt tên chủ đề tốt, hãy nghĩ đến việc hoàn thành câu: “Này, "
 "chúng ta trò chuyện về…?”"
@@ -2809,7 +2809,7 @@ msgstr ""
 "Đừng quá lo lắng về việc chọn tên hoàn hảo cho chủ đề. Nếu có gì không đúng "
 "chỗ, bạn có thể dễ dàng <a href=\"%(move_messages_link)s\">di chuyển tin "
 "nhắn</a>, <a href=\"%(rename_topics_link)s\">đổi tên chủ đề</a>, hoặc thậm "
-"chí <a href=\"%(move_channels_link)s\">chuyển một chủ đề sang kênh khác</a>."
+"chí <a href=\"%(move_channels_link)s\">chuyển một chủ đề sang nhóm khác</a>."
 
 #: templates/zerver/emails/onboarding_zulip_topics.html
 #: templates/zerver/emails/onboarding_zulip_topics.txt
@@ -2826,7 +2826,7 @@ msgid ""
 "In Zulip, channels determine who gets a message. Topics tell you what the "
 "message is about."
 msgstr ""
-"Trong Uway Chat, kênh quyết định ai sẽ nhận tin nhắn. Chủ đề cho biết tin nhắn "
+"Trong Uway Chat, nhóm quyết định ai sẽ nhận tin nhắn. Chủ đề cho biết tin nhắn "
 "nói về điều gì."
 
 #: templates/zerver/emails/onboarding_zulip_topics.txt
@@ -2839,7 +2839,7 @@ msgid ""
 msgstr ""
 "Đừng quá lo lắng về việc chọn tên hoàn hảo cho chủ đề. Nếu có gì không đúng "
 "chỗ, bạn có thể dễ dàng di chuyển tin nhắn (%(move_messages_link)s), đổi tên "
-"chủ đề (%(rename_topics_link)s), hoặc thậm chí chuyển một chủ đề sang kênh "
+"chủ đề (%(rename_topics_link)s), hoặc thậm chí chuyển một chủ đề sang nhóm "
 "khác (%(move_channels_link)s)."
 
 #: templates/zerver/emails/password_reset.html
@@ -2920,7 +2920,7 @@ msgid ""
 "the Zulip Cloud Free plan because of unpaid invoices. The unpaid invoices "
 "have been voided."
 msgstr ""
-"Tổ chức của bạn, %(organization_name_with_link)s, đã bị hạ xuống gói Zulip "
+"Tổ chức của bạn, %(organization_name_with_link)s, đã bị hạ xuống gói Uway Chat "
 "Cloud Free do có hóa đơn chưa thanh toán. Các hóa đơn chưa thanh toán đã bị "
 "hủy."
 
@@ -2930,7 +2930,7 @@ msgid ""
 "To continue on the Zulip Cloud Standard plan, please upgrade again by going "
 "to %(upgrade_url)s."
 msgstr ""
-"Để tiếp tục dùng gói Zulip Cloud Standard, hãy nâng cấp lại tại "
+"Để tiếp tục dùng gói Uway Chat Cloud Standard, hãy nâng cấp lại tại "
 "%(upgrade_url)s."
 
 #: templates/zerver/emails/realm_auto_downgraded.html
@@ -3269,7 +3269,7 @@ msgstr "Sản phẩm"
 
 #: templates/zerver/footer.html
 msgid "Why Zulip"
-msgstr "Vì sao chọn Zulip"
+msgstr "Vì sao chọn Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Switch from Slack"
@@ -3285,7 +3285,7 @@ msgstr "Gói & giá"
 
 #: templates/zerver/footer.html
 msgid "Zulip Cloud"
-msgstr "Zulip Cloud"
+msgstr "Uway Chat Cloud"
 
 #: templates/zerver/footer.html
 msgid "Self-hosting"
@@ -3369,7 +3369,7 @@ msgstr "Đối tác"
 
 #: templates/zerver/footer.html
 msgid "Zulip Cloud status"
-msgstr "Trạng thái Zulip Cloud"
+msgstr "Trạng thái Uway Chat Cloud"
 
 #: templates/zerver/footer.html
 msgid "Moving to Zulip"
@@ -3377,11 +3377,11 @@ msgstr "Chuyển sang Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Installing a Zulip server"
-msgstr "Cài đặt máy chủ Zulip"
+msgstr "Cài đặt máy chủ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Upgrading a Zulip server"
-msgstr "Nâng cấp máy chủ Zulip"
+msgstr "Nâng cấp máy chủ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Contributing"
@@ -3429,7 +3429,7 @@ msgstr "Blog"
 
 #: templates/zerver/footer.html
 msgid "Support Zulip"
-msgstr "Hỗ trợ Zulip"
+msgstr "Hỗ trợ Uway Chat"
 
 #: templates/zerver/footer.html
 msgid "Mastodon"
@@ -3526,7 +3526,7 @@ msgid ""
 "%(support_email)s\">contact Zulip support</a>."
 msgstr ""
 "Vui lòng thử URL khác, <a href=\"%(root_domain_url)s/accounts/find/\">lấy "
-"danh sách tài khoản Zulip Cloud của bạn</a>, hoặc <a href=\"mailto:"
+"danh sách tài khoản Uway Chat Cloud của bạn</a>, hoặc <a href=\"mailto:"
 "%(support_email)s\">liên hệ hỗ trợ Uway Chat</a>."
 
 #: templates/zerver/invalid_realm.html
@@ -3606,7 +3606,7 @@ msgid ""
 "a> because all Zulip Cloud licenses are in use."
 msgstr ""
 "Thành viên mới hiện không thể tham gia <a "
-"href=\"%(realm_url)s\">%(realm_name)s</a> vì tất cả giấy phép Zulip Cloud "
+"href=\"%(realm_url)s\">%(realm_name)s</a> vì tất cả giấy phép Uway Chat Cloud "
 "đang được sử dụng."
 
 #: templates/zerver/no_spare_licenses.html
@@ -3928,7 +3928,7 @@ msgid ""
 msgstr ""
 "Đã xảy ra lỗi không mong đợi trong quá trình nhập. Vui lòng làm theo hướng "
 "dẫn cho <a href=\"https://zulip.com/help/import-from-slack#import-your-data-"
-"into-zulip\"> quy trình nhập Zulip Cloud (qua hỗ trợ) </a> để hoàn tất việc "
+"into-zulip\"> quy trình nhập Uway Chat Cloud (qua hỗ trợ) </a> để hoàn tất việc "
 "nhập."
 
 #: templates/zerver/slack_import.html
@@ -4180,53 +4180,53 @@ msgstr "Không tìm thấy trường có id {id}."
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid "Invalid default channel group name '{group_name}'"
-msgstr "Tên nhóm kênh mặc định '{group_name}' không hợp lệ"
+msgstr "Tên bộ nhóm mặc định '{group_name}' không hợp lệ"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid "Default channel group name too long (limit: {max_length} characters)"
-msgstr "Tên nhóm kênh mặc định quá dài (giới hạn: {max_length} ký tự)"
+msgstr "Tên bộ nhóm mặc định quá dài (giới hạn: {max_length} ký tự)"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid ""
 "Default channel group name '{group_name}' contains NULL (0x00) characters."
-msgstr "Tên nhóm kênh mặc định '{group_name}' chứa ký tự NULL (0x00)."
+msgstr "Tên bộ nhóm mặc định '{group_name}' chứa ký tự NULL (0x00)."
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid "Invalid default channel group {group_name}"
-msgstr "Nhóm kênh mặc định {group_name} không hợp lệ"
+msgstr "Bộ nhóm mặc định {group_name} không hợp lệ"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid ""
 "'{channel_name}' is a default channel and cannot be added to '{group_name}'"
-msgstr "'{channel_name}' là kênh mặc định và không thể thêm vào '{group_name}'"
+msgstr "'{channel_name}' là nhóm mặc định và không thể thêm vào '{group_name}'"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid "Default channel group '{group_name}' already exists"
-msgstr "Nhóm kênh mặc định '{group_name}' đã tồn tại"
+msgstr "Bộ nhóm mặc định '{group_name}' đã tồn tại"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid ""
 "Channel '{channel_name}' is already present in default channel group "
 "'{group_name}'"
-msgstr "Kênh '{channel_name}' đã có trong nhóm kênh mặc định '{group_name}'"
+msgstr "Nhóm '{channel_name}' đã có trong bộ nhóm mặc định '{group_name}'"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid ""
 "Channel '{channel_name}' is not present in default channel group "
 "'{group_name}'"
-msgstr "Kênh '{channel_name}' không có trong nhóm kênh mặc định '{group_name}'"
+msgstr "Nhóm '{channel_name}' không có trong bộ nhóm mặc định '{group_name}'"
 
 #: zerver/actions/default_streams.py
 #, python-brace-format
 msgid "This default channel group is already named '{group_name}'"
-msgstr "Nhóm kênh mặc định này đã có tên '{group_name}'"
+msgstr "Bộ nhóm mặc định này đã có tên '{group_name}'"
 
 #: zerver/actions/invites.py
 msgid ""
@@ -4259,7 +4259,7 @@ msgstr "Không có gì để thay đổi"
 
 #: zerver/actions/message_edit.py
 msgid "Direct messages cannot be moved to channels."
-msgstr "Không thể chuyển tin nhắn riêng sang kênh."
+msgstr "Không thể chuyển tin nhắn riêng sang nhóm."
 
 #: zerver/actions/message_edit.py
 msgid "Direct messages cannot have topics."
@@ -4267,7 +4267,7 @@ msgstr "Tin nhắn riêng không thể có chủ đề."
 
 #: zerver/actions/message_edit.py
 msgid "Invalid propagate_mode without topic or channel edit"
-msgstr "propagate_mode không hợp lệ khi không chỉnh sửa chủ đề hoặc kênh"
+msgstr "propagate_mode không hợp lệ khi không chỉnh sửa chủ đề hoặc nhóm"
 
 #: zerver/actions/message_edit.py
 msgid "General chat cannot be marked as resolved"
@@ -4275,7 +4275,7 @@ msgstr "Không thể đánh dấu trò chuyện chung là đã giải quyết"
 
 #: zerver/actions/message_edit.py
 msgid "Cannot change message content while changing channel"
-msgstr "Không thể thay đổi nội dung tin nhắn khi đang đổi kênh"
+msgstr "Không thể thay đổi nội dung tin nhắn khi đang đổi nhóm"
 
 #: zerver/actions/message_edit.py
 msgid "Widgets cannot be edited."
@@ -4351,7 +4351,7 @@ msgstr "Đã hết thời gian cho phép di chuyển chủ đề này."
 
 #: zerver/actions/message_edit.py
 msgid "You don't have permission to resolve topics in this channel."
-msgstr "Bạn không có quyền đánh dấu chủ đề là đã giải quyết trong kênh này."
+msgstr "Bạn không có quyền đánh dấu chủ đề là đã giải quyết trong nhóm này."
 
 #: zerver/actions/message_edit.py
 msgid "The time limit for editing this message's topic has passed."
@@ -4363,7 +4363,7 @@ msgstr "Bạn không có quyền di chuyển tin nhắn này"
 
 #: zerver/actions/message_edit.py
 msgid "The time limit for editing this message's channel has passed"
-msgstr "Đã hết thời gian cho phép chỉnh sửa kênh của tin nhắn này"
+msgstr "Đã hết thời gian cho phép chỉnh sửa nhóm của tin nhắn này"
 
 #: zerver/actions/message_flags.py
 #, python-brace-format
@@ -4390,11 +4390,11 @@ msgstr "Không thể chuẩn bị tin nhắn"
 
 #: zerver/actions/message_send.py
 msgid "Expected exactly one channel"
-msgstr "Cần đúng một kênh"
+msgstr "Cần đúng một nhóm"
 
 #: zerver/actions/message_send.py
 msgid "Invalid data type for channel"
-msgstr "Kiểu dữ liệu không hợp lệ cho kênh"
+msgstr "Kiểu dữ liệu không hợp lệ cho nhóm"
 
 #: zerver/actions/message_send.py zerver/lib/recipient_parsing.py
 msgid "Invalid data type for recipients"
@@ -4412,8 +4412,8 @@ msgid ""
 "Your bot {bot_identity} tried to send a message to channel ID {channel_id}, "
 "but there is no channel with that ID."
 msgstr ""
-"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến kênh có ID {channel_id}, "
-"nhưng không có kênh nào có ID đó."
+"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến nhóm có ID {channel_id}, "
+"nhưng không có nhóm nào có ID đó."
 
 #: zerver/actions/message_send.py
 #, python-brace-format
@@ -4422,8 +4422,8 @@ msgid ""
 "but that channel does not exist. Click [here]({new_channel_link}) to create "
 "it."
 msgstr ""
-"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến kênh {channel_name}, nhưng "
-"kênh này không tồn tại. Nhấn [vào đây]({new_channel_link}) để tạo kênh."
+"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến nhóm {channel_name}, nhưng "
+"nhóm này không tồn tại. Nhấn [vào đây]({new_channel_link}) để tạo nhóm."
 
 #: zerver/actions/message_send.py
 #, python-brace-format
@@ -4431,7 +4431,7 @@ msgid ""
 "Your bot {bot_identity} tried to send a message to channel {channel_name}. "
 "The channel exists but does not have any subscribers."
 msgstr ""
-"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến kênh {channel_name}. Kênh "
+"Bot {bot_identity} của bạn đã cố gửi tin nhắn đến nhóm {channel_name}. Nhóm "
 "này tồn tại nhưng chưa có thành viên nào."
 
 #: zerver/actions/message_send.py
@@ -4512,7 +4512,7 @@ msgstr "Phương thức xác thực {name} không khả dụng trong gói hiện
 
 #: zerver/actions/realm_settings.py zerver/views/streams.py
 msgid "Moderation request channel must be private."
-msgstr "Kênh yêu cầu kiểm duyệt phải là kênh riêng tư."
+msgstr "Nhóm yêu cầu kiểm duyệt phải là nhóm riêng tư."
 
 #: zerver/actions/saved_snippets.py
 msgid "Saved snippet does not exist."
@@ -4543,30 +4543,30 @@ msgstr "[Xem tin nhắn hẹn giờ](#scheduled)"
 
 #: zerver/actions/streams.py
 msgid "Channel is already deactivated"
-msgstr "Kênh đã bị vô hiệu hóa"
+msgstr "Nhóm đã bị vô hiệu hóa"
 
 #: zerver/actions/streams.py
 #, python-brace-format
 msgid "Channel #**{channel_name}** has been archived."
-msgstr "Kênh #**{channel_name}** đã được lưu trữ."
+msgstr "Nhóm #**{channel_name}** đã được lưu trữ."
 
 #: zerver/actions/streams.py
 msgid "Channel is not currently deactivated"
-msgstr "Kênh hiện không bị vô hiệu hóa"
+msgstr "Nhóm hiện không bị vô hiệu hóa"
 
 #: zerver/actions/streams.py
 #, python-brace-format
 msgid "Channel named {channel_name} already exists"
-msgstr "Kênh có tên {channel_name} đã tồn tại"
+msgstr "Nhóm có tên {channel_name} đã tồn tại"
 
 #: zerver/actions/streams.py
 msgid "Channel is private and have no subscribers"
-msgstr "Kênh là riêng tư và không có thành viên nào"
+msgstr "Nhóm là riêng tư và không có thành viên nào"
 
 #: zerver/actions/streams.py
 #, python-brace-format
 msgid "Channel #**{channel_name}** has been unarchived."
-msgstr "Kênh #**{channel_name}** đã được khôi phục."
+msgstr "Nhóm #**{channel_name}** đã được khôi phục."
 
 #: zerver/actions/streams.py
 #, python-brace-format
@@ -4574,7 +4574,7 @@ msgid ""
 "{user} changed the [access permissions]({help_link}) for this channel from "
 "**{old_policy}** to **{new_policy}**."
 msgstr ""
-"{user} đã thay đổi [quyền truy cập]({help_link}) của kênh này từ "
+"{user} đã thay đổi [quyền truy cập]({help_link}) của nhóm này từ "
 "**{old_policy}** thành **{new_policy}**."
 
 #: zerver/actions/streams.py
@@ -4585,7 +4585,7 @@ msgid ""
 "* **Old**: {old_setting_description}\n"
 "* **New**: {new_setting_description}\n"
 msgstr ""
-"{user} đã thay đổi [quyền đăng tin]({help_link}) của kênh này:\n"
+"{user} đã thay đổi [quyền đăng tin]({help_link}) của nhóm này:\n"
 "\n"
 "* **Cũ**: {old_setting_description}\n"
 "* **Mới**: {new_setting_description}\n"
@@ -4594,7 +4594,7 @@ msgstr ""
 #, python-brace-format
 msgid "{user_name} renamed channel {old_channel_name} to {new_channel_name}."
 msgstr ""
-"{user_name} đã đổi tên kênh {old_channel_name} thành {new_channel_name}."
+"{user_name} đã đổi tên nhóm {old_channel_name} thành {new_channel_name}."
 
 #: zerver/actions/streams.py zerver/views/streams.py
 msgid "No description."
@@ -4603,7 +4603,7 @@ msgstr "Không có mô tả."
 #: zerver/actions/streams.py
 #, python-brace-format
 msgid "{user} changed the description for this channel."
-msgstr "{user} đã thay đổi mô tả của kênh này."
+msgstr "{user} đã thay đổi mô tả của nhóm này."
 
 #: zerver/actions/streams.py
 msgid "Old description"
@@ -4633,7 +4633,7 @@ msgstr "{number_of_days} ngày"
 
 #: zerver/actions/streams.py
 msgid "Messages in this channel will now be retained forever."
-msgstr "Tin nhắn trong kênh này sẽ được giữ lại mãi mãi."
+msgstr "Tin nhắn trong nhóm này sẽ được giữ lại mãi mãi."
 
 #: zerver/actions/streams.py
 #, python-brace-format
@@ -4641,7 +4641,7 @@ msgid ""
 "Messages in this channel will now be automatically deleted {number_of_days} "
 "days after they are sent."
 msgstr ""
-"Tin nhắn trong kênh này sẽ tự động bị xóa sau {number_of_days} ngày kể từ "
+"Tin nhắn trong nhóm này sẽ tự động bị xóa sau {number_of_days} ngày kể từ "
 "khi được gửi."
 
 #: zerver/actions/streams.py
@@ -4654,7 +4654,7 @@ msgid ""
 "\n"
 "{summary_line}"
 msgstr ""
-"{user} đã thay đổi [thời gian lưu giữ tin nhắn]({help_link}) của kênh này:\n"
+"{user} đã thay đổi [thời gian lưu giữ tin nhắn]({help_link}) của nhóm này:\n"
 "* **Thời gian lưu giữ cũ**: {old_retention_period}\n"
 "* **Thời gian lưu giữ mới**: {new_retention_period}\n"
 "\n"
@@ -4700,7 +4700,7 @@ msgstr "ID người dùng {user_id} không hợp lệ"
 #: zerver/actions/user_groups.py
 #, python-brace-format
 msgid "User group '{group_name}' already exists."
-msgstr "Nhóm người dùng '{group_name}' đã tồn tại."
+msgstr "Tổ '{group_name}' đã tồn tại."
 
 #: zerver/decorator.py zerver/lib/streams.py zerver/lib/user_groups.py
 #: zerver/lib/users.py zerver/views/invite.py zerver/views/message_summary.py
@@ -4870,11 +4870,11 @@ msgstr "Chủ đề bị thiếu"
 
 #: zerver/lib/addressee.py
 msgid "Cannot send to multiple channels"
-msgstr "Không thể gửi đến nhiều kênh"
+msgstr "Không thể gửi đến nhiều nhóm"
 
 #: zerver/lib/addressee.py
 msgid "Missing channel"
-msgstr "Thiếu kênh"
+msgstr "Thiếu nhóm"
 
 #: zerver/lib/addressee.py
 msgid "Message must have recipients"
@@ -4915,20 +4915,20 @@ msgstr "Thử thách xác minh chưa được bật."
 
 #: zerver/lib/channel_folders.py
 msgid "Channel folder name can't be empty."
-msgstr "Tên thư mục kênh không được để trống."
+msgstr "Tên thư mục nhóm không được để trống."
 
 #: zerver/lib/channel_folders.py
 #, python-brace-format
 msgid "Invalid character in channel folder name, at position {position}."
-msgstr "Ký tự không hợp lệ trong tên thư mục kênh, tại vị trí {position}."
+msgstr "Ký tự không hợp lệ trong tên thư mục nhóm, tại vị trí {position}."
 
 #: zerver/lib/channel_folders.py
 msgid "Channel folder name already in use"
-msgstr "Tên thư mục kênh đã được sử dụng"
+msgstr "Tên thư mục nhóm đã được sử dụng"
 
 #: zerver/lib/channel_folders.py
 msgid "Invalid channel folder ID"
-msgstr "ID thư mục kênh không hợp lệ"
+msgstr "ID thư mục nhóm không hợp lệ"
 
 #: zerver/lib/compose_reply.py
 #, python-brace-format
@@ -5015,7 +5015,7 @@ msgstr "Chủ đề không được chứa byte null"
 
 #: zerver/lib/drafts.py
 msgid "Must specify exactly 1 channel ID for channel messages"
-msgstr "Phải chỉ định đúng 1 ID kênh cho tin nhắn kênh"
+msgstr "Phải chỉ định đúng 1 ID nhóm cho tin nhắn nhóm"
 
 #: zerver/lib/drafts.py
 msgid "User has disabled synchronizing drafts."
@@ -5032,13 +5032,13 @@ msgid ""
 "email reply:\n"
 "{error_message}"
 msgstr ""
-"Lỗi khi gửi tin nhắn đến kênh {channel_name} qua trả lời email thông báo tin "
+"Lỗi khi gửi tin nhắn đến nhóm {channel_name} qua trả lời email thông báo tin "
 "nhắn:\n"
 "{error_message}"
 
 #: zerver/lib/email_mirror.py
 msgid "Sending user is not active. Ignoring this channel message email."
-msgstr "Người gửi không còn hoạt động. Bỏ qua email tin nhắn kênh này."
+msgstr "Người gửi không còn hoạt động. Bỏ qua email tin nhắn nhóm này."
 
 #: zerver/lib/email_mirror.py
 msgid "Email with no subject"
@@ -5146,17 +5146,17 @@ msgstr "Chưa đăng nhập: cần xác thực API hoặc phiên người dùng"
 #: zerver/lib/exceptions.py
 #, python-brace-format
 msgid "Channel '{channel_name}' already exists"
-msgstr "Kênh '{channel_name}' đã tồn tại"
+msgstr "Nhóm '{channel_name}' đã tồn tại"
 
 #: zerver/lib/exceptions.py
 #, python-brace-format
 msgid "Channel '{stream}' does not exist"
-msgstr "Kênh '{stream}' không tồn tại"
+msgstr "Nhóm '{stream}' không tồn tại"
 
 #: zerver/lib/exceptions.py
 #, python-brace-format
 msgid "Channel with ID '{stream_id}' does not exist"
-msgstr "Kênh có ID '{stream_id}' không tồn tại"
+msgstr "Nhóm có ID '{stream_id}' không tồn tại"
 
 #: zerver/lib/exceptions.py
 #, python-brace-format
@@ -5274,12 +5274,12 @@ msgid ""
 "Sending messages to the {empty_topic_display_name} is not allowed in this "
 "channel."
 msgstr ""
-"Không được phép gửi tin nhắn vào {empty_topic_display_name} trong kênh này."
+"Không được phép gửi tin nhắn vào {empty_topic_display_name} trong nhóm này."
 
 #: zerver/lib/exceptions.py
 #, python-brace-format
 msgid "Only the {empty_topic_display_name} topic is allowed in this channel."
-msgstr "Kênh này chỉ cho phép chủ đề {empty_topic_display_name}."
+msgstr "Nhóm này chỉ cho phép chủ đề {empty_topic_display_name}."
 
 #: zerver/lib/exceptions.py
 #, python-brace-format
@@ -5287,7 +5287,7 @@ msgid ""
 "To enable this configuration, all messages in this channel must be in the "
 "{empty_topic_display_name} topic. Consider renaming or deleting other topics."
 msgstr ""
-"Để bật cấu hình này, tất cả tin nhắn trong kênh này phải nằm trong chủ đề "
+"Để bật cấu hình này, tất cả tin nhắn trong nhóm này phải nằm trong chủ đề "
 "{empty_topic_display_name}. Hãy cân nhắc đổi tên hoặc xóa các chủ đề khác."
 
 #: zerver/lib/exceptions.py
@@ -5334,7 +5334,7 @@ msgstr "Tổ chức chưa được đăng ký"
 #: zerver/lib/exceptions.py
 msgid ""
 "You do not have permission to use channel wildcard mentions in this channel."
-msgstr "Bạn không có quyền dùng nhắc đến toàn bộ kênh trong kênh này."
+msgstr "Bạn không có quyền dùng nhắc đến toàn bộ nhóm trong nhóm này."
 
 #: zerver/lib/exceptions.py
 msgid ""
@@ -5349,19 +5349,19 @@ msgstr "Giá trị '{field_name}' không khớp với giá trị mong đợi."
 #: zerver/lib/exceptions.py
 #, python-brace-format
 msgid "'{setting_name}' must be a system user group."
-msgstr "'{setting_name}' phải là nhóm người dùng hệ thống."
+msgstr "'{setting_name}' phải là tổ hệ thống."
 
 #: zerver/lib/exceptions.py
 msgid "Cannot deactivate user group in use."
-msgstr "Không thể vô hiệu hóa nhóm người dùng đang được sử dụng."
+msgstr "Không thể vô hiệu hóa tổ đang được sử dụng."
 
 #: zerver/lib/exceptions.py
 msgid "You do not have permission to administer this channel."
-msgstr "Bạn không có quyền quản lý kênh này."
+msgstr "Bạn không có quyền quản lý nhóm này."
 
 #: zerver/lib/exceptions.py
 msgid "You do not have permission to change default channels."
-msgstr "Bạn không có quyền thay đổi kênh mặc định."
+msgstr "Bạn không có quyền thay đổi nhóm mặc định."
 
 #: zerver/lib/exceptions.py
 msgid "Email is already in use."
@@ -5490,7 +5490,7 @@ msgstr "Tin nhắn không được chứa byte null"
 #: zerver/lib/message.py
 #, python-brace-format
 msgid "You are not allowed to mention user group '{user_group_name}'."
-msgstr "Bạn không được phép nhắc đến nhóm người dùng '{user_group_name}'."
+msgstr "Bạn không được phép nhắc đến tổ '{user_group_name}'."
 
 #: zerver/lib/message.py
 #, python-brace-format
@@ -5747,10 +5747,10 @@ msgid ""
 "[Browse and subscribe to channels]({settings_link}).\n"
 msgstr ""
 "\n"
-"Kênh giúp sắp xếp các cuộc trò chuyện theo người cần xem chúng. Ví dụ,\n"
-"thường có một kênh cho mỗi nhóm trong tổ chức.\n"
+"Nhóm giúp sắp xếp các cuộc trò chuyện theo người cần xem chúng. Ví dụ,\n"
+"thường có một nhóm cho mỗi nhóm trong tổ chức.\n"
 "\n"
-"[Duyệt và tham gia kênh]({settings_link}).\n"
+"[Duyệt và tham gia nhóm]({settings_link}).\n"
 
 #: zerver/lib/onboarding.py
 msgid ""
@@ -5859,7 +5859,7 @@ msgstr ""
 "({move_content_another_topic_help_url}),\n"
 "[đổi tên]({rename_topic_help_url}) và [tách]"
 "({move_content_another_topic_help_url}) chủ đề,\n"
-"hoặc thậm chí chuyển một chủ đề [sang kênh khác]"
+"hoặc thậm chí chuyển một chủ đề [sang nhóm khác]"
 "({move_content_another_channel_help_url}).\n"
 
 #: zerver/lib/onboarding.py
@@ -5888,7 +5888,7 @@ msgstr ""
 "được\n"
 "gắn nhãn chủ đề, tóm tắt nội dung của cuộc trò chuyện.\n"
 "\n"
-"Ví dụ, tin nhắn này nằm trong chủ đề “{topic_name}” của kênh\n"
+"Ví dụ, tin nhắn này nằm trong chủ đề “{topic_name}” của nhóm\n"
 "#**{zulip_discussion_channel_name}**, như bạn có thể thấy ở thanh bên trái\n"
 "và phía trên.\n"
 
@@ -5926,9 +5926,9 @@ msgid ""
 "the `+` button next to its name.\n"
 msgstr ""
 "\n"
-"Để bắt đầu một cuộc trò chuyện mới, hãy chọn một kênh ở thanh bên trái, rồi "
+"Để bắt đầu một cuộc trò chuyện mới, hãy chọn một nhóm ở thanh bên trái, rồi "
 "nhấn\n"
-"nút `+` bên cạnh tên kênh.\n"
+"nút `+` bên cạnh tên nhóm.\n"
 
 #: zerver/lib/onboarding.py
 msgid ""
@@ -5948,7 +5948,7 @@ msgid ""
 ":point_right: Try starting a new conversation in this channel.\n"
 msgstr ""
 "\n"
-":point_right: Thử bắt đầu một cuộc trò chuyện mới trong kênh này.\n"
+":point_right: Thử bắt đầu một cuộc trò chuyện mới trong nhóm này.\n"
 
 #: zerver/lib/onboarding.py
 #, python-brace-format
@@ -6128,7 +6128,7 @@ msgstr[0] "{secs}{nbsp}giây"
 
 #: zerver/lib/recipient_parsing.py
 msgid "Invalid data type for channel ID"
-msgstr "Kiểu dữ liệu không hợp lệ cho ID kênh"
+msgstr "Kiểu dữ liệu không hợp lệ cho ID nhóm"
 
 #: zerver/lib/recipient_users.py zerver/lib/streams.py zerver/tornado/views.py
 #: zerver/views/events_register.py zerver/views/message_send.py
@@ -6242,57 +6242,57 @@ msgstr "Bảo mật tài khoản {service_name}"
 
 #: zerver/lib/streams.py zerver/views/streams.py
 msgid "A default channel cannot be private."
-msgstr "Kênh mặc định không thể là kênh riêng tư."
+msgstr "Nhóm mặc định không thể là nhóm riêng tư."
 
 #: zerver/lib/streams.py zerver/views/streams.py
 msgid "Web-public channels are not enabled."
-msgstr "Kênh công khai trên web chưa được bật."
+msgstr "Nhóm công khai trên web chưa được bật."
 
 #: zerver/lib/streams.py
 msgid "You do not have permission to post in this channel."
-msgstr "Bạn không có quyền đăng tin trong kênh này."
+msgstr "Bạn không có quyền đăng tin trong nhóm này."
 
 #: zerver/lib/streams.py
 #, python-brace-format
 msgid "Not authorized to send to channel '{channel_name}'"
-msgstr "Không có quyền gửi đến kênh '{channel_name}'"
+msgstr "Không có quyền gửi đến nhóm '{channel_name}'"
 
 #: zerver/lib/streams.py
 msgid "You do not have permission to create new topics in this channel."
-msgstr "Bạn không có quyền tạo chủ đề mới trong kênh này."
+msgstr "Bạn không có quyền tạo chủ đề mới trong nhóm này."
 
 #: zerver/lib/streams.py zerver/views/user_topics.py
 msgid "Invalid channel ID"
-msgstr "ID kênh không hợp lệ"
+msgstr "ID nhóm không hợp lệ"
 
 #: zerver/lib/streams.py
 #, python-brace-format
 msgid "Invalid channel name '{channel_name}'"
-msgstr "Tên kênh '{channel_name}' không hợp lệ"
+msgstr "Tên nhóm '{channel_name}' không hợp lệ"
 
 #: zerver/lib/streams.py
 #, python-brace-format
 msgid "Channel(s) ({channel_names}) do not exist"
-msgstr "Kênh ({channel_names}) không tồn tại"
+msgstr "Nhóm ({channel_names}) không tồn tại"
 
 #: zerver/lib/streams.py
 #, python-brace-format
 msgid "Default channel group with id '{group_id}' does not exist."
-msgstr "Nhóm kênh mặc định có ID '{group_id}' không tồn tại."
+msgstr "Bộ nhóm mặc định có ID '{group_id}' không tồn tại."
 
 #: zerver/lib/string_validation.py
 msgid "Channel name can't be empty."
-msgstr "Tên kênh không được để trống."
+msgstr "Tên nhóm không được để trống."
 
 #: zerver/lib/string_validation.py
 #, python-brace-format
 msgid "Channel name too long (limit: {max_length} characters)."
-msgstr "Tên kênh quá dài (giới hạn: {max_length} ký tự)."
+msgstr "Tên nhóm quá dài (giới hạn: {max_length} ký tự)."
 
 #: zerver/lib/string_validation.py
 #, python-brace-format
 msgid "Invalid character in channel name, at position {position}."
-msgstr "Ký tự không hợp lệ trong tên kênh, tại vị trí {position}."
+msgstr "Ký tự không hợp lệ trong tên nhóm, tại vị trí {position}."
 
 #: zerver/lib/string_validation.py
 #, python-brace-format
@@ -6301,11 +6301,11 @@ msgstr "Ký tự không hợp lệ trong chủ đề, tại vị trí {position}
 
 #: zerver/lib/subscription_info.py
 msgid "Subscriber data is not available for this channel"
-msgstr "Không có dữ liệu thành viên cho kênh này"
+msgstr "Không có dữ liệu thành viên cho nhóm này"
 
 #: zerver/lib/subscription_info.py
 msgid "Unable to retrieve subscribers for private channel"
-msgstr "Không thể lấy danh sách thành viên của kênh riêng tư"
+msgstr "Không thể lấy danh sách thành viên của nhóm riêng tư"
 
 #: zerver/lib/thumbnail.py
 msgid "Could not decode image; did you upload an image file?"
@@ -6470,59 +6470,59 @@ msgstr "Kích thước ảnh vượt quá giới hạn"
 
 #: zerver/lib/user_groups.py
 msgid "User group is deactivated."
-msgstr "Nhóm người dùng đã bị vô hiệu hóa."
+msgstr "Tổ đã bị vô hiệu hóa."
 
 #: zerver/lib/user_groups.py
 msgid "Invalid user group"
-msgstr "Nhóm người dùng không hợp lệ"
+msgstr "Tổ không hợp lệ"
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "Invalid user group ID: {user_group_id}"
-msgstr "ID nhóm người dùng không hợp lệ: {user_group_id}"
+msgstr "ID tổ không hợp lệ: {user_group_id}"
 
 #: zerver/lib/user_groups.py
 msgid "Invalid system group name."
-msgstr "Tên nhóm hệ thống không hợp lệ."
+msgstr "Tên tổ hệ thống không hợp lệ."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "Invalid user group ID: {group_id}"
-msgstr "ID nhóm người dùng không hợp lệ: {group_id}"
+msgstr "ID tổ không hợp lệ: {group_id}"
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "'{setting_name}' setting cannot be set to 'role:internet' group."
-msgstr "Không thể đặt cài đặt '{setting_name}' thành nhóm 'role:internet'."
+msgstr "Không thể đặt cài đặt '{setting_name}' thành tổ 'role:internet'."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "'{setting_name}' setting cannot be set to 'role:nobody' group."
-msgstr "Không thể đặt cài đặt '{setting_name}' thành nhóm 'role:nobody'."
+msgstr "Không thể đặt cài đặt '{setting_name}' thành tổ 'role:nobody'."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "'{setting_name}' setting cannot be set to 'role:everyone' group."
-msgstr "Không thể đặt cài đặt '{setting_name}' thành nhóm 'role:everyone'."
+msgstr "Không thể đặt cài đặt '{setting_name}' thành tổ 'role:everyone'."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "'{setting_name}' setting cannot be set to '{group_name}' group."
-msgstr "Không thể đặt cài đặt '{setting_name}' thành nhóm '{group_name}'."
+msgstr "Không thể đặt cài đặt '{setting_name}' thành tổ '{group_name}'."
 
 #: zerver/lib/user_groups.py
 msgid "User group name can't be empty!"
-msgstr "Tên nhóm người dùng không được để trống!"
+msgstr "Tên tổ không được để trống!"
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "User group name cannot exceed {max_length} characters."
-msgstr "Tên nhóm người dùng không được vượt quá {max_length} ký tự."
+msgstr "Tên tổ không được vượt quá {max_length} ký tự."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
 msgid "User group name cannot start with '{prefix}'."
-msgstr "Tên nhóm người dùng không được bắt đầu bằng '{prefix}'."
+msgstr "Tên tổ không được bắt đầu bằng '{prefix}'."
 
 #: zerver/lib/user_groups.py
 #, python-brace-format
@@ -6531,7 +6531,7 @@ msgid ""
 "groups used in 'workplace_users_group'."
 msgstr ""
 "'{setting_name}' phải được giới hạn cho quản trị viên tổ chức đối với các "
-"nhóm dùng trong 'workplace_users_group'."
+"tổ dùng trong 'workplace_users_group'."
 
 #: zerver/lib/user_groups.py
 msgid ""
@@ -6539,7 +6539,7 @@ msgid ""
 "when 'workplace_users_group' includes user-defined groups."
 msgstr ""
 "'can_manage_all_groups' phải được giới hạn cho quản trị viên tổ chức khi "
-"'workplace_users_group' bao gồm các nhóm do người dùng định nghĩa."
+"'workplace_users_group' bao gồm các tổ do người dùng định nghĩa."
 
 #: zerver/lib/user_status.py
 msgid "Client did not pass any new values."
@@ -6752,7 +6752,7 @@ msgid ""
 "'workplace_users_group' must be a group whose membership can only be managed "
 "by organization administrators."
 msgstr ""
-"'workplace_users_group' phải là nhóm mà thành viên chỉ có thể được quản lý "
+"'workplace_users_group' phải là tổ mà thành viên chỉ có thể được quản lý "
 "bởi quản trị viên tổ chức."
 
 #: zerver/lib/zcommand.py
@@ -6847,7 +6847,7 @@ msgstr "Trường tự động chuyển đổi không hợp lệ: tên trường
 msgid ""
 "Group %(name)r in auto-conversion field is not present in linkifier pattern."
 msgstr ""
-"Nhóm %(name)r trong trường tự động chuyển đổi không có trong mẫu bộ tạo liên "
+"Tổ %(name)r trong trường tự động chuyển đổi không có trong mẫu bộ tạo liên "
 "kết."
 
 #: zerver/models/linkifiers.py
@@ -6874,12 +6874,12 @@ msgstr "Văn bản ví dụ không khớp với trường tự động chuyển 
 #: zerver/models/linkifiers.py
 #, python-format
 msgid "Group %(name)r in URL template is not present in linkifier pattern."
-msgstr "Nhóm %(name)r trong mẫu URL không có trong mẫu bộ tạo liên kết."
+msgstr "Tổ %(name)r trong mẫu URL không có trong mẫu bộ tạo liên kết."
 
 #: zerver/models/linkifiers.py
 #, python-format
 msgid "Group %(name)r in linkifier pattern is not present in URL template."
-msgstr "Nhóm %(name)r trong mẫu bộ tạo liên kết không có trong mẫu URL."
+msgstr "Tổ %(name)r trong mẫu bộ tạo liên kết không có trong mẫu URL."
 
 #: zerver/models/linkifiers.py
 msgid "An alternative URL template cannot be the same as the URL template."
@@ -6895,7 +6895,7 @@ msgid ""
 "Group %(name)r in alternative URL template is not present in linkifier "
 "pattern."
 msgstr ""
-"Nhóm %(name)r trong mẫu URL thay thế không có trong mẫu bộ tạo liên kết."
+"Tổ %(name)r trong mẫu URL thay thế không có trong mẫu bộ tạo liên kết."
 
 #: zerver/models/linkifiers.py
 #, python-format
@@ -6903,7 +6903,7 @@ msgid ""
 "Group %(name)r in linkifier pattern is not present in alternative URL "
 "template."
 msgstr ""
-"Nhóm %(name)r trong mẫu bộ tạo liên kết không có trong mẫu URL thay thế."
+"Tổ %(name)r trong mẫu bộ tạo liên kết không có trong mẫu URL thay thế."
 
 #: zerver/models/messages.py
 msgid "Unicode emoji"
@@ -6915,7 +6915,7 @@ msgstr "Emoji tùy chỉnh"
 
 #: zerver/models/messages.py
 msgid "Zulip extra emoji"
-msgstr "Emoji bổ sung của Zulip"
+msgstr "Emoji bổ sung của Uway Chat"
 
 #: zerver/models/realm_emoji.py
 msgid "Invalid characters in emoji name"
@@ -6943,7 +6943,7 @@ msgstr "chung"
 
 #: zerver/models/realms.py
 msgid "channel events"
-msgstr "sự kiện kênh"
+msgstr "sự kiện nhóm"
 
 #: zerver/models/realms.py
 msgid "Spam"
@@ -6971,11 +6971,11 @@ msgstr "Cập nhật Uway Chat"
 
 #: zerver/models/realms.py
 msgid "Available on Zulip Cloud Standard. Upgrade to access."
-msgstr "Có trên gói Zulip Cloud Standard. Nâng cấp để sử dụng."
+msgstr "Có trên gói Uway Chat Cloud Standard. Nâng cấp để sử dụng."
 
 #: zerver/models/realms.py
 msgid "Available on Zulip Cloud Plus. Upgrade to access."
-msgstr "Có sẵn trên Zulip Cloud Plus. Nâng cấp để sử dụng."
+msgstr "Có sẵn trên Uway Chat Cloud Plus. Nâng cấp để sử dụng."
 
 #: zerver/models/realms.py
 msgid "Disabled"
@@ -7124,7 +7124,7 @@ msgstr "Mật khẩu không đúng."
 
 #: zerver/views/channel_folders.py
 msgid "You need to remove all the channels from this folder to archive it."
-msgstr "Bạn cần xóa tất cả kênh khỏi thư mục này trước khi lưu trữ thư mục."
+msgstr "Bạn cần xóa tất cả nhóm khỏi thư mục này trước khi lưu trữ thư mục."
 
 #: zerver/views/compatibility.py
 msgid "User-Agent header missing from request"
@@ -7218,11 +7218,11 @@ msgstr "Lời mời đã bị thu hồi"
 #: zerver/views/invite.py
 #, python-brace-format
 msgid "Invalid channel ID {channel_id}. No invites were sent."
-msgstr "ID kênh {channel_id} không hợp lệ. Không có lời mời nào được gửi."
+msgstr "ID nhóm {channel_id} không hợp lệ. Không có lời mời nào được gửi."
 
 #: zerver/views/invite.py
 msgid "You do not have permission to subscribe other users to channels."
-msgstr "Bạn không có quyền đưa người dùng khác tham gia kênh."
+msgstr "Bạn không có quyền đưa người dùng khác tham gia nhóm."
 
 #: zerver/views/invite.py
 msgid "You must specify at least one email address."
@@ -7614,7 +7614,7 @@ msgstr "Cần có người nhận khi cập nhật loại tin nhắn hẹn giờ
 
 #: zerver/views/scheduled_messages.py
 msgid "Topic required when updating scheduled message type to channel."
-msgstr "Cần có chủ đề khi cập nhật loại tin nhắn hẹn giờ thành kênh."
+msgstr "Cần có chủ đề khi cập nhật loại tin nhắn hẹn giờ thành nhóm."
 
 #: zerver/views/sentry.py
 msgid "Invalid request format"
@@ -7626,7 +7626,7 @@ msgstr "DSN không hợp lệ"
 
 #: zerver/views/streams.py
 msgid "Private channels cannot be made default."
-msgstr "Kênh riêng tư không thể được đặt làm kênh mặc định."
+msgstr "Nhóm riêng tư không thể được đặt làm nhóm mặc định."
 
 #: zerver/views/streams.py
 msgid "You must pass \"new_description\" or \"new_group_name\"."
@@ -7642,11 +7642,11 @@ msgstr "Tham số không hợp lệ"
 
 #: zerver/views/streams.py
 msgid "Channel content access is required."
-msgstr "Cần có quyền truy cập nội dung kênh."
+msgstr "Cần có quyền truy cập nội dung nhóm."
 
 #: zerver/views/streams.py
 msgid "Channel already has that name."
-msgstr "Kênh đã có tên đó."
+msgstr "Nhóm đã có tên đó."
 
 #: zerver/views/streams.py
 #, python-brace-format
@@ -7656,52 +7656,52 @@ msgstr "{user_full_name} đã thêm bạn tham gia {channel_name}."
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "{user_full_name} subscribed you to the following channels:"
-msgstr "{user_full_name} đã thêm bạn tham gia các kênh sau:"
+msgstr "{user_full_name} đã thêm bạn tham gia các nhóm sau:"
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "{user_full_name} unsubscribed you from {channel_name}."
-msgstr "{user_full_name} đã đưa bạn rời kênh {channel_name}."
+msgstr "{user_full_name} đã đưa bạn rời nhóm {channel_name}."
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "{user_full_name} unsubscribed you from the following channels:"
-msgstr "{user_full_name} đã đưa bạn rời các kênh sau:"
+msgstr "{user_full_name} đã đưa bạn rời các nhóm sau:"
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "Unable to access channel ({channel_name})."
-msgstr "Không thể truy cập kênh ({channel_name})."
+msgstr "Không thể truy cập nhóm ({channel_name})."
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "{user_name} created the following channels: {new_channels}."
-msgstr "{user_name} đã tạo các kênh sau: {new_channels}."
+msgstr "{user_name} đã tạo các nhóm sau: {new_channels}."
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "{user_name} created a new channel {new_channels}."
-msgstr "{user_name} đã tạo kênh mới {new_channels}."
+msgstr "{user_name} đã tạo nhóm mới {new_channels}."
 
 #: zerver/views/streams.py
 msgid "new channels"
-msgstr "các kênh mới"
+msgstr "các nhóm mới"
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "**Web-public** channel created by {user_name}. **Description:**"
-msgstr "Kênh **công khai trên web** do {user_name} tạo. **Mô tả:**"
+msgstr "Nhóm **công khai trên web** do {user_name} tạo. **Mô tả:**"
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "**Public** channel created by {user_name}. **Description:**"
-msgstr "Kênh **công khai** do {user_name} tạo. **Mô tả:**"
+msgstr "Nhóm **công khai** do {user_name} tạo. **Mô tả:**"
 
 #: zerver/views/streams.py
 #, python-brace-format
 msgid ""
 "**Private, shared history** channel created by {user_name}. **Description:**"
-msgstr "Kênh **riêng tư, có lịch sử chia sẻ** do {user_name} tạo. **Mô tả:**"
+msgstr "Nhóm **riêng tư, có lịch sử chia sẻ** do {user_name} tạo. **Mô tả:**"
 
 #: zerver/views/streams.py
 #, python-brace-format
@@ -7709,7 +7709,7 @@ msgid ""
 "**Private, protected history** channel created by {user_name}. "
 "**Description:**"
 msgstr ""
-"Kênh **riêng tư, có lịch sử được bảo vệ** do {user_name} tạo. **Mô tả:**"
+"Nhóm **riêng tư, có lịch sử được bảo vệ** do {user_name} tạo. **Mô tả:**"
 
 #: zerver/views/streams.py
 #, python-brace-format
@@ -7729,7 +7729,7 @@ msgstr "Thuộc tính đăng ký không xác định: {property}"
 #: zerver/views/streams.py
 #, python-brace-format
 msgid "Not subscribed to channel ID {channel_id}"
-msgstr "Chưa tham gia kênh có ID {channel_id}"
+msgstr "Chưa tham gia nhóm có ID {channel_id}"
 
 #: zerver/views/submessage.py
 msgid "Invalid json for submessage"
@@ -7763,7 +7763,7 @@ msgstr ""
 
 #: zerver/views/typing.py
 msgid "User has disabled typing notifications for channel messages"
-msgstr "Người dùng đã tắt thông báo đang nhập cho tin nhắn kênh"
+msgstr "Người dùng đã tắt thông báo đang nhập cho tin nhắn nhóm"
 
 #: zerver/views/typing.py
 msgid "Missing 'to' argument"
@@ -7816,27 +7816,27 @@ msgstr ""
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "{user_full_name} added you to the group {group_name}."
-msgstr "{user_full_name} đã thêm bạn vào nhóm {group_name}."
+msgstr "{user_full_name} đã thêm bạn vào tổ {group_name}."
 
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "{user_full_name} removed you from the group {group_name}."
-msgstr "{user_full_name} đã xóa bạn khỏi nhóm {group_name}."
+msgstr "{user_full_name} đã xóa bạn khỏi tổ {group_name}."
 
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "User {user_id} is already a member of this group"
-msgstr "Người dùng {user_id} đã là thành viên của nhóm này"
+msgstr "Người dùng {user_id} đã là thành viên của tổ này"
 
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "There is no member '{user_id}' in this user group"
-msgstr "Không có thành viên '{user_id}' trong nhóm người dùng này"
+msgstr "Không có thành viên '{user_id}' trong tổ này"
 
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "User group {group_id} is already a subgroup of this group."
-msgstr "Nhóm người dùng {group_id} đã là nhóm con của nhóm này."
+msgstr "Tổ {group_id} đã là tổ con của tổ này."
 
 #: zerver/views/user_groups.py
 #, python-brace-format
@@ -7844,7 +7844,7 @@ msgid ""
 "User group {user_group_id} is already a subgroup of one of the passed "
 "subgroups."
 msgstr ""
-"Nhóm người dùng {user_group_id} đã là nhóm con của một trong các nhóm con "
+"Tổ {user_group_id} đã là tổ con của một trong các tổ con "
 "được truyền vào."
 
 #: zerver/views/user_groups.py
@@ -7852,13 +7852,13 @@ msgid ""
 "Subgroups of a group used for 'workplace_users_group' must allow only "
 "organization administrators to manage their membership."
 msgstr ""
-"Các nhóm con của nhóm dùng cho 'workplace_users_group' chỉ được cho phép "
+"Các tổ con của tổ dùng cho 'workplace_users_group' chỉ được cho phép "
 "quản trị viên tổ chức quản lý thành viên."
 
 #: zerver/views/user_groups.py
 #, python-brace-format
 msgid "User group {group_id} is not a subgroup of this group."
-msgstr "Nhóm người dùng {group_id} không phải là nhóm con của nhóm này."
+msgstr "Tổ {group_id} không phải là tổ con của tổ này."
 
 #: zerver/views/user_groups.py
 msgid "Nothing to do. Specify at least one of \"add\" or \"delete\"."
@@ -8116,7 +8116,7 @@ msgstr "Tên miền con không hợp lệ cho dịch vụ chuyển tiếp thông
 
 #: zilencer/auth.py
 msgid "Must validate with valid Zulip server API key"
-msgstr "Phải xác thực bằng khóa API hợp lệ của máy chủ Zulip"
+msgstr "Phải xác thực bằng khóa API hợp lệ của máy chủ Uway Chat"
 
 #. error
 #: zilencer/views.py

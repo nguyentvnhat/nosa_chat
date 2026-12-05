@@ -39,7 +39,12 @@ package-lock.json
 /.venv
 
 # Generated i18n data
-/locale/en
+/locale/en/*
+/locale/en/LC_MESSAGES/*
+# Uway Chat's English rebranding, from tools/nosa/apply-brand-name.
+!/locale/en/translations.json
+!/locale/en/LC_MESSAGES/
+!/locale/en/LC_MESSAGES/django.po
 /locale/language_options.json
 /locale/language_name_map.json
 /locale/*/mobile.json

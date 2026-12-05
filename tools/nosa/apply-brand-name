@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Replaces "Zulip" with "Uway Chat" in the interface's translations.
+
+The founder chose to show Uway Chat everywhere, in every interface
+language (NOSA_PLAN.md section 9).  Translated strings come from
+upstream, so this rewrites them, and is re-run after every translation
+sync, after tools/nosa/apply-vi-terms.  It is idempotent.
+
+- vi, en_GB: the brand is replaced in existing translations, and
+  untranslated en_GB strings that name Zulip get the English text with
+  the brand replaced.
+- en: Zulip's English strings are the msgids in the code, which has no
+  translation catalog.  This generates one holding only the strings
+  that name Zulip, translated to themselves with the brand replaced;
+  every other string falls back to the code's English.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import polib
+
+ZULIP_PATH = Path(__file__).resolve().parents[2]
+LOCALE_PATH = ZULIP_PATH / "locale"
+BRAND = "Uway Chat"
+ZULIP = re.compile(r"\bZulip\b")
+
+
+def rebrand(text: str) -> str:
+    return ZULIP.sub(BRAND, text)
+
+
+def update_web(locale: str) -> int:
+    path = LOCALE_PATH / locale / "translations.json"
+    translations: dict[str, str] = json.loads(path.read_text())
+    changed = 0
+    for source, msgstr in translations.items():
+        new = rebrand(msgstr or (source if ZULIP.search(source) else ""))
+        if new != msgstr:
+            translations[source] = new
+            changed += 1
+    path.write_text(json.dumps(translations, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    return changed
+
+
+def _po_string(line: str) -> str:
+    return line[line.index('"') + 1 : line.rindex('"')]
+
+
+def update_server(locale: str) -> int:
+    """Edits msgstr lines in place, so the file keeps Transifex's wrapping."""
+    path = LOCALE_PATH / locale / "LC_MESSAGES/django.po"
+    lines = path.read_text().splitlines(keepends=True)
+    source = source_plural = ""
+    current = ""
+    changed = 0
+    for index, line in enumerate(lines):
+        if line.startswith("msgid_plural"):
+            source_plural = _po_string(line)
+            current = "msgid_plural"
+        elif line.startswith("msgid"):
+            source, source_plural = _po_string(line), ""
+            current = "msgid"
+        elif line.startswith("msgstr"):
+            current = "msgstr"
+            next_line = lines[index + 1] if index + 1 < len(lines) else ""
+            if _po_string(line) == "" and not next_line.startswith('"'):
+                # Untranslated: fill in the English, rebranded.
+                english = source_plural if line.startswith("msgstr[1]") else source
+                if ZULIP.search(english):
+                    lines[index] = line.replace('""', f'"{rebrand(english)}"', 1)
+                    changed += 1
+                continue
+        elif line.startswith('"'):
+            if current == "msgid":
+                source += _po_string(line)
+            elif current == "msgid_plural":
+                source_plural += _po_string(line)
+        else:
+            current = ""
+        if current == "msgstr":
+            new = rebrand(line)
+            if new != line:
+                lines[index] = new
+                changed += 1
+    path.write_text("".join(lines))
+    return changed
+
+
+def _block_string(lines: list[str], keyword: str) -> str:
+    """The concatenated, still escaped, value of `keyword` in a .po entry."""
+    value = None
+    for line in lines:
+        if line.startswith(keyword + " "):
+            value = _po_string(line)
+        elif value is not None and line.startswith('"'):
+            value += _po_string(line)
+        elif value is not None:
+            break
+    return value or ""
+
+
+def confirm_fuzzy(locale: str) -> int:
+    """Turns fuzzy entries naming Zulip into rebranded English.
+
+    gettext ignores fuzzy entries, so they would show the code's
+    English, which names Zulip.
+    """
+    path = LOCALE_PATH / locale / "LC_MESSAGES/django.po"
+    blocks = path.read_text().split("\n\n")
+    changed = 0
+    for index, block in enumerate(blocks):
+        lines = block.split("\n")
+        flags = next((line for line in lines if line.startswith("#,")), None)
+        if flags is None or "fuzzy" not in flags:
+            continue
+        source = _block_string(lines, "msgid")
+        source_plural = _block_string(lines, "msgid_plural")
+        if not ZULIP.search(source + source_plural):
+            continue
+        kept_flags = [flag.strip() for flag in flags[2:].split(",") if flag.strip() != "fuzzy"]
+        new_lines = []
+        for line in lines:
+            if line.startswith("msgstr"):
+                break
+            if line == flags:
+                if kept_flags:
+                    new_lines.append("#, " + ", ".join(kept_flags))
+            elif not line.startswith("#|"):
+                new_lines.append(line)
+        if source_plural:
+            new_lines.append(f'msgstr[0] "{rebrand(source)}"')
+            new_lines.append(f'msgstr[1] "{rebrand(source_plural)}"')
+        else:
+            new_lines.append(f'msgstr "{rebrand(source)}"')
+        blocks[index] = "\n".join(new_lines)
+        changed += 1
+    path.write_text("\n\n".join(blocks))
+    return changed
+
+
+def generate_english() -> int:
+    """Builds the en catalogs from the msgids of the en_GB ones."""
+    en_path = LOCALE_PATH / "en"
+    (en_path / "LC_MESSAGES").mkdir(parents=True, exist_ok=True)
+
+    web_source: dict[str, str] = json.loads((LOCALE_PATH / "en_GB/translations.json").read_text())
+    web = {source: rebrand(source) for source in web_source if ZULIP.search(source)}
+    (en_path / "translations.json").write_text(
+        json.dumps(web, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    )
+
+    server_source = polib.pofile(str(LOCALE_PATH / "en_GB/LC_MESSAGES/django.po"))
+    catalog = polib.POFile()
+    catalog.header = "Generated by tools/nosa/apply-brand-name; do not edit."
+    catalog.metadata = {
+        "Content-Type": "text/plain; charset=UTF-8",
+        "Language": "en",
+        "Plural-Forms": "nplurals=2; plural=(n != 1);",
+    }
+    for entry in server_source:
+        if not (ZULIP.search(entry.msgid) or ZULIP.search(entry.msgid_plural)):
+            continue
+        # en_GB's fuzzy marks don't apply to these translations.
+        format_flags = [flag for flag in entry.flags if flag != "fuzzy"]
+        if entry.msgid_plural:
+            catalog.append(
+                polib.POEntry(
+                    msgid=entry.msgid,
+                    msgid_plural=entry.msgid_plural,
+                    msgstr_plural={0: rebrand(entry.msgid), 1: rebrand(entry.msgid_plural)},
+                    msgctxt=entry.msgctxt,
+                    flags=format_flags,
+                )
+            )
+        else:
+            catalog.append(
+                polib.POEntry(
+                    msgid=entry.msgid,
+                    msgstr=rebrand(entry.msgid),
+                    msgctxt=entry.msgctxt,
+                    flags=format_flags,
+                )
+            )
+    catalog.save(str(en_path / "LC_MESSAGES/django.po"))
+    return len(web) + len(catalog)
+
+
+def main() -> int:
+    for locale in ("vi", "en_GB"):
+        print(
+            f"{locale}: {update_web(locale)} web strings, {update_server(locale)} server lines, "
+            f"{confirm_fuzzy(locale)} fuzzy entries"
+        )
+    print(f"en: {generate_english()} strings generated")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

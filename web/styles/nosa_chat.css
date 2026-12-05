@@ -1,0 +1,124 @@
+/* Uway Chat's chat look (NOSA_PLAN.md ADR-005, direction A): messages
+   as bubbles on a tinted background, with your own messages on the
+   right, as in the chat apps Vietnamese users already know.
+
+   Everything lives in this one file, loaded after Zulip's styles, so
+   that Zulip's own stylesheets stay unchanged and upstream updates
+   rebase cleanly (G6). */
+
+:root {
+    --nosa-color-message-list-background: light-dark(
+        hsl(210deg 12% 93%),
+        hsl(0deg 0% 9%)
+    );
+    --nosa-color-bubble: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 15%));
+    --nosa-color-bubble-border: light-dark(
+        hsl(210deg 14% 86%),
+        hsl(0deg 0% 22%)
+    );
+    --nosa-color-bubble-sent-by-me: light-dark(
+        hsl(151deg 46% 89%),
+        hsl(155deg 40% 19%)
+    );
+    --nosa-color-bubble-sent-by-me-border: light-dark(
+        hsl(150deg 38% 79%),
+        hsl(155deg 35% 27%)
+    );
+    --nosa-bubble-radius: 0.75em;
+}
+
+.message-feed {
+    .message_row,
+    .message_row.private-message,
+    .message_row.direct_mention,
+    .message_row.group_mention {
+        border-left: none;
+        border-right: none;
+        background-color: var(--nosa-color-message-list-background);
+    }
+
+    .recipient_row .message_row:last-of-type {
+        border-bottom: none;
+    }
+
+    .messagebox-content {
+        position: relative;
+        /* Puts the bubble below the message's text, but above the
+           message row's background. */
+        z-index: 0;
+        width: fit-content;
+        max-width: min(100%, 48em);
+        margin: 0.125em 0.5em 0.125em 0;
+        padding-right: 0.75em;
+
+        /* The bubble covers every column but the avatar's, so the
+           avatar sits beside it. */
+        &::before {
+            content: "";
+            grid-column: 2 / -1;
+            grid-row: 1 / -1;
+            z-index: -1;
+            /* Extends past the grid by the padding around the text. */
+            margin: -0.25em -0.75em -0.375em -0.625em;
+            background-color: var(--nosa-color-bubble);
+            border: 1px solid var(--nosa-color-bubble-border);
+            border-radius: var(--nosa-bubble-radius);
+        }
+    }
+
+    /* The selected message's outline follows its bubble. */
+    .selected_message .messagebox-content {
+        outline: none;
+
+        &::before {
+            outline: 2px solid var(--color-selected-message-outline);
+        }
+    }
+
+    .messagebox-includes-sender .messagebox-content {
+        margin-top: 0.5em;
+    }
+
+    .direct_mention .messagebox-content::before {
+        background-color: var(--color-background-direct-mention);
+    }
+
+    .group_mention .messagebox-content::before {
+        background-color: var(--color-background-group-mention);
+    }
+
+    .sent-by-me {
+        .messagebox-content {
+            margin-left: auto;
+
+            &::before {
+                background-color: var(--nosa-color-bubble-sent-by-me);
+                border-color: var(--nosa-color-bubble-sent-by-me-border);
+            }
+        }
+
+        /* Your own avatar and name add nothing next to your messages,
+           so the first message of a group is laid out like the ones
+           after it: what is left of the sender line (the edited
+           notice) goes in the left column. */
+        &.messagebox-includes-sender .messagebox-content {
+            grid-template-areas:
+                "sender message   controls . time"
+                ".      more      .        . .   "
+                ".      reactions .        . .   "
+                ".      reminders .        . .   ";
+        }
+
+        /* Zulip pulls the content up toward the sender name, which is
+           hidden here. */
+        &.messagebox-includes-sender .message_content {
+            margin-top: 0;
+        }
+
+        /* Your own avatar and name add nothing next to your messages. */
+        .message-avatar,
+        .message_sender .sender_name {
+            display: none;
+        }
+    }
+}

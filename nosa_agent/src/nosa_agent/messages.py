@@ -24,7 +24,7 @@ TEXTS = {
         "created": "Đã tạo việc {link} cho {assignee}.",
         "assigned_to_you": "{creator} giao cho bạn việc {link}.\n{dates}",
         "assign_in_channel": (
-            "Hãy giao việc trong một kênh có Trợ lý, để mọi người trong kênh cùng theo dõi."
+            "Hãy giao việc trong một nhóm có Trợ lý, để mọi người trong nhóm cùng theo dõi."
         ),
         "user_not_found": "Không tìm thấy người dùng `{name}`.",
         "user_ambiguous": (
@@ -32,12 +32,12 @@ TEXTS = {
         ),
         "user_deactivated": "{name} đã bị vô hiệu hóa, không thể nhận việc.",
         "assignee_cannot_view": (
-            "{name} không xem được kênh này nên không thể nhận việc ở đây. "
-            "Hãy thêm {name} vào kênh trước."
+            "{name} không xem được nhóm này nên không thể nhận việc ở đây. "
+            "Hãy thêm {name} vào nhóm trước."
         ),
         "topics_disabled": (
-            "Đã tạo việc #{number}, nhưng kênh này đang tắt chủ đề nên Trợ lý chưa đăng "
-            "được thẻ việc. Quản trị viên hãy bật chủ đề cho kênh, hoặc cho Trợ lý quyền "
+            "Đã tạo việc #{number}, nhưng nhóm này đang tắt chủ đề nên Trợ lý chưa đăng "
+            "được thẻ việc. Quản trị viên hãy bật chủ đề cho nhóm, hoặc cho Trợ lý quyền "
             "đổi chế độ chủ đề (xem docs/nosa/org-setup.md)."
         ),
         "my_tasks_header": "**Việc của bạn** ({total} việc đang mở, trang {page}/{pages})",
@@ -47,7 +47,7 @@ TEXTS = {
         "my_tasks_overdue": "**quá hạn** {value}",
         "completed": ":check: {user} đã hoàn thành việc này.",
         "reopened": "↩️ {user} đã mở lại việc này.",
-        "read_only": "Kênh này đã được lưu trữ nên việc #{number} chỉ xem được, không đổi được.",
+        "read_only": "Nhóm này đã được lưu trữ nên việc #{number} chỉ xem được, không đổi được.",
         "urgent": "Khẩn",
         "high": "Cao",
         "medium": "Trung bình",

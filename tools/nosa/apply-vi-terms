@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Applies Uway Chat's own Vietnamese terms to Zulip's Vietnamese translations.
+
+Zulip's shared Vietnamese translation says "kênh" for a channel and
+"nhóm người dùng" for a user group.  Uway Chat says "nhóm" for a
+channel, as chat apps familiar to Vietnamese users do, and "tổ" for a
+user group (NOSA_PLAN.md ADR-015, E4-T02; docs/nosa/glossary-vi.md).
+
+Translations synced from upstream use the shared terms, so run this
+again after every sync.  It is idempotent and only changes
+locale/vi; English strings are never touched (AT-E4-02).
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ZULIP_PATH = Path(__file__).resolve().parents[2]
+WEB_TRANSLATIONS = ZULIP_PATH / "locale/vi/translations.json"
+SERVER_TRANSLATIONS = ZULIP_PATH / "locale/vi/LC_MESSAGES/django.po"
+
+# Strings using "group" in other senses than a user group.
+NOT_USER_GROUP = re.compile(
+    r"direct message|\bDMs?\b|group channels|channel groups?|political group|grouped|group by", re.IGNORECASE
+)
+USER_GROUP = re.compile(r"group", re.IGNORECASE)
+# Tags and variables like <z-group-pill> or {group_name} don't put
+# "group" in the text.
+PLACEHOLDERS = re.compile(r"<[^>]*>|\{\w+\}")
+# "tổ" already present (not "tổ chức", organization) means the string was
+# converted before; its "nhóm" now means a channel.
+ALREADY_APPLIED = re.compile(r"\btổ\b(?! chức)", re.IGNORECASE)
+
+
+def _keep_case(replacement: str, match: re.Match[str]) -> str:
+    original = match.group(0)
+    if original.isupper():
+        return replacement.upper()
+    if original[0].isupper():
+        return replacement[0].upper() + replacement[1:]
+    return replacement
+
+
+def _replace(pattern: str, replacement: str, text: str) -> str:
+    return re.sub(
+        pattern, lambda match: _keep_case(replacement, match), text, flags=re.IGNORECASE
+    )
+
+
+def apply_terms(msgid: str, msgstr: str) -> str:
+    text = msgstr
+    words = PLACEHOLDERS.sub("", msgid)
+    if (
+        USER_GROUP.search(words)
+        and not NOT_USER_GROUP.search(words)
+        and not ALREADY_APPLIED.search(msgstr)
+    ):
+        text = _replace(r"nhóm người dùng", "tổ", text)
+        text = _replace(r"nhóm", "tổ", text)
+    if re.search(r"group channels", msgid, re.IGNORECASE):
+        # "nhóm" is a verb here; "nhóm nhóm" would be unreadable.
+        text = _replace(r"nhóm kênh", "xếp nhóm", text)
+    if re.search(r"channel group", msgid, re.IGNORECASE):
+        # A set of default channels, not a user group.
+        text = _replace(r"nhóm kênh", "bộ nhóm", text)
+    text = text.replace("tênkênh", "tênnhóm")
+    return _replace(r"kênh", "nhóm", text)
+
+
+def update_web() -> int:
+    translations: dict[str, str] = json.loads(WEB_TRANSLATIONS.read_text())
+    changed = 0
+    for msgid, msgstr in translations.items():
+        new = apply_terms(msgid, msgstr)
+        if new != msgstr:
+            translations[msgid] = new
+            changed += 1
+    WEB_TRANSLATIONS.write_text(
+        json.dumps(translations, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    )
+    return changed
+
+
+def _po_string(line: str) -> str:
+    return line[line.index('"') + 1 : line.rindex('"')]
+
+
+def update_server() -> int:
+    """Edits msgstr lines in place, so the file keeps Transifex's wrapping."""
+    lines = SERVER_TRANSLATIONS.read_text().splitlines(keepends=True)
+    msgid = ""
+    in_msgid = in_msgstr = False
+    changed = 0
+    for index, line in enumerate(lines):
+        if line.startswith("msgid"):
+            if not line.startswith("msgid_plural"):
+                msgid = ""
+            msgid += _po_string(line)
+            in_msgid, in_msgstr = True, False
+        elif line.startswith("msgstr"):
+            in_msgid, in_msgstr = False, True
+        elif not line.startswith('"'):
+            in_msgid = in_msgstr = False
+        elif in_msgid:
+            msgid += _po_string(line)
+        if in_msgstr:
+            new = apply_terms(msgid, line)
+            if new != line:
+                lines[index] = new
+                changed += 1
+    SERVER_TRANSLATIONS.write_text("".join(lines))
+    return changed
+
+
+def main() -> int:
+    print(f"web: {update_web()} strings changed")
+    print(f"server: {update_server()} lines changed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

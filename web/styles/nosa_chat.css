@@ -23,12 +23,12 @@
         hsl(0deg 0% 20%)
     );
     --nosa-color-bubble-sent-by-me: light-dark(
-        hsl(151deg 46% 89%),
-        hsl(155deg 40% 19%)
+        hsl(217deg 100% 95%),
+        hsl(217deg 40% 22%)
     );
     --nosa-color-bubble-sent-by-me-border: light-dark(
-        hsl(150deg 38% 79%),
-        hsl(155deg 35% 27%)
+        hsl(217deg 85% 84%),
+        hsl(217deg 35% 33%)
     );
     --nosa-color-bubble-meta: light-dark(hsl(210deg 8% 38%), hsl(0deg 0% 66%));
     --nosa-color-system-message: light-dark(

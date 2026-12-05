@@ -47,13 +47,17 @@ class Config:
     zulip: ZulipConfig
     ai_mode: AIMode
     log_level: str
+    # The Việc web app listens on this port on localhost, behind the
+    # /viec/ proxy of Zulip's nginx or ./tools/run-dev.
+    viec_port: int
 
     def __repr__(self) -> str:
         # Keep secrets out of logs and tracebacks.
         return (
             f"Config(database={self.database.user}@{self.database.host}:"
             f"{self.database.port}/{self.database.name}, zulip={self.zulip.bot_email}"
-            f"@{self.zulip.site}, ai_mode={self.ai_mode.value}, log_level={self.log_level})"
+            f"@{self.zulip.site}, ai_mode={self.ai_mode.value}, log_level={self.log_level}, "
+            f"viec_port={self.viec_port})"
         )
 
 
@@ -75,6 +79,10 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
     port_text = env.get("NOSA_AGENT_DB_PORT", "5432")
     if not port_text.isdigit():
         errors.append(f"NOSA_AGENT_DB_PORT must be a number, not {port_text!r}")
+
+    viec_port_text = env.get("NOSA_VIEC_PORT", "9999")
+    if not viec_port_text.isdigit():
+        errors.append(f"NOSA_VIEC_PORT must be a number, not {viec_port_text!r}")
 
     ai_mode_text = env.get("AI_MODE", AIMode.OFF.value)
     try:
@@ -105,4 +113,5 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
         ),
         ai_mode=ai_mode,
         log_level=log_level,
+        viec_port=int(viec_port_text),
     )

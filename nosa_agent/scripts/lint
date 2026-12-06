@@ -11,3 +11,6 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 shellcheck scripts/*.sh scripts/lint scripts/test scripts/run-dev
+
+# The Việc web UI, formatted with the repository's Prettier settings.
+(cd web_ui && pnpm install --silent && pnpm check && ../../node_modules/.bin/prettier --check .)

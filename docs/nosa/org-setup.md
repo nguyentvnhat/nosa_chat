@@ -33,6 +33,19 @@ do_set_realm_user_default_setting(defaults, "twenty_four_hour_time", True, actin
 '
 ```
 
+## Tên bot hệ thống
+
+Bot hệ thống dùng chung cho mọi tổ chức trên một máy chủ, nên chỉ cần chạy một
+lần cho mỗi máy chủ (chạy lại không sao):
+
+```bash
+./manage.py nosa_rename_system_bots
+```
+
+Đổi Notification Bot → "Thông báo", Welcome Bot → "Chào mừng", Email Gateway →
+"Cổng email". Tên không đổi theo ngôn ngữ của người dùng. Người dùng đang mở
+Uway Chat thấy tên mới sau khi tải lại trang.
+
 ## Ghi chú
 
 - **Người dùng đã có** giữ cài đặt cũ; các giá trị trên áp cho người dùng tạo

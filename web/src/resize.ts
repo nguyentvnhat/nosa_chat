@@ -22,7 +22,7 @@ export function set_recent_view_participants_column_class_update(
 }
 
 function get_bottom_whitespace_height(): number {
-    return message_viewport.height() * 0.4;
+    return message_viewport.height() * 0.25;
 }
 
 export function get_stream_filters_max_height(): number {

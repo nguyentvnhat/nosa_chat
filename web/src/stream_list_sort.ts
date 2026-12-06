@@ -3,8 +3,10 @@ import assert from "minimalistic-assert";
 import * as channel_folders from "./channel_folders.ts";
 import {$t} from "./i18n.ts";
 import * as narrow_state from "./narrow_state.ts";
+import {page_params} from "./page_params.ts";
 import * as settings_config from "./settings_config.ts";
 import * as stream_data from "./stream_data.ts";
+import * as stream_topic_history from "./stream_topic_history.ts";
 import * as sub_store from "./sub_store.ts";
 import type {StreamSubscription} from "./sub_store.ts";
 import * as topic_list_data from "./topic_list_data.ts";
@@ -61,6 +63,14 @@ export function current_section_id_for_stream(stream_id: number): string | undef
 }
 
 function compare_function(a: number, b: number): number {
+    if (page_params.nosa_sidebar_recent_first) {
+        const latest_message_id_a = stream_topic_history.get_max_message_id(a);
+        const latest_message_id_b = stream_topic_history.get_max_message_id(b);
+        if (latest_message_id_a !== latest_message_id_b) {
+            return latest_message_id_b - latest_message_id_a;
+        }
+    }
+
     const stream_a = sub_store.get(a);
     const stream_b = sub_store.get(b);
 

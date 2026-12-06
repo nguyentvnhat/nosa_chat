@@ -4,11 +4,15 @@ Every route needs a valid Zulip session (AT-E2-03), including the
 OpenAPI document.  Tasks in channels the user cannot see answer 404, so
 their existence does not leak (G8, AT-E2-04).
 
+Open boards follow changes through server-sent events (E2-T04).
+
 Errors always have the shape {"code": "...", "msg": "..."}; the web UI
 shows a translated message by `code`.
 """
 
-from collections.abc import Callable, Iterator
+import asyncio
+import json
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,7 +20,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import Connection
 from starlette.exceptions import HTTPException
@@ -33,6 +37,7 @@ from nosa_agent.domain import (
     TaskSnapshot,
     VersionConflictError,
 )
+from nosa_agent.events import TaskChange, TaskChangeHub
 from nosa_agent.web_api.auth import (
     CsrfError,
     NotAuthenticatedError,
@@ -44,6 +49,8 @@ from nosa_agent.web_api.auth import (
 API_PREFIX = "/viec/api"
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
+# Keeps proxies from closing an idle event stream.
+KEEPALIVE_SECONDS = 15.0
 
 # Ordered so that subclasses come before their base classes.
 DOMAIN_ERRORS: tuple[tuple[type[DomainError], int, str], ...] = (
@@ -115,6 +122,7 @@ class Services:
     authenticator: ZulipSessionAuthenticator
     transaction: Callable[[], AbstractContextManager[Connection]]
     access: AccessChecker
+    hub: TaskChangeHub
 
 
 def _services(request: Request) -> Services:
@@ -175,6 +183,53 @@ def board_tasks(
     )
 
 
+async def server_sent_events(
+    changes: "asyncio.Queue[TaskChange]",
+    is_disconnected: Callable[[], Awaitable[bool]],
+    unsubscribe: Callable[[], None],
+) -> AsyncIterator[str]:
+    try:
+        yield "retry: 2000\n\n"
+        while not await is_disconnected():
+            try:
+                change = await asyncio.wait_for(changes.get(), KEEPALIVE_SECONDS)
+            except asyncio.TimeoutError:
+                yield ": keepalive\n\n"
+                continue
+            yield f"event: task\ndata: {json.dumps(change.to_json())}\n\n"
+    finally:
+        unsubscribe()
+
+
+@router.get("/boards/{board_id}/events", response_class=StreamingResponse)
+async def board_events(board_id: int, request: Request, user: User) -> StreamingResponse:
+    """Server-sent `task` events, one per change to a task on the board.
+
+    Each event's data is {"task_id", "board_id", "version"}; fetch the
+    task to see what changed.  A task the user can no longer see then
+    answers 404.
+    """
+    services = _services(request)
+    with services.transaction() as connection:
+        TaskService(connection, services.access).require_board_view(user.user_id, board_id)
+
+    loop = asyncio.get_running_loop()
+    changes: asyncio.Queue[TaskChange] = asyncio.Queue()
+
+    def deliver(change: TaskChange) -> None:
+        # Called from the listener thread.
+        loop.call_soon_threadsafe(changes.put_nowait, change)
+
+    unsubscribe = services.hub.subscribe(board_id, user.user_id, deliver)
+
+    return StreamingResponse(
+        server_sent_events(changes, request.is_disconnected, unsubscribe),
+        media_type="text/event-stream",
+        # Tells nginx not to buffer the stream.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.get("/tasks/{task_id}")
 def get_task(task_id: int, user: User, service: Service) -> TaskOut:
     return TaskOut.of(service.get_task(user.user_id, task_id))
@@ -198,6 +253,7 @@ def create_app(
     authenticator: ZulipSessionAuthenticator,
     transaction: Callable[[], AbstractContextManager[Connection]],
     access: AccessChecker,
+    hub: TaskChangeHub,
 ) -> FastAPI:
     app = FastAPI(
         title="Uway Chat Việc API",
@@ -206,7 +262,7 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    app.state.services = Services(authenticator, transaction, access)
+    app.state.services = Services(authenticator, transaction, access, hub)
     app.include_router(router)
 
     @app.exception_handler(ApiError)

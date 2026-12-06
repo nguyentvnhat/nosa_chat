@@ -7,7 +7,9 @@ This is the only module that writes to `tasks` and `task_events`
 - applies only if the caller's `expected_version` is current, then
   increments `version` (ADR-012),
 - records one `task_events` row per changed field, in the same
-  transaction as the change (AT-E1-05).
+  transaction as the change (AT-E1-05),
+- notifies the Việc web app's open boards once the transaction commits
+  (E2-T04).
 """
 
 from collections.abc import Mapping
@@ -17,6 +19,7 @@ from typing import Any, Protocol
 
 from sqlalchemy import Connection, case, func, insert, select, update
 
+from nosa_agent.events import TaskChange, notify_task_changed
 from nosa_agent.store.models import (
     Board,
     BoardColumn,
@@ -158,6 +161,14 @@ class TaskService:
         ).scalar_one()
         return 0 if current is None else current + 1
 
+    def require_board_view(self, actor_id: int, board_id: int) -> None:
+        stream_id = self.connection.execute(
+            select(Board.stream_id).where(Board.id == board_id)
+        ).scalar_one_or_none()
+        if stream_id is None:
+            raise NotFoundError(f"Board {board_id} does not exist")
+        self._require_view(actor_id, stream_id)
+
     def list_board_tasks(
         self, actor_id: int, board_id: int, *, offset: int, limit: int
     ) -> tuple[list[TaskSnapshot], bool]:
@@ -165,12 +176,7 @@ class TaskService:
 
         Returns the tasks and whether more follow.
         """
-        stream_id = self.connection.execute(
-            select(Board.stream_id).where(Board.id == board_id)
-        ).scalar_one_or_none()
-        if stream_id is None:
-            raise NotFoundError(f"Board {board_id} does not exist")
-        self._require_view(actor_id, stream_id)
+        self.require_board_view(actor_id, board_id)
         rows = self.connection.execute(
             select(*_SNAPSHOT_COLUMNS)
             .join(BoardColumn, BoardColumn.id == Task.column_id)
@@ -343,7 +349,12 @@ class TaskService:
                     new_value={key: _to_json(value) for key, value in values.items()},
                 )
             )
-            return _snapshot(self.connection, task_id), True
+            task = _snapshot(self.connection, task_id)
+            notify_task_changed(
+                self.connection,
+                TaskChange(task.id, task.board_id, task.version, task.home_stream_id),
+            )
+            return task, True
 
     def _apply(
         self,
@@ -383,7 +394,20 @@ class TaskService:
                 for field, value in changed.items()
             ],
         )
-        return _snapshot(self.connection, task.id)
+        updated = _snapshot(self.connection, task.id)
+        notify_task_changed(
+            self.connection,
+            TaskChange(
+                updated.id,
+                updated.board_id,
+                updated.version,
+                updated.home_stream_id,
+                old_home_stream_id=(
+                    task.home_stream_id if task.home_stream_id != updated.home_stream_id else None
+                ),
+            ),
+        )
+        return updated
 
     def _load_for_change(self, actor_id: int, task_id: int) -> TaskSnapshot:
         task = _snapshot(self.connection, task_id, for_update=True)

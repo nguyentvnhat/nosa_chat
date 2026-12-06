@@ -8,12 +8,14 @@ python -m nosa_agent web       # serve the Việc web app's API
 import argparse
 import logging
 import sys
+import threading
 
 import uvicorn
 
 from nosa_agent.access import ZulipAccessChecker
 from nosa_agent.bot import Bot
 from nosa_agent.config import Config, ConfigError, load_config
+from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
 from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
@@ -39,11 +41,17 @@ def run(config: Config) -> None:
 
 
 def serve_web(config: Config) -> None:
-    engine = db.make_engine(db.database_url(config.database))
+    url = db.database_url(config.database)
+    engine = db.make_engine(url)
+    access = ZulipAccessChecker(ZulipClient(config.zulip))
+    hub = TaskChangeHub(access)
+    conninfo = url.set(drivername="postgresql").render_as_string(hide_password=False)
+    threading.Thread(target=listen_forever, args=(conninfo, hub), daemon=True).start()
     app = create_app(
         ZulipSessionAuthenticator(config.zulip.site),
         transaction=engine.begin,
-        access=ZulipAccessChecker(ZulipClient(config.zulip)),
+        access=access,
+        hub=hub,
     )
     logger.info("Serving the Việc web app on port %d", config.viec_port)
     uvicorn.run(app, host="127.0.0.1", port=config.viec_port, log_config=None)

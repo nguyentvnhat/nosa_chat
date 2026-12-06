@@ -17,6 +17,7 @@ from nosa_agent.domain import (
     VersionConflictError,
     task_topic_name,
 )
+from nosa_agent.events import TaskChange
 from nosa_agent.store.models import BoardColumn, Task, TaskEvent, TaskPriority
 
 STREAM = 10
@@ -389,3 +390,29 @@ def test_detach_card(service: TaskService, board_id: int) -> None:
     service.attach_card(task.id, 900)
     service.detach_card([899, 900])
     assert service.find_task_by_card(900) is None
+
+
+def test_every_change_notifies_the_board(
+    service: TaskService, board_id: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """E2-T04: the Việc web app hears of creations and changes, not of no-ops."""
+    sent: list[TaskChange] = []
+    monkeypatch.setattr(
+        "nosa_agent.domain.notify_task_changed", lambda connection, change: sent.append(change)
+    )
+    task = create(service, board_id)
+    done = service.complete_task(BOB, task.id, expected_version=task.version)
+    service.move_task(ALICE, task.id, expected_version=done.version, column_id=done.column_id)
+    moved = service.sync_topic_move(
+        ALICE,
+        old_stream_id=STREAM,
+        old_topic=done.topic_name,
+        new_stream_id=OTHER_STREAM,
+        new_topic=done.topic_name,
+    )
+    assert moved is not None
+    assert sent == [
+        TaskChange(task.id, board_id, 1, STREAM),
+        TaskChange(task.id, board_id, 2, STREAM),
+        TaskChange(task.id, board_id, 3, OTHER_STREAM, old_home_stream_id=STREAM),
+    ]

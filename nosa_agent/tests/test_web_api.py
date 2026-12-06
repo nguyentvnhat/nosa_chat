@@ -1,3 +1,4 @@
+import asyncio
 import re
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -9,7 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Connection
 
 from nosa_agent.domain import TaskService, TaskSnapshot
-from nosa_agent.web_api.app import API_PREFIX, create_app
+from nosa_agent.events import TaskChange, TaskChangeHub
+from nosa_agent.web_api.app import API_PREFIX, create_app, server_sent_events
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
 
 SITE = "http://zulip.test"
@@ -49,7 +51,12 @@ def service(connection: Connection) -> TaskService:
 
 
 @pytest.fixture
-def client(connection: Connection) -> TestClient:
+def hub() -> TaskChangeHub:
+    return TaskChangeHub(FakeAccess())
+
+
+@pytest.fixture
+def client(connection: Connection, hub: TaskChangeHub) -> TestClient:
     @contextmanager
     def transaction() -> Iterator[Connection]:
         with connection.begin_nested():
@@ -58,7 +65,7 @@ def client(connection: Connection) -> TestClient:
     authenticator = ZulipSessionAuthenticator(
         SITE, httpx.Client(transport=httpx.MockTransport(fake_zulip))
     )
-    app = create_app(authenticator, transaction=transaction, access=FakeAccess())
+    app = create_app(authenticator, transaction=transaction, access=FakeAccess(), hub=hub)
     return TestClient(app, base_url="http://chat.test")
 
 
@@ -252,3 +259,40 @@ def test_openapi_document(client: TestClient) -> None:
     document = client.get(f"{API_PREFIX}/openapi.json").json()
     assert f"{API_PREFIX}/tasks/{{task_id}}" in document["paths"]
     assert f"{API_PREFIX}/openapi.json" not in document["paths"]
+
+
+def test_board_events_in_invisible_channel_are_not_found(
+    client: TestClient, service: TaskService
+) -> None:
+    """AT-E2-07: no stream at all for a board the user cannot see."""
+    secret = make_task(service, SECRET_STREAM)
+    log_in(client)
+    response = client.get(f"{API_PREFIX}/boards/{secret.board_id}/events")
+    assert response.status_code == 404
+    assert response.json() == {"code": "NOT_FOUND", "msg": "Not found"}
+
+
+def test_board_events_stream_task_changes() -> None:
+    change = TaskChange(task_id=7, board_id=3, version=2, home_stream_id=STREAM)
+    unsubscribed = []
+
+    async def collect() -> list[str]:
+        changes: asyncio.Queue[TaskChange] = asyncio.Queue()
+        changes.put_nowait(change)
+        disconnected = iter([False, True])
+
+        async def is_disconnected() -> bool:
+            return next(disconnected)
+
+        return [
+            chunk
+            async for chunk in server_sent_events(
+                changes, is_disconnected, lambda: unsubscribed.append(True)
+            )
+        ]
+
+    assert asyncio.run(collect()) == [
+        "retry: 2000\n\n",
+        'event: task\ndata: {"task_id": 7, "board_id": 3, "version": 2}\n\n',
+    ]
+    assert unsubscribed == [True]

@@ -557,10 +557,18 @@ export function on_show_navigation_view(): void {
 
 export let on_topic_narrow = (): void => {
     if (!compose_state.composing()) {
-        // If our compose box is closed, then just
-        // leave it closed, assuming that the user is
-        // catching up on their feed and not actively
-        // composing.
+        // Keep the compose box open in a conversation view, so that
+        // replying works like other chat apps.
+        const stream_id = narrow_state.stream_id();
+        const stream = stream_id === undefined ? undefined : stream_data.get_sub_by_id(stream_id);
+        if (stream === undefined || !stream_data.can_post_messages_in_stream(stream)) {
+            return;
+        }
+        start({
+            message_type: "stream",
+            skip_scrolling_selected_message: true,
+            defer_focus: true,
+        });
         return;
     }
 
@@ -619,6 +627,11 @@ export type NarrowActivateOpts = {
 } & ShowMessageViewOpts;
 
 export function on_narrow(opts: NarrowActivateOpts): void {
+    $("#compose").toggleClass(
+        "compose-in-conversation-view",
+        narrow_state.narrowed_by_topic_reply() || narrow_state.narrowed_by_pm_reply(),
+    );
+
     // We use force_close when jumping between direct message narrows with
     // the "p" key, so that we don't have an open compose box that makes
     // it difficult to cycle quickly through unread messages.

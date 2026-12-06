@@ -1174,3 +1174,25 @@ test("on_narrow", ({override, override_rewire}) => {
     });
     assert.ok(cancel_called);
 });
+
+test("on_topic_narrow opens compose in a conversation view", ({override, override_rewire}) => {
+    compose_state.set_message_type(undefined);
+    assert.ok(!compose_state.composing());
+
+    const denmark = make_stream({name: "Denmark", stream_id: 1});
+    stream_data.add_sub_for_tests(denmark);
+    override(narrow_state, "stream_id", () => denmark.stream_id);
+
+    let start_opts;
+    override_rewire(compose_actions, "start", (opts) => {
+        start_opts = opts;
+    });
+
+    override_rewire(stream_data, "can_post_messages_in_stream", () => false);
+    compose_actions.on_topic_narrow();
+    assert.equal(start_opts, undefined);
+
+    override_rewire(stream_data, "can_post_messages_in_stream", () => true);
+    compose_actions.on_topic_narrow();
+    assert.equal(start_opts.message_type, "stream");
+});

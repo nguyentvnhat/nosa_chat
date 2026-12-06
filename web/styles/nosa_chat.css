@@ -511,3 +511,24 @@ body,
     opacity: 1;
     color: var(--nosa-color-brand);
 }
+
+/* The "Việc" row under Views opens the Việc app at /viec/ (E2-T03).
+   It reuses the Views row layout, which Zulip scopes to
+   #left-sidebar-navigation-list. */
+#left-sidebar-viec-list {
+    display: grid;
+    grid-auto-rows: var(--line-height-sidebar-row);
+    margin-bottom: 0;
+    margin-right: var(--left-sidebar-right-margin);
+    line-height: var(--line-height-sidebar-row);
+
+    .filter-icon i {
+        color: var(--color-left-sidebar-navigation-icon);
+    }
+
+    .left-sidebar-navigation-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

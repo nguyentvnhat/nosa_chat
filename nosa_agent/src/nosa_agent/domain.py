@@ -29,6 +29,39 @@ from nosa_agent.store.models import (
     TaskStatus,
 )
 
+
+@dataclass(frozen=True)
+class BoardInfo:
+    id: int
+    name: str
+    stream_id: int | None
+    archived: bool
+
+
+@dataclass(frozen=True)
+class ColumnInfo:
+    id: int
+    name: str
+    position: int
+    is_done_column: bool
+    wip_limit: int | None
+
+
+@dataclass(frozen=True)
+class HistoryEntry:
+    id: int
+    actor_zulip_id: int
+    kind: str
+    field: str | None
+    # JSON values as stored in task_events.
+    old_value: Any
+    new_value: Any
+    created_at: datetime
+
+
+# Fields that the Việc web app edits directly (E2-T11).
+EDITABLE_FIELDS = ("title", "description", "priority", "start_at", "due_at")
+
 DEFAULT_COLUMNS = ("Cần làm", "Đang làm", "Chờ duyệt", "Xong")
 # Zulip's default max_topic_length.
 MAX_TOPIC_LENGTH = 60
@@ -86,7 +119,9 @@ class TaskSnapshot:
     number: int
     board_id: int
     column_id: int
+    position: int
     title: str
+    description: str
     assignee_zulip_id: int | None
     priority: str
     start_at: datetime | None
@@ -110,7 +145,9 @@ _SNAPSHOT_COLUMNS = (
     Task.number,
     Task.board_id,
     Task.column_id,
+    Task.position,
     Task.title,
+    Task.description,
     Task.assignee_zulip_id,
     Task.priority,
     Task.start_at,
@@ -168,6 +205,59 @@ class TaskService:
         if stream_id is None:
             raise NotFoundError(f"Board {board_id} does not exist")
         self._require_view(actor_id, stream_id)
+
+    def visible_boards(self, actor_id: int) -> list[BoardInfo]:
+        """Channel boards whose channel the user can see, by name."""
+        rows = self.connection.execute(
+            select(Board.id, Board.name, Board.stream_id, Board.archived_at).order_by(
+                Board.name, Board.id
+            )
+        ).all()
+        return [
+            BoardInfo(row.id, row.name, row.stream_id, row.archived_at is not None)
+            for row in rows
+            if row.stream_id is not None and self.access.can_view_stream(actor_id, row.stream_id)
+        ]
+
+    def get_board(self, actor_id: int, board_id: int) -> tuple[BoardInfo, list[ColumnInfo]]:
+        self.require_board_view(actor_id, board_id)
+        row = self.connection.execute(
+            select(Board.id, Board.name, Board.stream_id, Board.archived_at).where(
+                Board.id == board_id
+            )
+        ).one()
+        columns = self.connection.execute(
+            select(
+                BoardColumn.id,
+                BoardColumn.name,
+                BoardColumn.position,
+                BoardColumn.is_done_column,
+                BoardColumn.wip_limit,
+            )
+            .where(BoardColumn.board_id == board_id)
+            .order_by(BoardColumn.position)
+        ).all()
+        return (
+            BoardInfo(row.id, row.name, row.stream_id, row.archived_at is not None),
+            [ColumnInfo(**column._asdict()) for column in columns],
+        )
+
+    def task_history(self, actor_id: int, task_id: int) -> list[HistoryEntry]:
+        self.get_task(actor_id, task_id)
+        rows = self.connection.execute(
+            select(
+                TaskEvent.id,
+                TaskEvent.actor_zulip_id,
+                TaskEvent.kind,
+                TaskEvent.field,
+                TaskEvent.old_value,
+                TaskEvent.new_value,
+                TaskEvent.created_at,
+            )
+            .where(TaskEvent.task_id == task_id)
+            .order_by(TaskEvent.id)
+        ).all()
+        return [HistoryEntry(**row._asdict()) for row in rows]
 
     def list_board_tasks(
         self, actor_id: int, board_id: int, *, offset: int, limit: int
@@ -459,19 +549,93 @@ class TaskService:
         )
 
     def move_task(
-        self, actor_id: int, task_id: int, *, expected_version: int, column_id: int
+        self,
+        actor_id: int,
+        task_id: int,
+        *,
+        expected_version: int,
+        column_id: int,
+        index: int | None = None,
     ) -> TaskSnapshot:
+        """Moves the task to a column, at `index` among its cards (default: last)."""
         with self.connection.begin_nested():
             task = self._load_for_change(actor_id, task_id)
             columns = dict(self._columns(task.board_id))
             if column_id not in columns:
                 raise InvalidChangeError(f"Column {column_id} is not on board {task.board_id}")
+            if task.version != expected_version:
+                raise VersionConflictError(
+                    f"Task {task.id} is at version {task.version}, not {expected_version}"
+                )
+            position = self._make_room(column_id, task.id, index)
             if columns[column_id]:
-                return self._complete(actor_id, task, expected_version, column_id)
-            changes: dict[str, Any] = {"column_id": column_id}
+                changes: dict[str, Any] = {
+                    "column_id": column_id,
+                    "position": position,
+                    "status": TaskStatus.DONE.value,
+                }
+                if task.status != TaskStatus.DONE.value:
+                    changes["done_at"] = datetime.now(timezone.utc)
+                return self._apply(actor_id, task, expected_version, changes)
+            changes = {"column_id": column_id, "position": position}
             if task.status == TaskStatus.DONE.value:
                 changes |= {"status": TaskStatus.ACTIVE.value, "done_at": None}
             return self._apply(actor_id, task, expected_version, changes)
+
+    def _make_room(self, column_id: int, task_id: int, index: int | None) -> int:
+        """Renumbers the column's other cards around `index`; returns the task's position.
+
+        Other cards only change place, which nobody edits, so they keep
+        their version and history.
+        """
+        others = list(
+            self.connection.execute(
+                select(Task.id)
+                .where(Task.column_id == column_id, Task.id != task_id)
+                .order_by(Task.position, Task.id)
+            ).scalars()
+        )
+        if index is None or index > len(others):
+            index = len(others)
+        index = max(index, 0)
+        for position, other_id in enumerate([*others[:index], None, *others[index:]]):
+            if other_id is not None:
+                self.connection.execute(
+                    update(Task)
+                    .where(Task.id == other_id, Task.position != position)
+                    .values(position=position)
+                )
+        return index
+
+    def update_task(
+        self,
+        actor_id: int,
+        task_id: int,
+        *,
+        expected_version: int,
+        changes: Mapping[str, Any],
+    ) -> TaskSnapshot:
+        """Edits the fields in EDITABLE_FIELDS (E2-T11)."""
+        unknown = set(changes) - set(EDITABLE_FIELDS)
+        if unknown:
+            raise InvalidChangeError(f"Cannot edit {', '.join(sorted(unknown))}")
+        with self.connection.begin_nested():
+            task = self._load_for_change(actor_id, task_id)
+            values = dict(changes)
+            if "title" in values:
+                values["title"] = str(values["title"]).strip()
+                if not values["title"]:
+                    raise InvalidChangeError("A task needs a title")
+            if "priority" in values:
+                try:
+                    values["priority"] = TaskPriority(values["priority"]).value
+                except ValueError as error:
+                    raise InvalidChangeError(f"Unknown priority {values['priority']!r}") from error
+            start_at = values.get("start_at", task.start_at)
+            due_at = values.get("due_at", task.due_at)
+            if start_at is not None and due_at is not None and start_at > due_at:
+                raise InvalidChangeError("The start must not be after the due date")
+            return self._apply(actor_id, task, expected_version, values)
 
     def assign_task(
         self,

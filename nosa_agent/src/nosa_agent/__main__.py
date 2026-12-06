@@ -9,6 +9,7 @@ import argparse
 import logging
 import sys
 import threading
+from pathlib import Path
 
 import uvicorn
 
@@ -21,9 +22,13 @@ from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
 from nosa_agent.web_api.app import create_app
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
+from nosa_agent.web_api.people import PeopleDirectory
 from nosa_agent.zulip_api import ZulipClient
 
 logger = logging.getLogger("nosa_agent")
+
+# Built by `pnpm build` in nosa_agent/web_ui.
+UI_DIR = Path(__file__).resolve().parents[2] / "web_ui" / "dist"
 
 
 def run(config: Config) -> None:
@@ -43,7 +48,8 @@ def run(config: Config) -> None:
 def serve_web(config: Config) -> None:
     url = db.database_url(config.database)
     engine = db.make_engine(url)
-    access = ZulipAccessChecker(ZulipClient(config.zulip))
+    client = ZulipClient(config.zulip)
+    access = ZulipAccessChecker(client)
     hub = TaskChangeHub(access)
     conninfo = url.set(drivername="postgresql").render_as_string(hide_password=False)
     threading.Thread(target=listen_forever, args=(conninfo, hub), daemon=True).start()
@@ -52,6 +58,8 @@ def serve_web(config: Config) -> None:
         transaction=engine.begin,
         access=access,
         hub=hub,
+        people=PeopleDirectory(client),
+        ui_dir=UI_DIR,
     )
     logger.info("Serving the Việc web app on port %d", config.viec_port)
     uvicorn.run(app, host="127.0.0.1", port=config.viec_port, log_config=None)

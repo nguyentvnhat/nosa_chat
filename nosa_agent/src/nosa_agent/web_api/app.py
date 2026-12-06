@@ -16,18 +16,23 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import Connection
 from starlette.exceptions import HTTPException
 
 from nosa_agent.domain import (
     AccessChecker,
+    BoardInfo,
+    ColumnInfo,
     DomainError,
+    HistoryEntry,
     InvalidChangeError,
     NotFoundError,
     NotVisibleError,
@@ -38,6 +43,7 @@ from nosa_agent.domain import (
     VersionConflictError,
 )
 from nosa_agent.events import TaskChange, TaskChangeHub
+from nosa_agent.store.models import TaskPriority
 from nosa_agent.web_api.auth import (
     CsrfError,
     NotAuthenticatedError,
@@ -88,7 +94,9 @@ class TaskOut(BaseModel):
     number: int
     board_id: int
     column_id: int
+    position: int
     title: str
+    description: str
     assignee_zulip_id: int | None
     priority: str
     start_at: datetime | None
@@ -117,12 +125,89 @@ class VersionIn(BaseModel):
     expected_version: int
 
 
+class BoardOut(BaseModel):
+    id: int
+    name: str
+    stream_id: int | None
+    archived: bool
+
+    @classmethod
+    def of(cls, board: BoardInfo) -> "BoardOut":
+        return cls.model_validate(board, from_attributes=True)
+
+
+class ColumnOut(BaseModel):
+    id: int
+    name: str
+    position: int
+    is_done_column: bool
+    wip_limit: int | None
+
+    @classmethod
+    def of(cls, column: ColumnInfo) -> "ColumnOut":
+        return cls.model_validate(column, from_attributes=True)
+
+
+class BoardDetail(BaseModel):
+    board: BoardOut
+    columns: list[ColumnOut]
+
+
+class TaskIn(BaseModel):
+    title: str
+    assignee_zulip_id: int | None = None
+    priority: TaskPriority = TaskPriority.MEDIUM
+    start_at: datetime | None = None
+    due_at: datetime | None = None
+
+
+class TaskChangesIn(VersionIn):
+    """Only the fields present in the request change; null clears a date."""
+
+    title: str | None = None
+    description: str | None = None
+    priority: TaskPriority | None = None
+    start_at: datetime | None = None
+    due_at: datetime | None = None
+
+
+class MoveIn(VersionIn):
+    column_id: int
+    index: int | None = None
+
+
+class AssignIn(VersionIn):
+    assignee_zulip_id: int | None
+
+
+class HistoryOut(BaseModel):
+    id: int
+    actor_zulip_id: int
+    kind: str
+    field: str | None
+    # JSON values as stored in task_events.
+    old_value: Any
+    new_value: Any
+    created_at: datetime
+
+    @classmethod
+    def of(cls, entry: HistoryEntry) -> "HistoryOut":
+        return cls.model_validate(entry, from_attributes=True)
+
+
+class PersonOut(BaseModel):
+    user_id: int
+    full_name: str
+    avatar_url: str | None
+
+
 @dataclass(frozen=True)
 class Services:
     authenticator: ZulipSessionAuthenticator
     transaction: Callable[[], AbstractContextManager[Connection]]
     access: AccessChecker
     hub: TaskChangeHub
+    people: Callable[[], list[PersonOut]]
 
 
 def _services(request: Request) -> Services:
@@ -164,6 +249,49 @@ def openapi(request: Request) -> dict[str, Any]:
 @router.get("/me")
 def me(user: User) -> UserOut:
     return UserOut.model_validate(user, from_attributes=True)
+
+
+@router.get("/boards")
+def boards(user: User, service: Service) -> list[BoardOut]:
+    return [BoardOut.of(board) for board in service.visible_boards(user.user_id)]
+
+
+@router.get("/boards/{board_id}")
+def board(board_id: int, user: User, service: Service) -> BoardDetail:
+    info, columns = service.get_board(user.user_id, board_id)
+    return BoardDetail(board=BoardOut.of(info), columns=[ColumnOut.of(c) for c in columns])
+
+
+@router.get("/boards/{board_id}/members")
+def board_members(board_id: int, request: Request, user: User, service: Service) -> list[int]:
+    """Users who can see the board's channel, and so can be assigned its tasks (G8)."""
+    info, _ = service.get_board(user.user_id, board_id)
+    if info.stream_id is None:
+        return []
+    services = _services(request)
+    return [
+        person.user_id
+        for person in services.people()
+        if services.access.can_view_stream(person.user_id, info.stream_id)
+    ]
+
+
+@router.post("/boards/{board_id}/tasks")
+def create_task(board_id: int, body: TaskIn, user: User, service: Service) -> TaskOut:
+    info, _ = service.get_board(user.user_id, board_id)
+    if info.stream_id is None:
+        raise ApiError(400, "BAD_REQUEST", "Tasks need a channel board")
+    task, _ = service.create_task(
+        user.user_id,
+        board_id=board_id,
+        title=body.title,
+        home_stream_id=info.stream_id,
+        assignee_zulip_id=body.assignee_zulip_id,
+        priority=body.priority,
+        start_at=body.start_at,
+        due_at=body.due_at,
+    )
+    return TaskOut.of(task)
 
 
 @router.get("/boards/{board_id}/tasks")
@@ -235,6 +363,67 @@ def get_task(task_id: int, user: User, service: Service) -> TaskOut:
     return TaskOut.of(service.get_task(user.user_id, task_id))
 
 
+@router.patch("/tasks/{task_id}")
+def update_task(task_id: int, body: TaskChangesIn, user: User, service: Service) -> TaskOut:
+    changes = {
+        field: getattr(body, field)
+        for field in body.model_fields_set
+        if field != "expected_version"
+    }
+    if changes.get("priority") is not None:
+        changes["priority"] = changes["priority"].value
+    for field in ("title", "priority"):
+        if field in changes and changes[field] is None:
+            raise ApiError(400, "BAD_REQUEST", f"{field}: cannot be null")
+    return TaskOut.of(
+        service.update_task(
+            user.user_id, task_id, expected_version=body.expected_version, changes=changes
+        )
+    )
+
+
+@router.post("/tasks/{task_id}/move")
+def move_task(task_id: int, body: MoveIn, user: User, service: Service) -> TaskOut:
+    return TaskOut.of(
+        service.move_task(
+            user.user_id,
+            task_id,
+            expected_version=body.expected_version,
+            column_id=body.column_id,
+            index=body.index,
+        )
+    )
+
+
+@router.post("/tasks/{task_id}/assign")
+def assign_task(task_id: int, body: AssignIn, user: User, service: Service) -> TaskOut:
+    return TaskOut.of(
+        service.assign_task(
+            user.user_id,
+            task_id,
+            expected_version=body.expected_version,
+            assignee_zulip_id=body.assignee_zulip_id,
+        )
+    )
+
+
+@router.get("/tasks/{task_id}/history")
+def task_history(task_id: int, user: User, service: Service) -> list[HistoryOut]:
+    return [HistoryOut.of(entry) for entry in service.task_history(user.user_id, task_id)]
+
+
+@router.get("/my-tasks")
+def my_tasks(user: User, service: Service) -> list[TaskOut]:
+    """The user's active tasks on every board, as "việc của tôi" in chat lists them."""
+    return [TaskOut.of(task) for task in service.open_tasks_assigned_to(user.user_id)]
+
+
+@router.get("/people")
+def people(request: Request) -> list[PersonOut]:
+    """Active human users, for names and avatars."""
+    return _services(request).people()
+
+
 @router.post("/tasks/{task_id}/complete")
 def complete_task(task_id: int, body: VersionIn, user: User, service: Service) -> TaskOut:
     return TaskOut.of(
@@ -254,6 +443,8 @@ def create_app(
     transaction: Callable[[], AbstractContextManager[Connection]],
     access: AccessChecker,
     hub: TaskChangeHub,
+    people: Callable[[], list[PersonOut]],
+    ui_dir: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Uway Chat Việc API",
@@ -262,8 +453,22 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    app.state.services = Services(authenticator, transaction, access, hub)
+    app.state.services = Services(authenticator, transaction, access, hub, people)
     app.include_router(router)
+    if ui_dir is not None:
+        # The built web UI (nosa_agent/web_ui); mounted after the API so
+        # that API routes match first.
+        app.mount("/viec", StaticFiles(directory=ui_dir, html=True, check_dir=False), name="ui")
+
+    @app.middleware("http")
+    async def security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        # docs/nosa/viec-auth.md: the app must not be framed.
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        return response
 
     @app.exception_handler(ApiError)
     def handle_api_error(request: Request, error: ApiError) -> JSONResponse:

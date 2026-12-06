@@ -11,7 +11,7 @@ from sqlalchemy import Connection
 
 from nosa_agent.domain import TaskService, TaskSnapshot
 from nosa_agent.events import TaskChange, TaskChangeHub
-from nosa_agent.web_api.app import API_PREFIX, create_app, server_sent_events
+from nosa_agent.web_api.app import API_PREFIX, PersonOut, create_app, server_sent_events
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
 
 SITE = "http://zulip.test"
@@ -22,6 +22,10 @@ BOB = 2
 MODERATOR = 5
 SESSIONS = {"alice-session": ALICE, "bob-session": BOB}
 CSRF = "csrf-secret"
+PEOPLE = [
+    PersonOut(user_id=ALICE, full_name="Nguyễn Lan", avatar_url=None),
+    PersonOut(user_id=BOB, full_name="Trần Minh", avatar_url="/avatar/2"),
+]
 
 
 class FakeAccess:
@@ -65,7 +69,13 @@ def client(connection: Connection, hub: TaskChangeHub) -> TestClient:
     authenticator = ZulipSessionAuthenticator(
         SITE, httpx.Client(transport=httpx.MockTransport(fake_zulip))
     )
-    app = create_app(authenticator, transaction=transaction, access=FakeAccess(), hub=hub)
+    app = create_app(
+        authenticator,
+        transaction=transaction,
+        access=FakeAccess(),
+        hub=hub,
+        people=lambda: PEOPLE,
+    )
     return TestClient(app, base_url="http://chat.test")
 
 
@@ -296,3 +306,111 @@ def test_board_events_stream_task_changes() -> None:
         'event: task\ndata: {"task_id": 7, "board_id": 3, "version": 2}\n\n',
     ]
     assert unsubscribed == [True]
+
+
+def post(client: TestClient, path: str, body: dict[str, object]) -> httpx.Response:
+    response: httpx.Response = client.post(
+        f"{API_PREFIX}{path}", json=body, headers={"X-CSRFToken": CSRF}
+    )
+    return response
+
+
+def test_boards_and_columns(client: TestClient, service: TaskService) -> None:
+    task = make_task(service, STREAM)
+    make_task(service, SECRET_STREAM)
+    log_in(client)
+    response = client.get(f"{API_PREFIX}/boards")
+    assert response.status_code == 200
+    assert [board["id"] for board in response.json()] == [task.board_id]
+
+    response = client.get(f"{API_PREFIX}/boards/{task.board_id}")
+    assert response.status_code == 200
+    detail = response.json()
+    assert detail["board"]["stream_id"] == STREAM
+    assert [column["name"] for column in detail["columns"]] == [
+        "Cần làm",
+        "Đang làm",
+        "Chờ duyệt",
+        "Xong",
+    ]
+
+    # FakeAccess lets everyone see STREAM.
+    response = client.get(f"{API_PREFIX}/boards/{task.board_id}/members")
+    assert response.json() == [ALICE, BOB]
+
+
+def test_create_edit_move_and_assign(client: TestClient, service: TaskService) -> None:
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    response = post(
+        client,
+        f"/boards/{board_id}/tasks",
+        {"title": "Soạn hợp đồng", "assignee_zulip_id": BOB, "priority": "high"},
+    )
+    assert response.status_code == 200
+    task = response.json()
+    assert (task["title"], task["priority"], task["version"]) == ("Soạn hợp đồng", "high", 1)
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 1, "description": "Mẫu mới", "due_at": None},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 200
+    assert response.json()["description"] == "Mẫu mới"
+    assert response.json()["version"] == 2
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 1, "title": "Cũ"},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "VERSION_CONFLICT"
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 2, "title": None},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 400
+
+    columns = client.get(f"{API_PREFIX}/boards/{board_id}").json()["columns"]
+    response = post(
+        client,
+        f"/tasks/{task['id']}/move",
+        {"expected_version": 2, "column_id": columns[3]["id"], "index": 0},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "done"
+
+    response = post(
+        client, f"/tasks/{task['id']}/assign", {"expected_version": 3, "assignee_zulip_id": None}
+    )
+    assert response.status_code == 200
+    assert response.json()["assignee_zulip_id"] is None
+
+    history = client.get(f"{API_PREFIX}/tasks/{task['id']}/history").json()
+    assert history[0]["kind"] == "created"
+    assert {entry["field"] for entry in history[1:]} >= {"description", "column_id", "status"}
+
+
+def test_my_tasks_and_people(client: TestClient, service: TaskService) -> None:
+    task = make_task(service, STREAM)
+    log_in(client, "bob-session")
+    response = client.get(f"{API_PREFIX}/my-tasks")
+    assert [item["id"] for item in response.json()] == [task.id]
+    log_in(client)
+    assert client.get(f"{API_PREFIX}/my-tasks").json() == []
+
+    response = client.get(f"{API_PREFIX}/people")
+    assert response.json() == [
+        {"user_id": ALICE, "full_name": "Nguyễn Lan", "avatar_url": None},
+        {"user_id": BOB, "full_name": "Trần Minh", "avatar_url": "/avatar/2"},
+    ]
+
+
+def test_pages_are_not_framed(client: TestClient) -> None:
+    response = client.get(f"{API_PREFIX}/me")
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"

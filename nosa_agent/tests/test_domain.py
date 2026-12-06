@@ -10,6 +10,7 @@ from nosa_agent.domain import (
     DEFAULT_COLUMNS,
     MAX_TOPIC_LENGTH,
     InvalidChangeError,
+    NotVisibleError,
     PermissionDeniedError,
     ReadOnlyError,
     TaskService,
@@ -416,3 +417,80 @@ def test_every_change_notifies_the_board(
         TaskChange(task.id, board_id, 2, STREAM),
         TaskChange(task.id, board_id, 3, OTHER_STREAM, old_home_stream_id=STREAM),
     ]
+
+
+def test_visible_boards_and_board_columns(service: TaskService, board_id: int) -> None:
+    secret = service.get_or_create_stream_board(ALICE, OTHER_STREAM, "Bảng riêng")
+    assert [board.id for board in service.visible_boards(ALICE)] == [board_id, secret]
+    assert [board.id for board in service.visible_boards(BOB)] == [board_id]
+    info, columns = service.get_board(BOB, board_id)
+    assert info.name == "Bảng kênh"
+    assert info.stream_id == STREAM
+    assert [column.name for column in columns] == list(DEFAULT_COLUMNS)
+    assert [column.is_done_column for column in columns] == [False, False, False, True]
+    with pytest.raises(NotVisibleError):
+        service.get_board(BOB, secret)
+
+
+def test_move_task_to_an_index(service: TaskService, connection: Connection, board_id: int) -> None:
+    """AT-E2-11: cards keep the order they were dropped in."""
+    first, second, third = (create(service, board_id, title=title) for title in "ABC")
+    todo, doing, _, done = column_ids(connection, board_id)
+
+    moved = service.move_task(ALICE, third.id, expected_version=1, column_id=todo, index=0)
+    assert moved.version == 2
+    tasks, _ = service.list_board_tasks(ALICE, board_id, offset=0, limit=10)
+    assert [task.title for task in tasks] == ["C", "A", "B"]
+    # Only the moved card gets a new version.
+    assert [task.version for task in tasks] == [2, 1, 1]
+
+    service.move_task(ALICE, first.id, expected_version=1, column_id=doing)
+    service.move_task(ALICE, second.id, expected_version=1, column_id=doing, index=0)
+    tasks, _ = service.list_board_tasks(ALICE, board_id, offset=0, limit=10)
+    assert [(task.title, task.column_id) for task in tasks] == [
+        ("C", todo),
+        ("B", doing),
+        ("A", doing),
+    ]
+
+    finished = service.move_task(ALICE, third.id, expected_version=2, column_id=done)
+    assert finished.status == "done"
+    assert finished.done_at is not None
+    with pytest.raises(VersionConflictError):
+        service.move_task(ALICE, third.id, expected_version=2, column_id=todo)
+
+
+def test_update_task(service: TaskService, connection: Connection, board_id: int) -> None:
+    task = create(service, board_id)
+    due = datetime(2026, 12, 20, 17, tzinfo=VN)
+    updated = service.update_task(
+        BOB,
+        task.id,
+        expected_version=1,
+        changes={"title": "  Gửi báo giá mới ", "description": "Gồm **VAT**", "due_at": due},
+    )
+    assert updated.title == "Gửi báo giá mới"
+    assert updated.description == "Gồm **VAT**"
+    assert updated.due_at == due
+    assert updated.version == 2
+    # The chat topic keeps its name.
+    assert updated.topic_name == task.topic_name
+    assert [entry.field for entry in service.task_history(BOB, task.id)] == [
+        None,
+        "title",
+        "description",
+        "due_at",
+    ]
+
+    with pytest.raises(InvalidChangeError):
+        service.update_task(
+            BOB, task.id, expected_version=2, changes={"start_at": due + timedelta(days=1)}
+        )
+    with pytest.raises(InvalidChangeError):
+        service.update_task(BOB, task.id, expected_version=2, changes={"title": " "})
+    with pytest.raises(InvalidChangeError):
+        service.update_task(BOB, task.id, expected_version=2, changes={"priority": "huge"})
+    with pytest.raises(InvalidChangeError):
+        service.update_task(BOB, task.id, expected_version=2, changes={"status": "done"})
+    with pytest.raises(NotVisibleError):
+        service.task_history(OUTSIDER, task.id)

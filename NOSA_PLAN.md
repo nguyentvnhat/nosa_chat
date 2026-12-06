@@ -514,8 +514,8 @@ T07, T09, T12, T14–T18, T20, T22.
   `/viec/`; thay đổi tối thiểu trong `web/`, gom một commit.
   - AT-E2-05: `./tools/lint`, `./tools/test-js-with-node` pass; ảnh chụp
     sáng/tối.
-- [~] **E2-T04 Realtime.** SSE từ `web_api`; mọi thay đổi qua `domain` phát sự
-  kiện cho những người xem được bảng.
+- [x] **E2-T04 Realtime.** SSE từ `web_api`; mọi thay đổi qua `domain` phát sự
+      kiện cho những người xem được bảng.
   - AT-E2-06: Hai trình duyệt mở cùng bảng: người A kéo thẻ → người B thấy
     trong ≤ 2 giây.
   - AT-E2-07: Người không có quyền không nhận sự kiện của bảng đó.
@@ -535,9 +535,9 @@ T07, T09, T12, T14–T18, T20, T22.
   - AT-E2-10a: Tạo bảng trên channel "General chat" → channel cho phép topic,
     tin cũ không chủ đề vẫn hiển thị bình thường.
   - AT-E2-10b: Bot thiếu quyền → báo rõ cần ai làm gì, không có bảng nửa vời.
-- [ ] **E2-T06 Kanban.** Hiển thị cột và thẻ (tiêu đề, người phụ trách, hạn,
-      ưu tiên, label, tiến độ checklist, số bình luận, số file); kéo thả giữa cột
-      và trong cột; bàn phím thay thế kéo thả.
+- [~] **E2-T06 Kanban.** Hiển thị cột và thẻ (tiêu đề, người phụ trách, hạn,
+  ưu tiên, label, tiến độ checklist, số bình luận, số file); kéo thả giữa cột
+  và trong cột; bàn phím thay thế kéo thả.
   - AT-E2-11: Kéo thả lưu đúng `column_id` và `position`; tải lại trang giữ
     nguyên thứ tự.
   - AT-E2-12: Kéo thẻ vào cột `is_done_column` → task `done`, bot báo vào
@@ -548,9 +548,9 @@ T07, T09, T12, T14–T18, T20, T22.
       cột "Xong", giới hạn số thẻ (WIP).
   - AT-E2-15: Xóa cột còn thẻ → bắt chọn cột nhận thẻ, không mất task.
   - AT-E2-16: Luôn còn ít nhất một cột "Xong".
-- [ ] **E2-T08 Danh sách và lọc.** Chế độ xem danh sách (bảng sắp xếp theo
-      cột); lọc theo người phụ trách, label, ưu tiên, hạn (quá hạn, tuần này),
-      từ khóa; lưu bộ lọc (`saved_filters`).
+- [~] **E2-T08 Danh sách và lọc.** Chế độ xem danh sách (bảng sắp xếp theo
+  cột); lọc theo người phụ trách, label, ưu tiên, hạn (quá hạn, tuần này),
+  từ khóa; lưu bộ lọc (`saved_filters`).
   - AT-E2-17: Bộ lọc giữ khi chuyển giữa kanban và danh sách.
   - AT-E2-18: Tìm "báo giá" không dấu "bao gia" vẫn ra kết quả.
 - [ ] **E2-T09 Lịch và dòng thời gian.** Xem task theo lịch tháng/tuần dựa trên
@@ -558,15 +558,15 @@ T07, T09, T12, T14–T18, T20, T22.
       ngày.
   - AT-E2-19: Task chỉ có hạn, không có ngày bắt đầu → hiển thị một ngày.
   - AT-E2-20: Kéo đổi ngày ghi `task_events`.
-- [ ] **E2-T10 "Việc của tôi" trên web.** Trang tổng hợp mọi task của tôi trên
+- [x] **E2-T10 "Việc của tôi" trên web.** Trang tổng hợp mọi task của tôi trên
       mọi bảng, nhóm theo: Quá hạn, Hôm nay, Tuần này, Sau này, Không có hạn.
   - AT-E2-21: Khớp với kết quả lệnh "việc của tôi" trong chat.
 
 **Chi tiết task**
 
-- [ ] **E2-T11 Trang chi tiết task.** Tiêu đề, mô tả (Markdown như Zulip),
-      người phụ trách, người theo dõi, ngày bắt đầu, hạn, ưu tiên, label, cột;
-      sửa trực tiếp từng trường.
+- [~] **E2-T11 Trang chi tiết task.** Tiêu đề, mô tả (Markdown như Zulip),
+  người phụ trách, người theo dõi, ngày bắt đầu, hạn, ưu tiên, label, cột;
+  sửa trực tiếp từng trường.
   - AT-E2-22: Sửa đồng thời ở hai trình duyệt → người sau nhận thông báo xung
     đột, không ghi đè (ADR-012).
   - AT-E2-23: Ngày bắt đầu sau hạn → báo lỗi ngay trên form.
@@ -574,8 +574,8 @@ T07, T09, T12, T14–T18, T20, T22.
       4 mức ưu tiên có biểu tượng và màu, không chỉ dựa vào màu (hỗ trợ người mù
       màu).
   - AT-E2-24: Xóa label → gỡ khỏi các task, ghi `task_events`.
-- [ ] **E2-T13 Người phụ trách và người theo dõi.** Chọn từ thành viên channel
-      nhà; người theo dõi nhận thông báo thay đổi.
+- [~] **E2-T13 Người phụ trách và người theo dõi.** Chọn từ thành viên channel
+  nhà; người theo dõi nhận thông báo thay đổi.
   - AT-E2-25: Không chọn được người ngoài channel nhà (G8).
   - AT-E2-26: Đổi người phụ trách → cả người cũ và người mới nhận DM.
 - [ ] **E2-T14 Checklist.** Thêm, sửa, sắp xếp, tick mục; hiển thị tiến độ;
@@ -610,8 +610,8 @@ T07, T09, T12, T14–T18, T20, T22.
       người dùng chọn mức nhận trong cài đặt.
   - AT-E2-37: 10 thay đổi trong 5 phút → 1 DM gộp.
   - AT-E2-38: Người tự thay đổi không nhận thông báo về chính mình.
-- [ ] **E2-T19 Giao diện điện thoại.** Ứng dụng Việc dùng được ở 400px và trong
-      app di động (mở dạng web).
+- [~] **E2-T19 Giao diện điện thoại.** Ứng dụng Việc dùng được ở 400px và trong
+  app di động (mở dạng web).
   - AT-E2-39: Ở 400px: xem kanban (vuốt ngang giữa cột), mở task, bình luận,
     upload ảnh từ camera.
 - [ ] **E2-T20 Xuất dữ liệu.** Xuất task của bảng hoặc dự án ra CSV/Excel.
@@ -921,6 +921,7 @@ Mỗi phiên làm việc thêm một dòng mới lên đầu.
 
 | Ngày       | Task                                | Kết quả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Bằng chứng (lệnh, kết quả test, ảnh)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-06 | E2 "Việc dùng được"                 | API (`577971c1e7`): danh sách bảng, bảng + cột, tạo việc, sửa trường (`PATCH`, chỉ trường gửi lên), chuyển thẻ có vị trí (thẻ khác chỉ đổi số thứ tự, không tăng version), giao người, lịch sử, việc của tôi, người dùng, thành viên bảng; trang `/viec/` chặn nhúng khung. Ứng dụng web (`dd1ee50df3`, `nosa_agent/web_ui`, React + Vite + TS): kanban kéo thả + Shift+mũi tên, danh sách sắp xếp, bộ lọc trong URL (người, ưu tiên, hạn, tìm không dấu), Việc của tôi theo nhóm hạn, khung chi tiết sửa trực tiếp + mô tả Markdown do Zulip render + lịch sử, sáng/tối theo trình duyệt, ≤ 700px có menu bảng. **Còn thiếu:** AT-E2-12 (kéo vào "Xong" chưa báo vào topic), việc tạo trên web chưa có thẻ trong chat, đổi tiêu đề chưa đổi topic; label, checklist, file, bình luận, người theo dõi, lưu bộ lọc chưa làm (theo thứ tự mới); AT-E2-14 (500 thẻ) chưa đo; giao diện chỉ có tiếng Việt; Agent chưa có quy trình deploy (E8)                                                           | AT-E2-06: người B thấy thẻ chuyển cột sau 257 ms (Puppeteer, 2 tài khoản dev); AT-E2-11: tải lại giữ cột; AT-E2-13: Shift+mũi tên chuyển cột, giữ focus; ảnh sáng/tối 1440px và 400px (kanban, danh sách, chi tiết, việc của tôi), không lỗi console; `scripts/test`: 170 pytest + 5 vitest pass; `scripts/lint` sạch                                                                                                                                                                                                |
 | 2026-12-06 | Kế hoạch E2                         | Founder muốn xem được giao diện Việc sớm: đổi thứ tự E2 (đợt "Việc dùng được": E2-T06, T08, T10, T11, T13, T19 trước E2-T05). Đã làm E2-T03 (nút "Việc", commit `149c378b14`, chờ founder xem giao diện) và E2-T04 (SSE qua Postgres `NOTIFY`, commit `873d66f185`; AT-E2-07 đạt, AT-E2-06 thử bằng hai trình duyệt khi có kanban)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `nosa_agent/scripts/test`: 162 passed; `scripts/lint` sạch; `./tools/lint`, `./tools/test-js-with-node` pass                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 2026-12-06 | E4-T03 `[x]`                        | Cờ máy chủ `NOSA_SIDEBAR_RECENT_FIRST` (mặc định `True`, founder chọn thay cho cài đặt tổ chức để khỏi migration) gửi xuống web qua `page_params`. Khi bật: nhóm trong sidebar sắp theo tin mới nhất (`stream_topic_history`), cùng mốc thì A→Z; nhóm ghim, tắt thông báo, không hoạt động vẫn tách riêng như Zulip; có tin mới thì sắp lại ngay. "Chế độ xem" mặc định thu gọn thành một hàng icon (giống thanh lọc trong mockup) để "Tin nhắn riêng" lên đầu; ai đã tự mở/thu thì giữ lựa chọn. **Khác mockup:** không đổi chỗ "Chế độ xem" và "Tin nhắn riêng" vì hai khối nằm ở hai vùng cuộn khác nhau. Nhóm chưa tải tin nào xếp cuối theo A→Z                                                                                                                                                                                                                                                                                                                                                 | AT-E4-03: tắt cờ → `compare_function` và thu gọn về như Zulip (test node chạy với cờ tắt). AT-E4-04: test node "sort by latest message" pass. Ảnh: gửi tin vào "Kinh doanh" khi trang đang mở → nhóm nhảy từ cuối lên đầu không cần tải lại. `test-backend` test_home: 5 lỗi có sẵn từ đợt đổi thương hiệu (y hệt trước khi sửa)                                                                                                                                                                                     |
 | 2026-12-06 | E4 khung giao diện                  | Founder thấy UI "chán": các đợt trước chỉ sửa danh sách tin và ô soạn tin, còn sidebar, thanh trên, màu nhấn vẫn của Zulip, có 3 màu nhấn lẫn nhau. `nosa_chat.css`: một màu chính xanh Zalo `#0068FF` thay tím Zulip; sidebar và thanh trên nền trắng; mục đang chọn nền xanh nhạt; badge chưa đọc tròn đỏ; tiêu đề sidebar chữ thường; font Be Vietnam Pro (`@fontsource/be-vietnam-pro`). Font rộng hơn Source Sans ~10% nên sidebar trái rộng thêm 10% và chữ trong sidebar 93% (founder chọn; không cắt tên). **Chưa làm:** link "Bản nháp" và nút mũi tên vẫn tím; avatar identicon; thanh điều hướng dọc của ADR-005                                                                                                                                                                                                                                                                                                                                                                          | Ảnh trước/sau 1440px sáng/tối và 420px; `tsc` pass; lint pass (gitlint báo tiêu đề dài của commit cũ 7a8341accb)                                                                                                                                                                                                                                                                                                                                                                                                     |

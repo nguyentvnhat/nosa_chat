@@ -3481,7 +3481,7 @@ msgstr "Values"
 
 #: templates/zerver/footer.html
 msgid "Powered by <a href=\"https://zulip.com\">Zulip</a>"
-msgstr "Powered by <a href=\"https://zulip.com\">Uway Chat</a>"
+msgstr "Powered by <a href=\"https://uway.asia\">Uway Chat</a>"
 
 #: templates/zerver/footer.html
 msgid "Terms of Service"

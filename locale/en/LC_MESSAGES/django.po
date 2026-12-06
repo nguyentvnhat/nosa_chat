@@ -1007,7 +1007,7 @@ msgid "Support Zulip"
 msgstr "Support Uway Chat"
 
 msgid "Powered by <a href=\"https://zulip.com\">Zulip</a>"
-msgstr "Powered by <a href=\"https://zulip.com\">Uway Chat</a>"
+msgstr "Powered by <a href=\"https://uway.asia\">Uway Chat</a>"
 
 #, python-format
 msgid "There is no Zulip organization at <b>%(current_url)s</b>."

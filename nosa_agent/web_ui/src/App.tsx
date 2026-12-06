@@ -107,16 +107,28 @@ export function App() {
     return (
         <div className="app">
             <header className="topbar">
-                <a className="back-to-chat" href="/" title="Về chat">
-                    <img
-                        src="/static/images/nosa/uway-icon.svg"
-                        alt=""
-                        width={28}
-                        height={28}
-                    />
-                    <span>Uway Chat</span>
-                </a>
-                <span className="app-name">Việc</span>
+                <img
+                    className="brand-logo"
+                    src="/static/images/nosa/uway-icon.svg"
+                    alt="Uway Chat"
+                    width={28}
+                    height={28}
+                />
+                <nav className="app-switch" aria-label="Ứng dụng">
+                    <a href="/">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                        </svg>
+                        Chat
+                    </a>
+                    <a href="#/" aria-current="page">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3" />
+                            <path d="m8 12 3 3 5-6" />
+                        </svg>
+                        Việc
+                    </a>
+                </nav>
                 <button
                     type="button"
                     className="menu-button"

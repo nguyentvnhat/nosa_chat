@@ -147,28 +147,58 @@ textarea {
     top: 0;
     z-index: 10;
 
-    .back-to-chat {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--text);
-        text-decoration: none;
-        font-weight: 600;
-    }
-
-    .app-name {
-        color: var(--brand);
-        font-weight: 600;
-        padding-left: 12px;
-        border-left: 1px solid var(--border);
-    }
-
     .me {
         margin-left: auto;
         color: var(--text-muted);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+}
+
+.brand-logo {
+    flex: none;
+}
+
+/* Switches between Uway Chat and Việc, like the app rail in the
+   approved mockup (ADR-005). */
+.app-switch {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface);
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        color: var(--text-muted);
+        font-weight: 500;
+        text-decoration: none;
+
+        &:hover {
+            color: var(--text);
+        }
+
+        &[aria-current="page"] {
+            background: var(--card);
+            color: var(--brand);
+            box-shadow: var(--shadow);
+        }
+    }
+
+    svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 }
 
@@ -866,14 +896,21 @@ textarea {
 }
 
 @media (width <= 700px) {
-    .topbar .back-to-chat span,
+    .topbar .brand-logo,
     .topbar .me {
         display: none;
     }
 
+    .app-switch a {
+        min-height: 40px;
+        padding: 0 10px;
+    }
+
     .menu-button {
         display: block;
-        max-width: 60vw;
+        min-height: 40px;
+        margin-left: auto;
+        max-width: 45vw;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

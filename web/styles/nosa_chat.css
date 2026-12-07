@@ -663,3 +663,15 @@ input.settings_text_input,
     /* 12px at 14px/1em */
     border-radius: 0.8571em;
 }
+
+/* Headings in sentence case, like the sidebar's: Vietnamese in
+   capitals, with its diacritics, reads as shouting. */
+#inbox-view .inbox-folder .inbox-header-name-text,
+#recent_view thead th,
+.overlay-messages-container .overlay-messages-header h1,
+#settings_page .sidebar .header,
+#settings_page .settings-header h1,
+.two-pane-settings-container .two-pane-settings-header {
+    text-transform: none;
+    letter-spacing: normal;
+}

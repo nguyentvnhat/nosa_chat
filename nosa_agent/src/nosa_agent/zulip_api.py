@@ -141,6 +141,19 @@ class ZulipClient:
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         self._call("PATCH", f"/streams/{stream_id}", {"topics_policy": topics_policy})
 
+    def rename_topic(self, message_id: int, topic: str) -> None:
+        """Renames the whole topic of `message_id`, quietly."""
+        self._call(
+            "PATCH",
+            f"/messages/{message_id}",
+            {
+                "topic": topic,
+                "propagate_mode": "change_all",
+                "send_notification_to_old_thread": False,
+                "send_notification_to_new_thread": False,
+            },
+        )
+
     def send_stream_message(self, stream_id: int, topic: str, content: str) -> int:
         body = self._call(
             "POST",

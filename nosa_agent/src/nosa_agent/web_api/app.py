@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +27,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection
 from starlette.exceptions import HTTPException
 
+from nosa_agent.chat_sync import ChatSync
 from nosa_agent.domain import (
     AccessChecker,
     BoardInfo,
@@ -208,6 +209,8 @@ class Services:
     access: AccessChecker
     hub: TaskChangeHub
     people: Callable[[], list[PersonOut]]
+    # Tells the chat about changes; None where there is no bot, as in tests.
+    chat: ChatSync | None
 
 
 def _services(request: Request) -> Services:
@@ -233,8 +236,31 @@ def task_service(request: Request) -> Iterator[TaskService]:
         yield TaskService(connection, services.access)
 
 
+def tell_chat(
+    request: Request, background: BackgroundTasks, actor_id: int, before: TaskSnapshot | None
+) -> Callable[[TaskSnapshot], TaskSnapshot]:
+    """Returns a function that schedules telling the chat about a saved change.
+
+    Background tasks run after the response, so after the transaction
+    commits, and without making the web user wait for Zulip.
+    """
+    chat = _services(request).chat
+
+    def schedule(after: TaskSnapshot) -> TaskSnapshot:
+        if chat is not None:
+            if before is None:
+                background.add_task(chat.task_created, actor_id, after)
+            elif after.version != before.version:
+                background.add_task(chat.task_changed, actor_id, before, after)
+        return after
+
+    return schedule
+
+
 User = Annotated[WebUser, Depends(current_user)]
-Service = Annotated[TaskService, Depends(task_service)]
+# Commits before the response is sent, so that the browser and the
+# chat background tasks see the change.
+Service = Annotated[TaskService, Depends(task_service, scope="function")]
 
 # Declared on the router so that no route can skip authentication.
 router = APIRouter(prefix=API_PREFIX, dependencies=[Depends(current_user)])
@@ -277,7 +303,14 @@ def board_members(board_id: int, request: Request, user: User, service: Service)
 
 
 @router.post("/boards/{board_id}/tasks")
-def create_task(board_id: int, body: TaskIn, user: User, service: Service) -> TaskOut:
+def create_task(
+    board_id: int,
+    body: TaskIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
     info, _ = service.get_board(user.user_id, board_id)
     if info.stream_id is None:
         raise ApiError(400, "BAD_REQUEST", "Tasks need a channel board")
@@ -291,7 +324,7 @@ def create_task(board_id: int, body: TaskIn, user: User, service: Service) -> Ta
         start_at=body.start_at,
         due_at=body.due_at,
     )
-    return TaskOut.of(task)
+    return TaskOut.of(tell_chat(request, background, user.user_id, None)(task))
 
 
 @router.get("/boards/{board_id}/tasks")
@@ -364,7 +397,14 @@ def get_task(task_id: int, user: User, service: Service) -> TaskOut:
 
 
 @router.patch("/tasks/{task_id}")
-def update_task(task_id: int, body: TaskChangesIn, user: User, service: Service) -> TaskOut:
+def update_task(
+    task_id: int,
+    body: TaskChangesIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
     changes = {
         field: getattr(body, field)
         for field in body.model_fields_set
@@ -375,34 +415,57 @@ def update_task(task_id: int, body: TaskChangesIn, user: User, service: Service)
     for field in ("title", "priority"):
         if field in changes and changes[field] is None:
             raise ApiError(400, "BAD_REQUEST", f"{field}: cannot be null")
+    schedule = tell_chat(request, background, user.user_id, service.get_task(user.user_id, task_id))
     return TaskOut.of(
-        service.update_task(
-            user.user_id, task_id, expected_version=body.expected_version, changes=changes
+        schedule(
+            service.update_task(
+                user.user_id, task_id, expected_version=body.expected_version, changes=changes
+            )
         )
     )
 
 
 @router.post("/tasks/{task_id}/move")
-def move_task(task_id: int, body: MoveIn, user: User, service: Service) -> TaskOut:
+def move_task(
+    task_id: int,
+    body: MoveIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
+    schedule = tell_chat(request, background, user.user_id, service.get_task(user.user_id, task_id))
     return TaskOut.of(
-        service.move_task(
-            user.user_id,
-            task_id,
-            expected_version=body.expected_version,
-            column_id=body.column_id,
-            index=body.index,
+        schedule(
+            service.move_task(
+                user.user_id,
+                task_id,
+                expected_version=body.expected_version,
+                column_id=body.column_id,
+                index=body.index,
+            )
         )
     )
 
 
 @router.post("/tasks/{task_id}/assign")
-def assign_task(task_id: int, body: AssignIn, user: User, service: Service) -> TaskOut:
+def assign_task(
+    task_id: int,
+    body: AssignIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
+    schedule = tell_chat(request, background, user.user_id, service.get_task(user.user_id, task_id))
     return TaskOut.of(
-        service.assign_task(
-            user.user_id,
-            task_id,
-            expected_version=body.expected_version,
-            assignee_zulip_id=body.assignee_zulip_id,
+        schedule(
+            service.assign_task(
+                user.user_id,
+                task_id,
+                expected_version=body.expected_version,
+                assignee_zulip_id=body.assignee_zulip_id,
+            )
         )
     )
 
@@ -425,16 +488,34 @@ def people(request: Request) -> list[PersonOut]:
 
 
 @router.post("/tasks/{task_id}/complete")
-def complete_task(task_id: int, body: VersionIn, user: User, service: Service) -> TaskOut:
+def complete_task(
+    task_id: int,
+    body: VersionIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
+    schedule = tell_chat(request, background, user.user_id, service.get_task(user.user_id, task_id))
     return TaskOut.of(
-        service.complete_task(user.user_id, task_id, expected_version=body.expected_version)
+        schedule(
+            service.complete_task(user.user_id, task_id, expected_version=body.expected_version)
+        )
     )
 
 
 @router.post("/tasks/{task_id}/reopen")
-def reopen_task(task_id: int, body: VersionIn, user: User, service: Service) -> TaskOut:
+def reopen_task(
+    task_id: int,
+    body: VersionIn,
+    request: Request,
+    background: BackgroundTasks,
+    user: User,
+    service: Service,
+) -> TaskOut:
+    schedule = tell_chat(request, background, user.user_id, service.get_task(user.user_id, task_id))
     return TaskOut.of(
-        service.reopen_task(user.user_id, task_id, expected_version=body.expected_version)
+        schedule(service.reopen_task(user.user_id, task_id, expected_version=body.expected_version))
     )
 
 
@@ -444,6 +525,7 @@ def create_app(
     access: AccessChecker,
     hub: TaskChangeHub,
     people: Callable[[], list[PersonOut]],
+    chat: ChatSync | None = None,
     ui_dir: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(
@@ -453,7 +535,7 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    app.state.services = Services(authenticator, transaction, access, hub, people)
+    app.state.services = Services(authenticator, transaction, access, hub, people, chat)
     app.include_router(router)
     if ui_dir is not None:
         # The built web UI (nosa_agent/web_ui); mounted after the API so

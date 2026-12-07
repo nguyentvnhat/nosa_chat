@@ -1,11 +1,12 @@
 import asyncio
+import dataclasses
 import re
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 
 import httpx
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection
 
@@ -414,3 +415,77 @@ def test_pages_are_not_framed(client: TestClient) -> None:
     response = client.get(f"{API_PREFIX}/me")
     assert response.headers["X-Frame-Options"] == "DENY"
     assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"
+
+
+class RecordingChat:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int, int]] = []
+
+    def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
+        self.calls.append(("created", actor_id, task.version))
+
+    def task_changed(self, actor_id: int, before: TaskSnapshot, after: TaskSnapshot) -> None:
+        self.calls.append(("changed", before.version, after.version))
+
+
+def test_web_changes_are_told_to_chat(
+    client: TestClient, service: TaskService, connection: Connection
+) -> None:
+    chat = RecordingChat()
+    assert isinstance(client.app, FastAPI)
+    client.app.state.services = dataclasses.replace(client.app.state.services, chat=chat)
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    task = post(client, f"/boards/{board_id}/tasks", {"title": "Soạn hợp đồng"}).json()
+    post(client, f"/tasks/{task['id']}/complete", {"expected_version": 1})
+    # An unchanged value is not news.
+    client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 2, "title": "Soạn hợp đồng"},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert chat.calls == [("created", ALICE, 1), ("changed", 1, 2)]
+
+
+def test_changes_commit_before_the_response_and_chat(
+    connection: Connection, hub: TaskChangeHub, service: TaskService
+) -> None:
+    """The browser refetches, and chat reads, right after a response."""
+    order: list[str] = []
+
+    @contextmanager
+    def transaction() -> Iterator[Connection]:
+        with connection.begin_nested():
+            yield connection
+        order.append("commit")
+
+    class OrderedChat(RecordingChat):
+        def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
+            order.append("chat")
+
+    authenticator = ZulipSessionAuthenticator(
+        SITE, httpx.Client(transport=httpx.MockTransport(fake_zulip))
+    )
+    app = create_app(
+        authenticator,
+        transaction=transaction,
+        access=FakeAccess(),
+        hub=hub,
+        people=lambda: PEOPLE,
+        chat=OrderedChat(),  # type: ignore[arg-type]
+    )
+
+    @app.middleware("http")
+    async def note_response(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        order.append("response")
+        return response
+
+    client = TestClient(app, base_url="http://chat.test")
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    assert post(client, f"/boards/{board_id}/tasks", {"title": "Gọi khách"}).status_code == 200
+    assert order.index("commit") < order.index("response")
+    assert order.index("commit") < order.index("chat")

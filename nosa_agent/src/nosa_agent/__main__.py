@@ -15,6 +15,7 @@ import uvicorn
 
 from nosa_agent.access import ZulipAccessChecker
 from nosa_agent.bot import Bot
+from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.config import Config, ConfigError, load_config
 from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
@@ -59,10 +60,20 @@ def serve_web(config: Config) -> None:
         access=access,
         hub=hub,
         people=PeopleDirectory(client),
+        chat=ChatSync(
+            Bot(client, transaction=engine.begin, access=access, language=RealmLanguage(client))
+        ),
         ui_dir=UI_DIR,
     )
     logger.info("Serving the Việc web app on port %d", config.viec_port)
-    uvicorn.run(app, host="127.0.0.1", port=config.viec_port, log_config=None)
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=config.viec_port,
+        log_config=None,
+        # Open event streams would otherwise keep the server from stopping.
+        timeout_graceful_shutdown=5,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -636,15 +636,21 @@ T07, T09, T12, T14–T18, T20, T22.
   - AT-E3-01: `AI_MODE=off` → mọi tính năng AI tắt êm, bot nói rõ là đã tắt.
   - AT-E3-02: Test không bao giờ gọi API thật (mock), CI không cần API key.
   - AT-E3-03: `AI_MODE=cloud` mà thiếu key → lỗi rõ ràng lúc khởi động.
-- [ ] **E3-T02 Scheduler.** APScheduler, múi giờ `Asia/Ho_Chi_Minh`, chỉ một
+- [x] **E3-T02 Scheduler.** APScheduler, múi giờ `Asia/Ho_Chi_Minh`, chỉ một
       tiến trình chạy (Postgres advisory lock).
+      Đã làm bằng vòng lặp 60 giây trong tiến trình `run` (như thông báo gộp
+      E2-T18) thay cho APScheduler; chống gửi trùng bằng chỉ mục duy nhất của
+      `reminders_sent`, giữ trong cùng transaction với lúc gửi, thay cho
+      advisory lock.
   - AT-E3-04: Chạy hai tiến trình Agent → chỉ một tiến trình gửi nhắc.
-- [ ] **E3-T03 Nhắc bắt đầu và sắp hạn.** Sáng ngày bắt đầu và trước hạn 24 giờ
+- [x] **E3-T03 Nhắc bắt đầu và sắp hạn.** Sáng ngày bắt đầu và trước hạn 24 giờ
       (cấu hình được) DM người phụ trách.
   - AT-E3-05: Mỗi loại nhắc chỉ gửi một lần cho mỗi task kể cả khi khởi động
     lại.
-- [ ] **E3-T04 Báo quá hạn.** DM người phụ trách và trưởng nhóm (thành viên
+- [x] **E3-T04 Báo quá hạn.** DM người phụ trách và trưởng nhóm (thành viên
       nhóm `truong-nhom`, quản lý dự án, hoặc người giao).
+      Founder chọn (2026-12-07): chỉ người phụ trách và người giao, chưa dùng
+      nhóm `truong-nhom`.
   - AT-E3-06: Task đã xong thì không nhắc.
 - [ ] **E3-T05 Việc lặp lại.** Hằng ngày/tuần/tháng; xong một lần thì tạo lần
       kế tiếp với checklist đặt lại.
@@ -887,6 +893,7 @@ Trả lời từng câu và ghi vào nhật ký. Một câu "không" = dừng, b
 
 | Ngày       | Chủ đề                              | Quyết định                                                                                                                                                                                                                                                                          | Người quyết                   |
 | ---------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| 2026-12-07 | E3-T02 `[x]`, E3-T03 `[x]`, E3-T04 `[x]` | Nhắc việc (`e799d70aab`): tiến trình `run` kiểm mỗi 60 giây, nhắn riêng sáng ngày bắt đầu (8:00), trước hạn `NOSA_REMIND_BEFORE_DUE_HOURS` giờ (mặc định 24) và khi quá hạn; quá hạn gửi cả người giao. Mỗi người một tin gộp mỗi lần kiểm. Bảng `reminders_sent` (migration 0006) giữ trong cùng transaction với lúc gửi nên không gửi trùng khi khởi động lại hay chạy hai tiến trình (AT-E3-04, AT-E3-05); đổi hạn thì nhắc lại theo hạn mới; việc xong, nhóm người nhận không xem được, mức thông báo "Tắt" thì không nhắc (AT-E3-06); việc tạo sát hạn không nhắc "sắp đến hạn"; quá hạn hơn 7 ngày không nhắc. Dòng "Nhắc" trong chi tiết việc (`458dff5724`): đã nhắc / sẽ nhắc từng loại | 215 test Python + 12 test UI pass; ruff, mypy, tsc, Prettier pass; trên dev bot gửi thật tin quá hạn lúc 17:01 cho việc hạn 17:00, Zulip render đúng link và mention im lặng; ảnh chụp sáng 1280px, tối 400px |
 | 2026-12-04 | Cách làm quản lý công việc          | Ứng dụng web riêng trong service Agent, không code vào lõi Zulip                                                                                                                                                                                                                    | Founder                       |
 | 2026-12-04 | Cột kanban                          | Mặc định 4 cột, người dùng sửa được                                                                                                                                                                                                                                                 | Founder                       |
 | 2026-12-04 | Chi tiết task                       | Có bình luận trao đổi trong task, ngày bắt đầu, ngày kết thúc                                                                                                                                                                                                                       | Founder                       |

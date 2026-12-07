@@ -21,6 +21,7 @@ def test_defaults() -> None:
     assert config.zulip.site == "http://localhost:9991"
     assert config.ai_mode is AIMode.OFF
     assert config.log_level == "INFO"
+    assert config.viec_host == "127.0.0.1"
     assert config.viec_port == 9999
 
 

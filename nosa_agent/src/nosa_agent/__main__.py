@@ -65,10 +65,10 @@ def serve_web(config: Config) -> None:
         ),
         ui_dir=UI_DIR,
     )
-    logger.info("Serving the Việc web app on port %d", config.viec_port)
+    logger.info("Serving the Việc web app on %s:%d", config.viec_host, config.viec_port)
     uvicorn.run(
         app,
-        host="127.0.0.1",
+        host=config.viec_host,
         port=config.viec_port,
         log_config=None,
         # Open event streams would otherwise keep the server from stopping.

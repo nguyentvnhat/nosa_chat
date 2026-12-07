@@ -47,8 +47,10 @@ class Config:
     zulip: ZulipConfig
     ai_mode: AIMode
     log_level: str
-    # The Việc web app listens on this port on localhost, behind the
-    # /viec/ proxy of Zulip's nginx or ./tools/run-dev.
+    # The Việc web app listens on this address, behind the /viec/ proxy
+    # of Zulip's nginx or ./tools/run-dev.  Only a container, whose
+    # published port is the boundary, should listen beyond localhost.
+    viec_host: str
     viec_port: int
 
     def __repr__(self) -> str:
@@ -57,7 +59,7 @@ class Config:
             f"Config(database={self.database.user}@{self.database.host}:"
             f"{self.database.port}/{self.database.name}, zulip={self.zulip.bot_email}"
             f"@{self.zulip.site}, ai_mode={self.ai_mode.value}, log_level={self.log_level}, "
-            f"viec_port={self.viec_port})"
+            f"viec_host={self.viec_host}, viec_port={self.viec_port})"
         )
 
 
@@ -113,5 +115,6 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
         ),
         ai_mode=ai_mode,
         log_level=log_level,
+        viec_host=env.get("NOSA_VIEC_HOST", "127.0.0.1"),
         viec_port=int(viec_port_text),
     )

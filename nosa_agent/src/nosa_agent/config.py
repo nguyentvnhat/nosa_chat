@@ -52,6 +52,8 @@ class Config:
     # published port is the boundary, should listen beyond localhost.
     viec_host: str
     viec_port: int
+    # How long before a deadline the assignee is reminded (E3-T03).
+    remind_before_due_hours: int
 
     def __repr__(self) -> str:
         # Keep secrets out of logs and tracebacks.
@@ -59,7 +61,8 @@ class Config:
             f"Config(database={self.database.user}@{self.database.host}:"
             f"{self.database.port}/{self.database.name}, zulip={self.zulip.bot_email}"
             f"@{self.zulip.site}, ai_mode={self.ai_mode.value}, log_level={self.log_level}, "
-            f"viec_host={self.viec_host}, viec_port={self.viec_port})"
+            f"viec_host={self.viec_host}, viec_port={self.viec_port}, "
+            f"remind_before_due_hours={self.remind_before_due_hours})"
         )
 
 
@@ -85,6 +88,12 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
     viec_port_text = env.get("NOSA_VIEC_PORT", "9999")
     if not viec_port_text.isdigit():
         errors.append(f"NOSA_VIEC_PORT must be a number, not {viec_port_text!r}")
+
+    remind_text = env.get("NOSA_REMIND_BEFORE_DUE_HOURS", "24")
+    if not remind_text.isdigit() or int(remind_text) == 0:
+        errors.append(
+            f"NOSA_REMIND_BEFORE_DUE_HOURS must be a whole number of hours, not {remind_text!r}"
+        )
 
     ai_mode_text = env.get("AI_MODE", AIMode.OFF.value)
     try:
@@ -117,4 +126,5 @@ def load_config(environ: Mapping[str, str] | None = None) -> Config:
         log_level=log_level,
         viec_host=env.get("NOSA_VIEC_HOST", "127.0.0.1"),
         viec_port=int(viec_port_text),
+        remind_before_due_hours=int(remind_text),
     )

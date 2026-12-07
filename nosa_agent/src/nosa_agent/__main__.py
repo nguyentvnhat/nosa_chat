@@ -9,6 +9,7 @@ import argparse
 import logging
 import sys
 import threading
+from datetime import timedelta
 from pathlib import Path
 
 import uvicorn
@@ -20,6 +21,7 @@ from nosa_agent.config import Config, ConfigError, load_config
 from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
 from nosa_agent.notifications import DigestSender
+from nosa_agent.reminders import ReminderSender
 from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
 from nosa_agent.web_api.app import create_app
@@ -53,6 +55,15 @@ def run(config: Config) -> None:
         language=RealmLanguage(digest_client),
     )
     threading.Thread(target=digests.run_forever, daemon=True).start()
+    reminder_client = ZulipClient(config.zulip)
+    reminders = ReminderSender(
+        reminder_client,
+        transaction=engine.begin,
+        access=ZulipAccessChecker(reminder_client),
+        language=RealmLanguage(reminder_client),
+        due_soon_lead=timedelta(hours=config.remind_before_due_hours),
+    )
+    threading.Thread(target=reminders.run_forever, daemon=True).start()
     logger.info("Listening for events as %s", config.zulip.bot_email)
     listener.run_forever()
 
@@ -75,6 +86,7 @@ def serve_web(config: Config) -> None:
             Bot(client, transaction=engine.begin, access=access, language=RealmLanguage(client))
         ),
         ui_dir=UI_DIR,
+        due_soon_lead=timedelta(hours=config.remind_before_due_hours),
     )
     logger.info("Serving the Việc web app on %s:%d", config.viec_host, config.viec_port)
     uvicorn.run(

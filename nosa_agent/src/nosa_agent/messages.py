@@ -79,6 +79,15 @@ TEXTS = {
         "digest_no_date": "không có hạn",
         "digest_comments": "{count} bình luận mới của {actors}",
         "digest_footer": ("Chọn mức nhận thông báo ở [ứng dụng Việc](/viec/) → **Thông báo**."),
+        "reminder_header": "**Nhắc việc**",
+        "reminder_start": "bắt đầu hôm nay, lúc {when}",
+        "reminder_due_soon": "đến hạn lúc {when}",
+        "reminder_overdue": "**đã quá hạn** từ {when}",
+        "reminder_assignee": "người phụ trách: {user}",
+        "reminder_footer": (
+            "Gõ `xong` trong chủ đề của việc khi hoàn thành, hoặc đổi hạn ở "
+            "[ứng dụng Việc](/viec/)."
+        ),
         "urgent": "Khẩn",
         "high": "Cao",
         "medium": "Trung bình",
@@ -153,6 +162,15 @@ TEXTS = {
         "digest_no_date": "none",
         "digest_comments": "{count} new comments from {actors}",
         "digest_footer": "Choose which updates you get in the [Việc app](/viec/) → **Thông báo**.",
+        "reminder_header": "**Task reminders**",
+        "reminder_start": "starts today, at {when}",
+        "reminder_due_soon": "is due at {when}",
+        "reminder_overdue": "**is overdue** since {when}",
+        "reminder_assignee": "assignee: {user}",
+        "reminder_footer": (
+            "Type `xong` in the task's topic when it is done, or change the deadline in the "
+            "[Việc app](/viec/)."
+        ),
         "urgent": "Urgent",
         "high": "High",
         "medium": "Medium",

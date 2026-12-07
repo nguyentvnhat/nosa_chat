@@ -3,6 +3,7 @@ import dataclasses
 import re
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -162,6 +163,23 @@ def test_get_task(client: TestClient, service: TaskService) -> None:
     assert body["title"] == "Gửi báo giá"
     assert body["topic_name"] == f"#{task.number} Gửi báo giá"
     assert body["version"] == task.version
+
+
+def test_task_reminders(client: TestClient, service: TaskService) -> None:
+    task = make_task(service, STREAM)
+    due = datetime.now(timezone.utc) + timedelta(days=3)
+    service.update_task(BOB, task.id, expected_version=task.version, changes={"due_at": due})
+    log_in(client)
+    response = client.get(f"{API_PREFIX}/tasks/{task.id}/reminders")
+    assert response.status_code == 200
+    assert [(item["kind"], item["sent_at"]) for item in response.json()] == [
+        ("due_soon", None),
+        ("overdue", None),
+    ]
+
+    secret = make_task(service, SECRET_STREAM)
+    response = client.get(f"{API_PREFIX}/tasks/{secret.id}/reminders")
+    assert response.status_code == 404
 
 
 def test_board_tasks_are_paginated(client: TestClient, service: TaskService) -> None:

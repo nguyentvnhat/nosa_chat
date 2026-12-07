@@ -15,7 +15,7 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -45,7 +45,8 @@ from nosa_agent.domain import (
 )
 from nosa_agent.events import TaskChange, TaskChangeHub
 from nosa_agent.notifications import notification_level, set_notification_level
-from nosa_agent.store.models import NotificationLevel, TaskPriority
+from nosa_agent.reminders import DEFAULT_DUE_SOON_LEAD, task_reminders
+from nosa_agent.store.models import NotificationLevel, ReminderKind, TaskPriority
 from nosa_agent.web_api.auth import (
     CsrfError,
     NotAuthenticatedError,
@@ -216,6 +217,7 @@ class Services:
     people: Callable[[], list[PersonOut]]
     # Tells the chat about changes; None where there is no bot, as in tests.
     chat: ChatSync | None
+    due_soon_lead: timedelta
 
 
 def _services(request: Request) -> Services:
@@ -498,6 +500,23 @@ def task_history(task_id: int, user: User, service: Service) -> list[HistoryOut]
     return [HistoryOut.of(entry) for entry in service.task_history(user.user_id, task_id)]
 
 
+class ReminderOut(BaseModel):
+    kind: ReminderKind
+    send_at: datetime
+    sent_at: datetime | None
+
+
+@router.get("/tasks/{task_id}/reminders")
+def reminders(task_id: int, request: Request, user: User, service: Service) -> list[ReminderOut]:
+    service.get_task(user.user_id, task_id)
+    return [
+        ReminderOut(kind=status.kind, send_at=status.send_at, sent_at=status.sent_at)
+        for status in task_reminders(
+            service, task_id, datetime.now(timezone.utc), _services(request).due_soon_lead
+        )
+    ]
+
+
 @router.get("/my-tasks")
 def my_tasks(user: User, service: Service) -> list[TaskOut]:
     """The user's active tasks on every board, as "việc của tôi" in chat lists them."""
@@ -568,6 +587,7 @@ def create_app(
     people: Callable[[], list[PersonOut]],
     chat: ChatSync | None = None,
     ui_dir: Path | None = None,
+    due_soon_lead: timedelta = DEFAULT_DUE_SOON_LEAD,
 ) -> FastAPI:
     app = FastAPI(
         title="Uway Chat Việc API",
@@ -576,7 +596,9 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    app.state.services = Services(authenticator, transaction, access, hub, people, chat)
+    app.state.services = Services(
+        authenticator, transaction, access, hub, people, chat, due_soon_lead
+    )
     app.include_router(router)
     if ui_dir is not None:
         # The built web UI (nosa_agent/web_ui); mounted after the API so

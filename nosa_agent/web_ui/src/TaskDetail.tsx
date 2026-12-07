@@ -7,6 +7,7 @@ import type {
     Me,
     Person,
     Priority,
+    Reminder,
     Task,
     TaskChanges,
 } from "./api";
@@ -16,6 +17,7 @@ import {
     assign_task,
     complete_task,
     get_history,
+    get_reminders,
     get_task,
     get_watchers,
     move_task,
@@ -28,6 +30,8 @@ import {
     format_date_time,
     from_input_value,
     PRIORITY_LABELS,
+    REMINDER_LABELS,
+    reminder_status,
     to_input_value,
     with_emoji,
 } from "./format";
@@ -87,6 +91,7 @@ export function TaskDetail({
     const [task, set_task] = useState<Task | null>(null);
     const [history, set_history] = useState<HistoryEntry[]>([]);
     const [watchers, set_watchers] = useState<number[]>([]);
+    const [reminders, set_reminders] = useState<Reminder[]>([]);
     const [missing, set_missing] = useState(false);
     const [notice, set_notice] = useState("");
     const [title, set_title] = useState("");
@@ -104,12 +109,15 @@ export function TaskDetail({
             set_description(fresh.description);
             set_start(to_input_value(fresh.start_at));
             set_due(to_input_value(fresh.due_at));
-            const [fresh_history, fresh_watchers] = await Promise.all([
-                get_history(task_id),
-                get_watchers(task_id),
-            ]);
+            const [fresh_history, fresh_watchers, fresh_reminders] =
+                await Promise.all([
+                    get_history(task_id),
+                    get_watchers(task_id),
+                    get_reminders(task_id),
+                ]);
             set_history(fresh_history);
             set_watchers(fresh_watchers);
+            set_reminders(fresh_reminders);
             set_missing(false);
         } catch (error) {
             if (error instanceof ApiError && error.status === 404) {
@@ -544,6 +552,35 @@ export function TaskDetail({
                         </p>
                     )}
                 </dd>
+                {reminders.length > 0 && (
+                    <>
+                        <dt>Nhắc</dt>
+                        <dd className="reminders-field">
+                            <ul className="reminders">
+                                {reminders.map((reminder) => (
+                                    <li key={reminder.kind}>
+                                        <span>
+                                            {REMINDER_LABELS[reminder.kind]}
+                                        </span>
+                                        <span
+                                            className={
+                                                reminder.sent_at === null
+                                                    ? "reminder-status"
+                                                    : "reminder-status sent"
+                                            }
+                                        >
+                                            {reminder_status(reminder)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="hint">
+                                Trợ lý nhắn riêng cho người phụ trách. Báo quá
+                                hạn gửi cả người giao việc.
+                            </p>
+                        </dd>
+                    </>
+                )}
             </dl>
 
             <section className="description">

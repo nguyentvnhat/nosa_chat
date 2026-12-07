@@ -188,6 +188,13 @@ export const set_watching = async (
 ): Promise<number[]> =>
     request(watching ? "PUT" : "DELETE", `/tasks/${task_id}/watchers/${user_id}`);
 
+export type ReminderKind = "start" | "due_soon" | "overdue";
+export type Reminder = {kind: ReminderKind; send_at: string; sent_at: string | null};
+
+/** What Trợ lý sent or will send about the task (E3-T03, E3-T04). */
+export const get_reminders = async (task_id: number): Promise<Reminder[]> =>
+    request("GET", `/tasks/${task_id}/reminders`);
+
 export type NotificationLevel = "all" | "assigned" | "none";
 export type Settings = {notification_level: NotificationLevel};
 

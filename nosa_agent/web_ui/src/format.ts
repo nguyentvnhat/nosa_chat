@@ -1,4 +1,4 @@
-import type {Priority, Task} from "./api";
+import type {Priority, Reminder, ReminderKind, Task} from "./api";
 
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -51,6 +51,22 @@ export function format_date_time(iso: string): string {
 
 export function format_short(iso: string): string {
     return short_format.format(new Date(iso));
+}
+
+export const REMINDER_LABELS: Record<ReminderKind, string> = {
+    start: "Ngày bắt đầu",
+    due_soon: "Sắp đến hạn",
+    overdue: "Quá hạn",
+};
+
+export function reminder_status(reminder: Reminder, now: Date = new Date()): string {
+    if (reminder.sent_at !== null) {
+        return `Đã nhắc ${format_short(reminder.sent_at)}`;
+    }
+    if (new Date(reminder.send_at) > now) {
+        return `Sẽ nhắc ${format_short(reminder.send_at)}`;
+    }
+    return "Đang gửi";
 }
 
 /** The calendar day in Vietnam, as YYYY-MM-DD. */

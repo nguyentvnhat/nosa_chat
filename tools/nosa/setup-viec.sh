@@ -15,9 +15,9 @@ ENV_FILE=/etc/nosa/agent.env
 
 echo "== 1/7 Tìm cấu hình Apache của chat.uway.asia"
 CONFS=()
-for f in $(grep -l 'chat.uway.asia' /etc/apache2/sites-enabled/*); do
+while IFS= read -r f; do
     if grep -qE '^\s*ProxyPass\s+/\s' "$f"; then CONFS+=("$(readlink -f "$f")"); fi
-done
+done < <(grep -l 'chat.uway.asia' /etc/apache2/sites-enabled/*)
 if [ ${#CONFS[@]} -eq 0 ]; then
     echo "!! Không thấy dòng 'ProxyPass / ...' cho chat.uway.asia. Gửi kết quả lệnh sau cho Claude:"
     echo "   grep -n . \$(grep -l chat.uway.asia /etc/apache2/sites-enabled/*)"
@@ -53,7 +53,7 @@ echo "== 4/7 Ghi cấu hình $ENV_FILE (giữ nguyên nếu đã có)"
 if [ ! -f "$ENV_FILE" ]; then
     mkdir -p /etc/nosa
     umask 077
-    cat > "$ENV_FILE" <<ENV
+    cat >"$ENV_FILE" <<ENV
 NOSA_AGENT_DB_NAME=nosa_agent
 NOSA_AGENT_DB_USER=nosa_agent
 NOSA_AGENT_DB_PASSWORD=$(openssl rand -hex 24)
@@ -71,13 +71,13 @@ fi
 chmod 600 "$ENV_FILE"
 
 echo "== 5/7 Tạo database nosa_agent"
-docker run --rm --entrypoint cat "$AGENT_IMAGE" /app/scripts/create_db.sh > /tmp/nosa-create-db.sh
+docker run --rm --entrypoint cat "$AGENT_IMAGE" /app/scripts/create_db.sh >/tmp/nosa-create-db.sh
 NOSA_AGENT_DB_PASSWORD=$(sed -n 's/^NOSA_AGENT_DB_PASSWORD=//p' "$ENV_FILE") \
-    PSQL="docker compose exec -T database psql -U zulip -d postgres" \
+PSQL="docker compose exec -T database psql -U zulip -d postgres" \
     bash /tmp/nosa-create-db.sh
 
 echo "== 6/7 Chạy Agent và ứng dụng Việc"
-cat > compose.nosa.yaml <<YAML
+cat >compose.nosa.yaml <<YAML
 services:
   nosa-agent:
     image: "$AGENT_IMAGE"
@@ -98,16 +98,20 @@ services:
       - "127.0.0.1:9999:9999"
     depends_on: [database]
 YAML
-grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=compose.yaml:compose.override.yaml:compose.nosa.yaml' >> .env
+grep -q '^COMPOSE_FILE=' .env || echo 'COMPOSE_FILE=compose.yaml:compose.override.yaml:compose.nosa.yaml' >>.env
 docker compose config --quiet
 if [ -z "$(docker compose ps -q nosa-viec)" ] && ss -ltnH 'sport = :9999' | grep -q .; then
-    echo "!! Cổng 9999 trên VPS đang bị chương trình khác dùng:"; ss -ltnp 'sport = :9999'; exit 1
+    echo "!! Cổng 9999 trên VPS đang bị chương trình khác dùng:"
+    ss -ltnp 'sport = :9999'
+    exit 1
 fi
 docker compose run --rm --no-deps nosa-viec migrate </dev/null
 docker compose up -d nosa-agent nosa-viec </dev/null
 sleep 5
 curl -fsS -o /dev/null http://127.0.0.1:9999/viec/ || {
-    docker compose logs --tail 40 nosa-viec nosa-agent; exit 1; }
+    docker compose logs --tail 40 nosa-viec nosa-agent
+    exit 1
+}
 
 echo "== 7/7 Thêm /viec/ vào Apache"
 for f in "${CONFS[@]}"; do

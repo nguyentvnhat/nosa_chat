@@ -844,8 +844,8 @@ export function show_edit_bot_info_modal(user_id: number, $container: JQuery): v
         return;
     }
 
+    // Null when the bot's owner was deleted, or for some imported bots.
     const owner_id = bot_user.owner_id;
-    assert(owner_id !== null);
     const is_bot_owner_current_user = owner_id === current_user.user_id;
     const is_active = people.is_person_active(user_id);
 
@@ -1022,16 +1022,20 @@ export function show_edit_bot_info_modal(user_id: number, $container: JQuery): v
             event.stopPropagation();
             event.preventDefault();
         }
-        assert(owner_id !== null);
         bot_owner_dropdown_widget = new dropdown_widget.DropdownWidget({
             widget_name: "edit_bot_owner",
             get_options,
             item_click_callback,
             $events_container: $("#bot-edit-form"),
-            default_id: owner_id,
+            default_id: owner_id ?? undefined,
             unique_id_type: "number",
+            text_if_current_value_not_in_options: $t({defaultMessage: "No owner"}),
         });
         bot_owner_dropdown_widget.setup();
+        if (owner_id === null) {
+            // The widget only renders a default value on setup.
+            bot_owner_dropdown_widget.render();
+        }
 
         assert(bot !== undefined);
         $("#bot-role-select").val(bot.role);

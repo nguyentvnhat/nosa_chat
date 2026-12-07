@@ -17,6 +17,7 @@ from nosa_agent.commands import (
     CommandError,
     fold,
     is_done_message,
+    is_help_message,
     parse_assign,
     parse_my_tasks,
     render_error,
@@ -134,7 +135,11 @@ class Bot:
                 return
             place = Place(int(message["stream_id"]), str(message["subject"]))
         else:
-            content = message["content"] if content is None else content
+            if content is None:
+                if len(message.get("display_recipient", [])) > 2:
+                    # People talking among themselves with the bot listening.
+                    return
+                content = message["content"]
             place = Place(None, None, (sender_id,))
 
         language = self.language()
@@ -143,8 +148,19 @@ class Bot:
             # Always private, even when asked in a channel.
             self.client.send_direct_message([sender_id], self.my_tasks(sender_id, page, language))
             return
+        if is_help_message(content) or not content.strip():
+            self.reply(place, messages.text(language, "help", bot=self.name))
+            return
         command = parse_assign(content, self.now())
         if command is None:
+            # The message was addressed to the bot, so silence would
+            # leave the sender guessing.
+            self.reply(
+                place,
+                messages.text(language, "not_understood")
+                + "\n\n"
+                + messages.text(language, "help", bot=self.name),
+            )
             return
         if isinstance(command, CommandError):
             self.reply(place, render_error(command, language))

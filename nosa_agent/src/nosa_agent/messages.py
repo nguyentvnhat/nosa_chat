@@ -54,6 +54,20 @@ TEXTS = {
             "việc. Hãy thêm {bot} vào nhóm (Cài đặt nhóm → Thành viên). Trong lúc chờ, "
             "bấm Hoàn thành trong [ứng dụng Việc](/viec/)."
         ),
+        "help": (
+            "Mình là **{bot}**, hiện hiểu các lệnh sau:\n"
+            "- **Giao việc** trong một nhóm: `@{bot} giao @người <nội dung> "
+            "[từ <thời điểm>] [hạn <thời điểm>] [!khẩn|!cao]`\n"
+            "  Ví dụ: `@{bot} giao @Lan gửi báo giá cho khách hạn mai 17h !cao`\n"
+            "- **Xem việc của mình**: nhắn riêng cho {bot} `việc của tôi`\n"
+            "- **Hoàn thành việc**: gõ `xong` trong chủ đề của việc, hoặc thả :check: "
+            "vào thẻ việc\n"
+            "- **Xem hướng dẫn này**: `trợ giúp`\n\n"
+            "Xem bảng, sửa việc và bình luận ở [ứng dụng Việc](/viec/)."
+        ),
+        "not_understood": (
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do."
+        ),
         "read_only": "Nhóm này đã được lưu trữ nên việc #{number} chỉ xem được, không đổi được.",
         "digest_header": "**Cập nhật các việc của bạn**",
         "digest_assigned": "{actors} giao việc cho {user}",
@@ -113,6 +127,20 @@ TEXTS = {
             "Note: {bot} isn't in this channel, so it can't read `xong` in task topics. "
             "Add {bot} to the channel (channel settings → Subscribers). Until then, click "
             "Hoàn thành in the [Việc app](/viec/)."
+        ),
+        "help": (
+            "I'm **{bot}**, and I understand these commands:\n"
+            "- **Assign a task** in a channel: `@{bot} giao @person <task> "
+            "[từ <when>] [hạn <when>] [!khẩn|!cao]`\n"
+            "  Example: `@{bot} giao @Lan send the quote hạn mai 17h !cao`\n"
+            "- **See your tasks**: send {bot} a direct message saying `việc của tôi`\n"
+            "- **Complete a task**: type `xong` in the task's topic, or react with :check: "
+            "to the task card\n"
+            "- **See this help**: `trợ giúp`\n\n"
+            "See boards, edit tasks and comment in the [Việc app](/viec/)."
+        ),
+        "not_understood": (
+            "I didn't understand that. I only understand the commands below, not free text."
         ),
         "read_only": "This channel is archived, so task #{number} is read-only.",
         "digest_header": "**Updates to your tasks**",

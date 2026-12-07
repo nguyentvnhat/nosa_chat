@@ -230,10 +230,52 @@ def test_direct_message_asks_to_use_a_channel(connection: Connection, zulip: Fak
 def test_messages_without_bot_mention_are_ignored(connection: Connection, zulip: FakeZulip) -> None:
     bot = make_bot(connection, zulip)
     bot.handle(stream_event("giao @**Lan** việc"))
-    bot.handle(stream_event("@**Trợ lý** chào", message_id=101))
     bot.handle(stream_event("@**Trợ lý** giao @**Lan** việc", sender=BOT, message_id=102))
     assert zulip.sent == []
     assert tasks(connection) == []
+
+
+@pytest.mark.parametrize("content", ["@**Trợ lý** trợ giúp", "@**Trợ lý** giúp?", "@**Trợ lý**"])
+def test_help_lists_the_commands(connection: Connection, zulip: FakeZulip, content: str) -> None:
+    make_bot(connection, zulip).handle(stream_event(content))
+    [(kind, where, reply)] = zulip.sent
+    assert (kind, where) == ("stream", (STREAM_ID, "chung"))
+    assert reply.startswith("Mình là **Trợ lý**")
+    assert "`việc của tôi`" in reply
+    assert "[ứng dụng Việc](/viec/)" in reply
+
+
+def test_messages_the_bot_does_not_understand_get_help(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** nhờ anh Bảo gửi lại file hợp đồng trước thứ 4 nhé"))
+    bot.handle(direct_event("giúp"))
+    bot.handle(direct_event("hôm nay tôi có những việc gì?"))
+    replies = [(kind, reply.split("\n")[0]) for kind, _, reply in zulip.sent]
+    assert replies == [
+        (
+            "stream",
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
+        ),
+        ("direct", "Mình là **Trợ lý**, hiện hiểu các lệnh sau:"),
+        (
+            "direct",
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
+        ),
+    ]
+    assert tasks(connection) == []
+
+
+def test_group_direct_messages_need_a_mention(connection: Connection, zulip: FakeZulip) -> None:
+    bot = make_bot(connection, zulip)
+    event = direct_event("Lan ơi chiều nay họp nhé")
+    event["message"]["display_recipient"].append({"id": LAN["user_id"]})
+    bot.handle(event)
+    assert zulip.sent == []
+    event["message"]["content"] = "@**Trợ lý** trợ giúp"
+    bot.handle(event)
+    assert len(zulip.sent) == 1
 
 
 def test_bot_joins_the_channel_of_a_new_task(connection: Connection, zulip: FakeZulip) -> None:

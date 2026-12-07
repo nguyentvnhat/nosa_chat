@@ -81,6 +81,15 @@ Trong kênh có Trợ lý:
 Nhắn riêng cho Trợ lý `việc của tôi` (hoặc `việc của tôi 2` cho trang sau) để
 xem việc đang mở của mình.
 
+`@Trợ lý trợ giúp` (hoặc nhắn riêng `giúp`) trả về danh sách lệnh. Tin gửi cho
+Trợ lý mà nó không hiểu cũng nhận danh sách này, vì Trợ lý chỉ hiểu các lệnh
+trên, chưa hiểu câu nói tự do. Trong tin nhắn riêng nhiều người, Trợ lý chỉ trả
+lời khi được @nhắc.
+
+Trợ lý tự vào nhóm khi đăng thẻ việc đầu tiên ở đó (và vào mọi nhóm có bảng khi
+khởi động), để đọc được tin `xong`. Nhóm riêng tư thì phải có người mời Trợ lý
+vào; khi chưa được mời, Trợ lý vẫn tạo việc và nhắc điều này.
+
 ## Thông báo
 
 Người phụ trách và người theo dõi một việc (người giao việc tự động theo dõi)

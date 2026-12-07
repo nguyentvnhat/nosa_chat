@@ -1,0 +1,30 @@
+<div class="nosa-task-panel-header">
+    <h4 class="nosa-task-panel-heading">{{heading}}</h4>
+    {{#if has_open_tasks}}
+        <a class="nosa-task-panel-open-count" href="{{board_url}}">{{t "{open_count} open" }}</a>
+    {{/if}}
+</div>
+{{#if error_message}}
+    <p class="nosa-task-panel-empty">{{error_message}}</p>
+{{else if has_tasks}}
+    <ul class="nosa-task-list">
+        {{#each tasks}}
+            <li>
+                <a class="nosa-task-card" href="{{url}}">
+                    <span class="nosa-task-title">{{title}}</span>
+                    <span class="nosa-task-meta">
+                        <span class="nosa-task-assignee" title="{{assignee_full_name}}">{{assignee_name}}</span>
+                        {{#if due}}
+                            <span class="nosa-task-due {{#if is_overdue}}nosa-task-overdue{{/if}}">{{due}}</span>
+                        {{/if}}
+                        {{#if column_name}}
+                            <span class="nosa-task-status {{#if is_done}}nosa-task-status-done{{/if}}">{{column_name}}</span>
+                        {{/if}}
+                    </span>
+                </a>
+            </li>
+        {{/each}}
+    </ul>
+{{else}}
+    <p class="nosa-task-panel-empty">{{empty_message}}</p>
+{{/if}}

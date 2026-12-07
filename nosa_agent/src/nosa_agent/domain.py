@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import Connection, case, delete, func, insert, select, update
+from sqlalchemy import Connection, and_, case, delete, func, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from nosa_agent.events import TaskChange, notify_task_changed
@@ -138,6 +138,34 @@ class TaskSnapshot:
     done_at: datetime | None
     card_message_id: int | None
     version: int
+
+
+@dataclass(frozen=True)
+class DatedTask:
+    """An open task's dates and the people to remind about them (E3)."""
+
+    id: int
+    number: int
+    assignee_zulip_id: int | None
+    creator_zulip_id: int
+    start_at: datetime | None
+    due_at: datetime | None
+    home_stream_id: int
+    topic_name: str
+    created_at: datetime
+
+
+_DATED_TASK_COLUMNS = (
+    Task.id,
+    Task.number,
+    Task.assignee_zulip_id,
+    Task.creator_zulip_id,
+    Task.start_at,
+    Task.due_at,
+    Task.home_stream_id,
+    Task.topic_name,
+    Task.created_at,
+)
 
 
 @dataclass(frozen=True)
@@ -363,6 +391,37 @@ class TaskService:
             if visible[stream_id]:
                 tasks.append(TaskSnapshot(**row._asdict()))
         return tasks
+
+    def open_dated_tasks(
+        self, *, start_from: datetime, start_to: datetime, due_from: datetime, due_to: datetime
+    ) -> list[DatedTask]:
+        """Active tasks in unarchived boards starting or due in the given ranges.
+
+        Each range excludes its start and includes its end.
+        """
+        rows = self.connection.execute(
+            select(*_DATED_TASK_COLUMNS)
+            .join(Board, Board.id == Task.board_id)
+            .where(
+                Task.status == TaskStatus.ACTIVE.value,
+                Board.archived_at.is_(None),
+                or_(
+                    and_(Task.start_at > start_from, Task.start_at <= start_to),
+                    and_(Task.due_at > due_from, Task.due_at <= due_to),
+                ),
+            )
+            .order_by(Task.id)
+        )
+        return [DatedTask(**row._asdict()) for row in rows]
+
+    def open_dated_task(self, task_id: int) -> DatedTask | None:
+        """The task's dates, or None once it is no longer active."""
+        row = self.connection.execute(
+            select(*_DATED_TASK_COLUMNS).where(
+                Task.id == task_id, Task.status == TaskStatus.ACTIVE.value
+            )
+        ).one_or_none()
+        return None if row is None else DatedTask(**row._asdict())
 
     def get_or_create_stream_board(self, actor_id: int, stream_id: int, name: str) -> int:
         """Returns the channel's board, creating it with default columns."""

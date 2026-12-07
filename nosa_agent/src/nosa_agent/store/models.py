@@ -180,6 +180,43 @@ class Notification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ReminderKind(enum.Enum):
+    # The morning of the task's start day.
+    START = "start"
+    # Some hours before the deadline.
+    DUE_SOON = "due_soon"
+    # Once the deadline has passed.
+    OVERDUE = "overdue"
+
+
+class ReminderSent(Base):
+    """A reminder the bot sent, so it goes out once per date (E3-T03, E3-T04).
+
+    `about_at` is the start or deadline the reminder was about; changing
+    that date makes a new reminder due.
+    """
+
+    __tablename__ = "reminders_sent"
+    __table_args__ = (
+        CheckConstraint(_in_values("kind", ReminderKind), name="kind_valid"),
+        Index(
+            "uq_reminders_sent_once",
+            "task_id",
+            "kind",
+            "recipient_zulip_id",
+            "about_at",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(Text)
+    recipient_zulip_id: Mapped[int] = mapped_column(BigInteger)
+    about_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class UserSetting(Base):
     """Per-user choices in the Việc web app."""
 

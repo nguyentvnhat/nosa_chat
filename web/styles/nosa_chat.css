@@ -675,3 +675,112 @@ input.settings_text_input,
     text-transform: none;
     letter-spacing: normal;
 }
+
+/* The user list sits at the bottom of the left sidebar, below the
+   channels, and the right sidebar shows tasks instead. */
+#left-sidebar-users-section {
+    border-top: 1px solid var(--nosa-color-bubble-border);
+    padding-top: 4px;
+
+    &.collapsed #user-list {
+        display: none;
+    }
+}
+
+#left-sidebar-users-header {
+    display: flex;
+    align-items: center;
+    height: var(--line-height-sidebar-row-prominent);
+    cursor: pointer;
+
+    .sidebar-heading-icon {
+        width: var(--left-sidebar-header-icon-toggle-width);
+        text-align: center;
+    }
+}
+
+#nosa-task-panel {
+    padding: 8px 16px 16px 10px;
+}
+
+.nosa-task-panel-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.nosa-task-panel-heading {
+    margin: 0;
+    font-size: 1.1em;
+    font-weight: 600;
+}
+
+.nosa-task-panel-open-count {
+    color: var(--color-text-sidebar-heading);
+    white-space: nowrap;
+}
+
+.nosa-task-panel-empty {
+    color: var(--color-text-sidebar-heading);
+    margin: 4px 2px;
+}
+
+.nosa-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    list-style: none;
+}
+
+.nosa-task-card {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid var(--nosa-color-bubble-border);
+    border-radius: 10px;
+    background-color: var(--nosa-color-bubble);
+    color: inherit;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--nosa-color-brand);
+        color: inherit;
+        text-decoration: none;
+    }
+}
+
+.nosa-task-title {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.nosa-task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-top: 4px;
+    color: var(--color-text-sidebar-heading);
+    font-size: 0.93em;
+}
+
+.nosa-task-overdue {
+    color: var(--nosa-color-unread-counter);
+}
+
+.nosa-task-status {
+    padding: 1px 8px;
+    border-radius: 4px;
+    background-color: light-dark(hsl(45deg 85% 68%), hsl(45deg 60% 35%));
+    color: light-dark(hsl(0deg 0% 10%), hsl(0deg 0% 95%));
+    font-weight: 600;
+}
+
+.nosa-task-status-done {
+    background-color: light-dark(hsl(145deg 35% 35%), hsl(145deg 35% 40%));
+    color: hsl(0deg 0% 100%);
+}

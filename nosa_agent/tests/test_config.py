@@ -23,6 +23,7 @@ def test_defaults() -> None:
     assert config.log_level == "INFO"
     assert config.viec_host == "127.0.0.1"
     assert config.viec_port == 9999
+    assert config.remind_before_due_hours == 24
 
 
 def test_missing_required_variables_are_all_reported() -> None:
@@ -40,6 +41,7 @@ def test_invalid_values_are_reported() -> None:
         "AI_MODE": "gpt",
         "NOSA_AGENT_LOG_LEVEL": "loud",
         "NOSA_VIEC_PORT": "web",
+        "NOSA_REMIND_BEFORE_DUE_HOURS": "0",
     }
     with pytest.raises(ConfigError) as error:
         load_config(env)
@@ -48,6 +50,7 @@ def test_invalid_values_are_reported() -> None:
     assert "AI_MODE must be one of off, local, cloud" in message
     assert "NOSA_AGENT_LOG_LEVEL must be one of" in message
     assert "NOSA_VIEC_PORT must be a number" in message
+    assert "NOSA_REMIND_BEFORE_DUE_HOURS must be a whole number of hours" in message
 
 
 def test_repr_hides_secrets() -> None:

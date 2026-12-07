@@ -744,7 +744,7 @@ export function initialize(): void {
 
         e.preventDefault();
         e.stopPropagation();
-        sidebar_ui.hide_userlist_sidebar();
+        sidebar_ui.hide_streamlist_sidebar();
     });
 
     // Doesn't show tooltip on touch devices.
@@ -760,7 +760,7 @@ export function initialize(): void {
         parent_element_to_append: HTMLElement | null = null,
         is_custom_observer_needed = true,
     ): void {
-        let placement: tippy.Placement = "left";
+        let placement: tippy.Placement = "right";
         let observer: MutationObserver;
         if (ui_util.matches_viewport_state("lt_md_min")) {
             // On small devices display tooltips based on available space.

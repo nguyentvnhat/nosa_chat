@@ -17,7 +17,7 @@ const LEVELS: {value: NotificationLevel; label: string; hint: string}[] = [
     {
         value: "none",
         label: "Tắt",
-        hint: "Chỉ nhận tin khi được giao việc.",
+        hint: "Chỉ nhận tin khi được giao việc, không nhận nhắc hạn.",
     },
 ];
 

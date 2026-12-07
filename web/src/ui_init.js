@@ -404,7 +404,7 @@ export function initialize_kitchen_sink_stuff() {
     }
 
     if (realm.realm_presence_disabled) {
-        $("#user-list").hide();
+        $("#left-sidebar-users-section").hide();
     }
 }
 

@@ -506,7 +506,7 @@ export function rewire_set_cursor_and_filter(value: typeof set_cursor_and_filter
 
 export function initiate_search(): void {
     if (user_filter) {
-        $("body").removeClass("hide-right-sidebar");
+        sidebar_ui.expand_users_section();
         popovers.hide_all();
         user_filter.initiate_search();
     }

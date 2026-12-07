@@ -74,8 +74,6 @@ export class UserSearch {
             popovers.hide_all();
             if ($column.hasClass("column-left")) {
                 sidebar_ui.show_streamlist_sidebar();
-            } else if ($column.hasClass("column-right")) {
-                sidebar_ui.show_userlist_sidebar();
             }
         }
     }

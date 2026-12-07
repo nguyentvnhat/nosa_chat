@@ -862,7 +862,7 @@ function register_click_handlers(): void {
         const mention = people.get_mention_syntax(name, user_id);
         compose_ui.insert_syntax_and_focus(mention);
         user_sidebar.hide();
-        sidebar_ui.hide_userlist_sidebar();
+        sidebar_ui.hide_streamlist_sidebar();
         e.stopPropagation();
         e.preventDefault();
     });

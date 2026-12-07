@@ -180,9 +180,9 @@ export function update_invite_user_option(): void {
         !settings_data.user_can_invite_users_by_email() &&
         !settings_data.user_can_create_multiuse_invite()
     ) {
-        $("#right-sidebar .invite-user-link").hide();
+        $("#user-list .invite-user-link").hide();
     } else {
-        $("#right-sidebar .invite-user-link").show();
+        $("#user-list .invite-user-link").show();
     }
 }
 
@@ -394,6 +394,54 @@ export function initialize_left_sidebar(): void {
     stream_list.update_unread_counts_visibility();
     initialize_left_sidebar_cursor();
     set_event_handlers();
+    initialize_users_section();
+}
+
+const USERS_SECTION_EXPANDED_KEY = "left-sidebar-users-section-expanded";
+
+function show_users_section_expanded(expanded: boolean): void {
+    $("#left-sidebar-users-section").toggleClass("collapsed", !expanded);
+    $("#left-sidebar-users-header .left-sidebar-title").attr("aria-expanded", String(expanded));
+    $("#toggle-left-sidebar-users-icon").toggleClass("rotate-icon-down", expanded);
+}
+
+function set_users_section_expanded(expanded: boolean): void {
+    show_users_section_expanded(expanded);
+    localstorage().set(USERS_SECTION_EXPANDED_KEY, expanded);
+    if (expanded) {
+        buddy_list.fill_screen_with_content();
+    }
+}
+
+export function expand_users_section(): void {
+    show_left_sidebar();
+    set_users_section_expanded(true);
+}
+
+function initialize_users_section(): void {
+    show_users_section_expanded(localstorage().get(USERS_SECTION_EXPANDED_KEY) === true);
+    // The user list renders rows as it learns about users, so
+    // its height can change long after the section is expanded.
+    const users_section = document.querySelector("#left-sidebar-users-section");
+    if (users_section !== null) {
+        new ResizeObserver(() => {
+            // Resizing in the observer callback itself would trigger
+            // the browser's "ResizeObserver loop" error.
+            requestAnimationFrame(() => {
+                resize.resize_stream_filters_container();
+            });
+        }).observe(users_section);
+    }
+    $("#left-sidebar-users-header").on("click", (e) => {
+        e.preventDefault();
+        set_users_section_expanded($("#left-sidebar-users-section").hasClass("collapsed"));
+    });
+    $("#left-sidebar-users-header .left-sidebar-title").on("keydown", (e) => {
+        if (keydown_util.is_enter_event(e) || e.key === " ") {
+            e.preventDefault();
+            set_users_section_expanded($("#left-sidebar-users-section").hasClass("collapsed"));
+        }
+    });
 }
 
 export function focus_topic_search_filter(): void {

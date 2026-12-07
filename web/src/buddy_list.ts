@@ -280,71 +280,67 @@ export class BuddyList extends BuddyListConf {
             instance.setContent(tooltip_text);
         }
 
-        $("#right-sidebar").on(
-            "mouseenter",
-            ".buddy-list-heading",
-            function (this: HTMLElement, e) {
-                e.stopPropagation();
-                const $elem = $(this);
-                let placement: "left" | "auto" = "left";
-                if (ui_util.matches_viewport_state("lt_md_min")) {
-                    // On small devices display tooltips based on available space.
-                    // This will default to "bottom" placement for this tooltip.
-                    placement = "auto";
-                }
-                tippy.default(util.the($elem), {
-                    // Because the buddy list subheadings are potential click targets
-                    // for purposes having nothing to do with the subscriber count
-                    // (collapsing/expanding), we delay showing the tooltip until the
-                    // user lingers a bit longer.
-                    delay: INTERACTIVE_HOVER_DELAY,
-                    // Don't show tooltip on touch devices (99% mobile) since touch
-                    // pressing on users in the left or right sidebar leads to narrow
-                    // being changed and the sidebar is hidden. So, there is no user
-                    // displayed to show tooltip for. It is safe to show the tooltip
-                    // on long press but it not worth the inconvenience of having a
-                    // tooltip hanging around on a small mobile screen if anything
-                    // going wrong.
-                    touch: false,
-                    arrow: true,
-                    placement,
-                    showOnCreate: true,
-                    onShow(instance) {
-                        const participant_count = Number.parseInt(
-                            $("#buddy-list-participants-section-heading").attr("data-user-count")!,
-                            10,
+        $("#user-list").on("mouseenter", ".buddy-list-heading", function (this: HTMLElement, e) {
+            e.stopPropagation();
+            const $elem = $(this);
+            let placement: "right" | "auto" = "right";
+            if (ui_util.matches_viewport_state("lt_md_min")) {
+                // On small devices display tooltips based on available space.
+                // This will default to "bottom" placement for this tooltip.
+                placement = "auto";
+            }
+            tippy.default(util.the($elem), {
+                // Because the buddy list subheadings are potential click targets
+                // for purposes having nothing to do with the subscriber count
+                // (collapsing/expanding), we delay showing the tooltip until the
+                // user lingers a bit longer.
+                delay: INTERACTIVE_HOVER_DELAY,
+                // Don't show tooltip on touch devices (99% mobile) since touch
+                // pressing on users in the left or right sidebar leads to narrow
+                // being changed and the sidebar is hidden. So, there is no user
+                // displayed to show tooltip for. It is safe to show the tooltip
+                // on long press but it not worth the inconvenience of having a
+                // tooltip hanging around on a small mobile screen if anything
+                // going wrong.
+                touch: false,
+                arrow: true,
+                placement,
+                showOnCreate: true,
+                onShow(instance) {
+                    const participant_count = Number.parseInt(
+                        $("#buddy-list-participants-section-heading").attr("data-user-count")!,
+                        10,
+                    );
+                    const elem_id = $elem.attr("id");
+                    if (elem_id === "buddy-list-participants-section-heading") {
+                        const tooltip_text = $t(
+                            {
+                                defaultMessage:
+                                    "{N, plural, one {# participant} other {# participants}}",
+                            },
+                            {N: participant_count},
                         );
-                        const elem_id = $elem.attr("id");
-                        if (elem_id === "buddy-list-participants-section-heading") {
-                            const tooltip_text = $t(
-                                {
-                                    defaultMessage:
-                                        "{N, plural, one {# participant} other {# participants}}",
-                                },
-                                {N: participant_count},
-                            );
-                            instance.setContent(tooltip_text);
-                        } else if (elem_id === "buddy-list-users-matching-view-section-heading") {
-                            // Set the tooltip without awaiting for the async function to return.
-                            void set_tooltip_text(instance);
-                        } else {
-                            const tooltip_text = $t(
-                                {
-                                    defaultMessage:
-                                        "{N, plural, one {# other user} other {# other users}}",
-                                },
-                                {N: other_users_count()},
-                            );
-                            instance.setContent(tooltip_text);
-                        }
-                    },
-                    onHidden(instance) {
-                        instance.destroy();
-                    },
-                    appendTo: () => document.body,
-                });
-            },
-        );
+                        instance.setContent(tooltip_text);
+                    } else if (elem_id === "buddy-list-users-matching-view-section-heading") {
+                        // Set the tooltip without awaiting for the async function to return.
+                        void set_tooltip_text(instance);
+                    } else {
+                        const tooltip_text = $t(
+                            {
+                                defaultMessage:
+                                    "{N, plural, one {# other user} other {# other users}}",
+                            },
+                            {N: other_users_count()},
+                        );
+                        instance.setContent(tooltip_text);
+                    }
+                },
+                onHidden(instance) {
+                    instance.destroy();
+                },
+                appendTo: () => document.body,
+            });
+        });
 
         tippy.delegate("body", {
             target: ".section-toggle-tooltip-target",

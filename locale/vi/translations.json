@@ -2335,5 +2335,16 @@
   "{username} [said]({link_to_message}) in {topic_link}:": "{username} [đã nói]({link_to_message}) trong {topic_link}:",
   "{username} [said]({link_to_message}) to {list_of_recipient_mentions}:": "{username} [đã nói]({link_to_message}) với {list_of_recipient_mentions}:",
   "{username} [said]({link_to_message}):": "{username} [đã nói]({link_to_message}):",
-  "{username} reacted with {emoji_name}": "{username} đã thả {emoji_name}"
+  "{username} reacted with {emoji_name}": "{username} đã thả {emoji_name}",
+  "Toggle task list": "Ẩn/hiện danh sách việc",
+  "Show task list": "Hiện danh sách việc",
+  "Hide task list": "Ẩn danh sách việc",
+  "{time} today": "{time} hôm nay",
+  "Unassigned": "Chưa giao",
+  "My tasks": "Việc của tôi",
+  "This channel has no tasks yet.": "Kênh này chưa có việc nào.",
+  "You have no open tasks.": "Bạn không có việc nào đang mở.",
+  "This channel has no task board.": "Kênh này chưa có bảng việc.",
+  "Could not load tasks.": "Không tải được danh sách việc.",
+  "{open_count} open": "{open_count} đang mở"
 }

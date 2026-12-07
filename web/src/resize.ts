@@ -32,12 +32,15 @@ export function get_stream_filters_max_height(): number {
 
     const $left_sidebar_search = $("#left-sidebar-search");
     const is_search_visible = $left_sidebar_search.css("display") !== "none";
+    const $users_section = $("#left-sidebar-users-section");
+    const is_users_section_visible = $users_section.css("display") !== "none";
 
     let stream_filters_max_height =
         viewport_height -
         Number.parseInt($("#left-sidebar").css("paddingTop"), 10) -
         (is_search_visible ? ($left_sidebar_search.outerHeight(true) ?? 0) : 0) -
         ($("#left-sidebar-navigation-area").not(".hidden-by-filters").outerHeight(true) ?? 0) -
+        (is_users_section_visible ? ($users_section.outerHeight(true) ?? 0) : 0) -
         GAP;
 
     // Don't let us crush the stream sidebar completely out of view
@@ -45,22 +48,16 @@ export function get_stream_filters_max_height(): number {
     return stream_filters_max_height;
 }
 
-function get_new_heights(): {
-    stream_filters_max_height: number;
-    buddy_list_wrapper_max_height: number;
-} {
-    const viewport_height = message_viewport.height();
+function get_buddy_list_wrapper_max_height(): number {
+    // The user list shares the left sidebar with the channel list,
+    // so it gets at most this share of the viewport.
+    const USER_LIST_VIEWPORT_SHARE = 1 / 3;
+
     const usable_height =
-        viewport_height -
-        Number.parseInt($("#right-sidebar").css("paddingTop"), 10) -
+        message_viewport.height() * USER_LIST_VIEWPORT_SHARE -
         ($("#userlist-header").outerHeight(true) ?? 0);
 
-    const buddy_list_wrapper_max_height = Math.max(80, usable_height);
-
-    return {
-        stream_filters_max_height: get_stream_filters_max_height(),
-        buddy_list_wrapper_max_height,
-    };
+    return Math.max(80, usable_height);
 }
 
 export function watch_manual_resize(element: string): (() => void)[] | undefined {
@@ -163,9 +160,10 @@ export function resize_stream_filters_container(): void {
 }
 
 export function resize_sidebars(): void {
-    const h = get_new_heights();
-    $("#buddy_list_wrapper").css("max-height", h.buddy_list_wrapper_max_height);
-    $("#left_sidebar_scroll_container").css("max-height", h.stream_filters_max_height);
+    // The channel list's height depends on the user list's, so this
+    // sizes the user list first.
+    $("#buddy_list_wrapper").css("max-height", get_buddy_list_wrapper_max_height());
+    $("#left_sidebar_scroll_container").css("max-height", get_stream_filters_max_height());
 }
 
 export function update_recent_view(rerender_view_if_needed = false): void {

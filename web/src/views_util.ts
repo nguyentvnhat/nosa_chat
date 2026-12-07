@@ -14,6 +14,7 @@ import * as message_viewport from "./message_viewport.ts";
 import * as modals from "./modals.ts";
 import * as narrow_state from "./narrow_state.ts";
 import * as narrow_title from "./narrow_title.ts";
+import * as nosa_task_panel from "./nosa_task_panel.ts";
 import * as overlays from "./overlays.ts";
 import * as pm_list from "./pm_list.ts";
 import * as popovers from "./popovers.ts";
@@ -82,6 +83,7 @@ export function handle_message_view_deactivated(highlight_current_view: () => vo
     highlight_current_view();
     stream_list.handle_message_view_deactivated();
     pm_list.handle_message_view_deactivated();
+    nosa_task_panel.handle_message_view_deactivated();
 }
 
 export function show(opts: {

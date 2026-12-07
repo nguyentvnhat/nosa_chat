@@ -240,29 +240,14 @@ test("search during topic subscriber fetch", async ({override}) => {
     set_input_val("");
 });
 
-test("blur search right", ({override}) => {
-    override(sidebar_ui, "show_userlist_sidebar", noop);
-    override(popovers, "hide_all", noop);
-
-    $("input.user-list-filter").set_closest_results(
-        ".app-main [class^='column-']",
-        $.create("right-sidebar").addClass("column-right"),
-    );
-
-    $("input.user-list-filter").trigger("blur");
-    assert.equal($("input.user-list-filter").is_focused(), false);
-    activity_ui.initiate_search();
-    clock.runAll();
-    assert.equal($("input.user-list-filter").is_focused(), true);
-});
-
-test("blur search left", ({override}) => {
+test("blur search", ({override}) => {
     override(sidebar_ui, "show_streamlist_sidebar", noop);
+    override(sidebar_ui, "expand_users_section", noop);
     override(popovers, "hide_all", noop);
 
     $("input.user-list-filter").set_closest_results(
         ".app-main [class^='column-']",
-        $.create("right-sidebar").addClass("column-left"),
+        $.create("left-sidebar").addClass("column-left"),
     );
 
     $("input.user-list-filter").trigger("blur");

@@ -91,6 +91,13 @@
             </div>
         </div>
     </div>
+    <div id="left-sidebar-users-section" class="hidden-for-spectators collapsed">
+        <div id="left-sidebar-users-header" class="left-sidebar-section-header">
+            <i id="toggle-left-sidebar-users-icon" class="zulip-icon zulip-icon-heading-triangle-right sidebar-heading-icon" aria-hidden="true"></i>
+            <h4 class="left-sidebar-title" tabindex="0" role="button" aria-controls="user-list" aria-expanded="false">{{t "Members" }}</h4>
+        </div>
+        {{> user_list }}
+    </div>
     <div id="left-sidebar-modal">
         <div class="left-sidebar-modal-close-area" tabindex="0">
             <div class="left-sidebar-modal-back">

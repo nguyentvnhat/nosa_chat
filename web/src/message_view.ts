@@ -45,6 +45,7 @@ import * as narrow_banner from "./narrow_banner.ts";
 import * as narrow_history from "./narrow_history.ts";
 import * as narrow_state from "./narrow_state.ts";
 import * as narrow_title from "./narrow_title.ts";
+import * as nosa_task_panel from "./nosa_task_panel.ts";
 import {page_params} from "./page_params.ts";
 import * as people from "./people.ts";
 import * as pm_list from "./pm_list.ts";
@@ -1768,6 +1769,7 @@ function handle_post_view_change(
     left_sidebar_navigation_area.handle_narrow_activated(filter);
     stream_list.handle_narrow_activated(filter, opts.change_hash, opts.show_more_topics);
     pm_list.handle_narrow_activated(filter);
+    nosa_task_panel.handle_narrow_activated(filter);
     // This also builds the user sidebar.
     activity_ui.clear_search();
 }

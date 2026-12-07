@@ -494,3 +494,19 @@ def test_update_task(service: TaskService, connection: Connection, board_id: int
         service.update_task(BOB, task.id, expected_version=2, changes={"status": "done"})
     with pytest.raises(NotVisibleError):
         service.task_history(OUTSIDER, task.id)
+
+
+def test_only_task_people_complete_by_moving(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    """Dragging into or out of a done column follows AT-E1-17, like ✅ in chat."""
+    task = create(service, board_id)
+    todo, doing, _, done = column_ids(connection, board_id)
+    # Carol can see the channel but is neither the assignee nor the creator.
+    moved = service.move_task(CAROL, task.id, expected_version=1, column_id=doing)
+    with pytest.raises(PermissionDeniedError):
+        service.move_task(CAROL, task.id, expected_version=moved.version, column_id=done)
+    finished = service.move_task(MODERATOR, task.id, expected_version=moved.version, column_id=done)
+    with pytest.raises(PermissionDeniedError):
+        service.move_task(CAROL, task.id, expected_version=finished.version, column_id=todo)
+    service.move_task(BOB, task.id, expected_version=finished.version, column_id=todo)

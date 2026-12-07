@@ -567,6 +567,9 @@ class TaskService:
                 raise VersionConflictError(
                     f"Task {task.id} is at version {task.version}, not {expected_version}"
                 )
+            if columns[column_id] != (task.status == TaskStatus.DONE.value):
+                # Moving into or out of a done column completes or reopens it.
+                self._require_can_complete(actor_id, task)
             position = self._make_room(column_id, task.id, index)
             if columns[column_id]:
                 changes: dict[str, Any] = {

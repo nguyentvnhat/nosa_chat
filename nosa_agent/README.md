@@ -81,6 +81,18 @@ Trong kênh có Trợ lý:
 Nhắn riêng cho Trợ lý `việc của tôi` (hoặc `việc của tôi 2` cho trang sau) để
 xem việc đang mở của mình.
 
+## Thông báo
+
+Người phụ trách và người theo dõi một việc (người giao việc tự động theo dõi)
+nhận tin nhắn riêng từ Trợ lý khi việc đổi hạn, đổi cột, đổi người phụ trách
+hoặc có bình luận mới. Trợ lý gộp mọi thay đổi trong 5 phút kể từ thay đổi đầu
+tiên thành một tin, và không báo cho ai về thay đổi của chính họ. Tiến trình
+`run` gửi các tin này.
+
+Mỗi người chọn mức nhận ở ứng dụng Việc → **Thông báo**: việc mình phụ trách
+hoặc theo dõi (mặc định), chỉ việc mình phụ trách, hoặc tắt. Tin "giao cho bạn
+việc…" luôn được gửi ngay.
+
 ## Sao lưu và khôi phục
 
 ```bash

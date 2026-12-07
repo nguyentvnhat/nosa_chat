@@ -520,3 +520,18 @@ def test_watchers(client: TestClient, service: TaskService) -> None:
     secret = make_task(service, SECRET_STREAM)
     response = client.put(f"{API_PREFIX}/tasks/{secret.id}/watchers/{ALICE}", headers=headers)
     assert response.status_code == 404
+
+
+def test_notification_settings(client: TestClient) -> None:
+    log_in(client)
+    path = f"{API_PREFIX}/settings"
+    headers = {"X-CSRFToken": CSRF}
+    assert client.get(path).json() == {"notification_level": "all"}
+    response = client.put(path, json={"notification_level": "assigned"}, headers=headers)
+    assert response.json() == {"notification_level": "assigned"}
+    assert client.get(path).json() == {"notification_level": "assigned"}
+    # Each user has their own level.
+    log_in(client, "bob-session")
+    assert client.get(path).json() == {"notification_level": "all"}
+    response = client.put(path, json={"notification_level": "loud"}, headers=headers)
+    assert response.status_code == 400

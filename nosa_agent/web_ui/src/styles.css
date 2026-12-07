@@ -162,6 +162,95 @@ textarea {
     flex: none;
 }
 
+.notification-settings {
+    position: relative;
+    flex: none;
+}
+
+.notification-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+
+    svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.notification-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: min(340px, calc(100vw - 32px));
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 0 8px 24px hsl(220deg 20% 10% / 18%);
+
+    h2 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+    }
+
+    fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+
+    label {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px;
+        border-radius: var(--radius);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--surface);
+        }
+
+        input {
+            margin-top: 3px;
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+    }
+
+    .hint {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+}
+
+.notification-intro {
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.notification-status {
+    min-height: 1.25em;
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
 /* Switches between Uway Chat and Việc, like the app rail in the
    approved mockup (ADR-005). */
 .app-switch {
@@ -1225,7 +1314,8 @@ textarea {
 
 @media (width <= 700px) {
     .topbar .brand-logo,
-    .topbar .me {
+    .topbar .me,
+    .notification-button-label {
         display: none;
     }
 

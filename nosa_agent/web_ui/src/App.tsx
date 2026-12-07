@@ -4,6 +4,7 @@ import type {Board, Me, Person} from "./api";
 import {ApiError, get_boards, get_me, get_people} from "./api";
 import {BoardPage} from "./BoardPage";
 import {MyTasks} from "./MyTasks";
+import {NotificationSettings} from "./NotificationSettings";
 import type {Route} from "./route";
 import {EMPTY_FILTERS, parse_route, route_hash} from "./route";
 
@@ -142,6 +143,7 @@ export function App() {
                     ▾
                 </button>
                 <span className="me">{me.full_name}</span>
+                <NotificationSettings />
             </header>
             <div className="layout">
                 <nav

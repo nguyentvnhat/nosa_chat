@@ -155,12 +155,18 @@ class Bot:
         self.assign(command, message, place, place.stream_id, language)
 
     def note_comment(self, message: dict[str, Any]) -> None:
-        """Tells Việc boards about a new message in a task's topic (E2-T16)."""
+        """Tells others about a new message in a task's topic.
+
+        Open Việc boards show it (E2-T16), and the task's people find it
+        in their next digest (E2-T18).
+        """
         with self.transaction() as connection:
-            task = TaskService(connection, self.access).find_task_by_topic(
-                int(message["stream_id"]), str(message["subject"])
-            )
+            service = TaskService(connection, self.access)
+            task = service.find_task_by_topic(int(message["stream_id"]), str(message["subject"]))
             if task is not None:
+                sender_id = int(message["sender_id"])
+                if sender_id != self.user_id:
+                    service.note_comment(sender_id, task, int(message["id"]))
                 notify_task_changed(
                     connection,
                     TaskChange(

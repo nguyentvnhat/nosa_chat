@@ -10,7 +10,7 @@ from sqlalchemy import Connection, func, select
 from nosa_agent.bot import Bot
 from nosa_agent.commands import TIMEZONE
 from nosa_agent.domain import TaskService
-from nosa_agent.store.models import Board, BoardColumn, Task
+from nosa_agent.store.models import Board, BoardColumn, Notification, Task
 from nosa_agent.zulip_api import ZulipError
 
 BOT: dict[str, Any] = {"user_id": 29, "full_name": "Trợ lý", "is_active": True}
@@ -491,3 +491,22 @@ def test_info_logs_contain_no_message_or_task_content(
     logged = "\n".join(record.getMessage() for record in caplog.records)
     for content in [private_title, "gửi báo giá", task.topic_name, "Bí Mật", "Lan"]:
         assert content not in logged
+
+
+def test_messages_in_task_topics_are_queued_for_digests(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    bot, task, _ = created_task(connection, zulip)
+
+    def in_topic(sender: dict[str, Any], message_id: int) -> Any:
+        event = stream_event("Đã gửi bản nháp", message_id, sender)
+        event["message"]["subject"] = task.topic_name
+        return event
+
+    bot.handle(in_topic(LAN, 300))
+    bot.handle(in_topic(BOT, 301))
+    queued = connection.execute(
+        select(Notification.recipient_zulip_id, Notification.actor_zulip_id, Notification.field)
+    ).all()
+    # Iago assigned the task, so follows it; the bot's own posts are not comments.
+    assert [tuple(row) for row in queued] == [(IAGO["user_id"], LAN["user_id"], "comment")]

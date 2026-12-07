@@ -145,6 +145,58 @@ class TaskWatcher(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class NotificationLevel(enum.Enum):
+    # Changes to tasks the user is assigned or follows.
+    ALL = "all"
+    # Changes to tasks the user is assigned.
+    ASSIGNED = "assigned"
+    # Only the direct message when someone assigns them a task.
+    NONE = "none"
+
+
+class Notification(Base):
+    """A change waiting to go out in a recipient's next digest (E2-T18)."""
+
+    __tablename__ = "notifications"
+    __table_args__ = (
+        Index(
+            "ix_notifications_pending",
+            "recipient_zulip_id",
+            "created_at",
+            postgresql_where="sent_at IS NULL",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    recipient_zulip_id: Mapped[int] = mapped_column(BigInteger)
+    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"))
+    actor_zulip_id: Mapped[int] = mapped_column(BigInteger)
+    # A task field from task_events, or "comment" for a new message in
+    # the task's topic.
+    field: Mapped[str] = mapped_column(Text)
+    old_value: Mapped[Any] = mapped_column(JSONB)
+    new_value: Mapped[Any] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UserSetting(Base):
+    """Per-user choices in the Việc web app."""
+
+    __tablename__ = "user_settings"
+    __table_args__ = (
+        CheckConstraint(
+            _in_values("notification_level", NotificationLevel), name="notification_level_valid"
+        ),
+    )
+
+    user_zulip_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    notification_level: Mapped[str] = mapped_column(
+        Text, server_default=NotificationLevel.ALL.value
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TaskEvent(Base):
     """History of every change to a task.
 

@@ -19,6 +19,7 @@ from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.config import Config, ConfigError, load_config
 from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
+from nosa_agent.notifications import DigestSender
 from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
 from nosa_agent.web_api.app import create_app
@@ -42,6 +43,15 @@ def run(config: Config) -> None:
         language=lambda: listener.realm_default_language,
     )
     listener = EventListener(client, DatabaseCheckpoint(engine), bot.handle)
+    # Its own Zulip client, since it runs beside the listener's long polls.
+    digest_client = ZulipClient(config.zulip)
+    digests = DigestSender(
+        digest_client,
+        transaction=engine.begin,
+        access=ZulipAccessChecker(digest_client),
+        language=RealmLanguage(digest_client),
+    )
+    threading.Thread(target=digests.run_forever, daemon=True).start()
     logger.info("Listening for events as %s", config.zulip.bot_email)
     listener.run_forever()
 

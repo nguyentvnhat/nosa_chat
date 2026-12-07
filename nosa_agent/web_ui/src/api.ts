@@ -188,6 +188,13 @@ export const set_watching = async (
 ): Promise<number[]> =>
     request(watching ? "PUT" : "DELETE", `/tasks/${task_id}/watchers/${user_id}`);
 
+export type NotificationLevel = "all" | "assigned" | "none";
+export type Settings = {notification_level: NotificationLevel};
+
+export const get_settings = async (): Promise<Settings> => request("GET", "/settings");
+export const put_settings = async (settings: Settings): Promise<Settings> =>
+    request("PUT", "/settings", settings);
+
 export type TaskEvent = {task_id: number; board_id: number; version: number};
 
 export function watch_board(

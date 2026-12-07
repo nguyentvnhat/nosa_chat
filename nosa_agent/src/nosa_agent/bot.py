@@ -174,11 +174,15 @@ class Bot:
                     ),
                 )
 
-    def post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
+    def post_in_task_topic(
+        self, task: TaskSnapshot, key: str, user_id: int, **params: object
+    ) -> None:
         user = self.directory.find("", user_id)
         name = mention(user[0]) if user else f"@**|{user_id}**"
         self.client.send_stream_message(
-            task.home_stream_id, task.topic_name, messages.text(self.language(), key, user=name)
+            task.home_stream_id,
+            task.topic_name,
+            messages.text(self.language(), key, user=name, **params),
         )
 
     def _complete(self, user_id: int, task: TaskSnapshot, place: Place | None = None) -> None:

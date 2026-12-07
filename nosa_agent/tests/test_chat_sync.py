@@ -66,19 +66,30 @@ def test_changes_are_announced(connection: Connection) -> None:
     chat.task_changed(IAGO["user_id"], task, done)
     reopened = service.reopen_task(IAGO["user_id"], task.id, expected_version=done.version)
     chat.task_changed(IAGO["user_id"], done, reopened)
+    columns = service.get_board(IAGO["user_id"], board_id)[1]
+    moved = service.move_task(
+        IAGO["user_id"], task.id, expected_version=reopened.version, column_id=columns[1].id
+    )
+    chat.task_changed(IAGO["user_id"], reopened, moved)
+    # Reordering within a column says nothing.
+    reordered = service.move_task(
+        IAGO["user_id"], task.id, expected_version=moved.version, column_id=columns[1].id, index=0
+    )
+    chat.task_changed(IAGO["user_id"], moved, reordered)
     assert [content for _, _, content in zulip.sent] == [
         ":check: @**Iago|1** đã hoàn thành việc này.",
         "↩️ @**Iago|1** đã mở lại việc này.",
+        "➡️ @**Iago|1** đã chuyển việc này sang cột **Đang làm**.",
     ]
 
     zulip.sent.clear()
     assigned = service.assign_task(
         IAGO["user_id"],
         task.id,
-        expected_version=reopened.version,
+        expected_version=reordered.version,
         assignee_zulip_id=LAN["user_id"],
     )
-    chat.task_changed(IAGO["user_id"], reopened, assigned)
+    chat.task_changed(IAGO["user_id"], reordered, assigned)
     assert [(kind, where) for kind, where, _ in zulip.sent] == [("direct", (LAN["user_id"],))]
 
     renamed = service.update_task(

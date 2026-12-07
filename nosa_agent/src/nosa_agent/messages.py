@@ -48,6 +48,7 @@ TEXTS = {
         "my_tasks_overdue": "**quá hạn** {value}",
         "completed": ":check: {user} đã hoàn thành việc này.",
         "reopened": "↩️ {user} đã mở lại việc này.",
+        "moved": "➡️ {user} đã chuyển việc này sang cột **{column}**.",
         "not_member": (
             "Lưu ý: {bot} chưa ở trong nhóm này nên chưa đọc được tin `xong` trong chủ đề "
             "việc. Hãy thêm {bot} vào nhóm (Cài đặt nhóm → Thành viên). Trong lúc chờ, "
@@ -107,6 +108,7 @@ TEXTS = {
         "my_tasks_overdue": "**overdue** {value}",
         "completed": ":check: {user} completed this task.",
         "reopened": "↩️ {user} reopened this task.",
+        "moved": "➡️ {user} moved this task to **{column}**.",
         "not_member": (
             "Note: {bot} isn't in this channel, so it can't read `xong` in task topics. "
             "Add {bot} to the channel (channel settings → Subscribers). Until then, click "

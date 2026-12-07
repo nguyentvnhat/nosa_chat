@@ -5,7 +5,8 @@ for the web app, after its transaction commits:
 
 - a new task gets its card in its topic, and the assignee a DM; the bot
   joins the task's channel, so that "xong" there reaches it,
-- completing or reopening a task is announced in its topic (AT-E2-12),
+- completing, reopening or moving a task to another column is
+  announced in its topic (AT-E2-12),
 - a new assignee gets a DM,
 - a new title renames the task's topic, which the listener then
   records through `TaskService.sync_topic_move`.
@@ -20,7 +21,7 @@ from collections.abc import Callable
 from typing import Any
 
 from nosa_agent.bot import Bot
-from nosa_agent.domain import TaskSnapshot, task_topic_name
+from nosa_agent.domain import TaskService, TaskSnapshot, task_topic_name
 from nosa_agent.zulip_api import ZulipClient, ZulipError
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,11 @@ class ChatSync:
     def _person(self, user_id: int) -> dict[str, Any]:
         found = self.bot.directory.find("", user_id)
         return found[0] if found else {"full_name": "", "user_id": user_id}
+
+    def _column_name(self, actor_id: int, task: TaskSnapshot) -> str:
+        with self.bot.transaction() as connection:
+            _, columns = TaskService(connection, self.bot.access).get_board(actor_id, task.board_id)
+        return next(column.name for column in columns if column.id == task.column_id)
 
     def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
         try:
@@ -58,6 +64,10 @@ class ChatSync:
                 self.bot.post_in_task_topic(after, "completed", actor_id)
             elif before.status == "done" and after.status != "done":
                 self.bot.post_in_task_topic(after, "reopened", actor_id)
+            elif after.column_id != before.column_id:
+                self.bot.post_in_task_topic(
+                    after, "moved", actor_id, column=self._column_name(actor_id, after)
+                )
             if (
                 after.assignee_zulip_id is not None
                 and after.assignee_zulip_id != before.assignee_zulip_id

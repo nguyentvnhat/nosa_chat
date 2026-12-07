@@ -16,6 +16,7 @@ function task(overrides: Partial<Task> = {}): Task {
         title: "Gửi báo giá cho Đông Á",
         description: "",
         assignee_zulip_id: 5,
+        creator_zulip_id: 6,
         priority: "medium",
         start_at: null,
         due_at: null,

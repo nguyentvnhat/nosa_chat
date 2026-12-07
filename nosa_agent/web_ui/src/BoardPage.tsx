@@ -354,6 +354,7 @@ export function BoardPage({me, route, people, navigate}: Props) {
 
             {route.task_id !== null && (
                 <TaskDetail
+                    me={me}
                     task_id={route.task_id}
                     board={board}
                     columns={columns}

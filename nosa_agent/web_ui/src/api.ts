@@ -29,6 +29,7 @@ export type Task = {
     title: string;
     description: string;
     assignee_zulip_id: number | null;
+    creator_zulip_id: number;
     priority: Priority;
     start_at: string | null;
     due_at: string | null;

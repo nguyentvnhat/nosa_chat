@@ -4,6 +4,7 @@ import type {
     Board,
     Column,
     HistoryEntry,
+    Me,
     Person,
     Priority,
     Task,
@@ -22,7 +23,6 @@ import {
     update_task,
 } from "./api";
 import {
-    FIELD_LABELS,
     format_date_time,
     from_input_value,
     PRIORITY_LABELS,
@@ -30,10 +30,12 @@ import {
     with_emoji,
 } from "./format";
 import {Comments} from "./Comments";
+import {can_complete, describe_group, group_history} from "./history";
 import {MarkdownEditor} from "./MarkdownEditor";
 import {Avatar} from "./ui";
 
 type Props = {
+    me: Me;
     task_id: number;
     board: Board | null;
     columns: Column[];
@@ -68,36 +70,8 @@ export function topic_url(task: Task): string {
     return `/#narrow/channel/${task.home_stream_id}/topic/${encode_hash_component(task.topic_name)}`;
 }
 
-function describe(
-    entry: HistoryEntry,
-    people: Map<number, Person>,
-    columns: Column[],
-): string {
-    if (entry.kind === "created") {
-        return "đã tạo việc";
-    }
-    const field = FIELD_LABELS[entry.field ?? ""] ?? entry.field ?? "";
-    const shown = (value: unknown): string => {
-        if (value === null || value === "") return "trống";
-        if (entry.field === "assignee_zulip_id")
-            return people.get(Number(value))?.full_name ?? `#${String(value)}`;
-        if (entry.field === "column_id")
-            return columns.find((c) => c.id === value)?.name ?? String(value);
-        if (entry.field === "priority")
-            return PRIORITY_LABELS[value as Priority] ?? String(value);
-        if (entry.field === "status")
-            return value === "done" ? "xong" : "đang làm";
-        if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value))
-            return format_date_time(value);
-        return String(value);
-    };
-    if (entry.field === "description") {
-        return "đã sửa mô tả";
-    }
-    return `đã đổi ${field}: ${shown(entry.old_value)} → ${shown(entry.new_value)}`;
-}
-
 export function TaskDetail({
+    me,
     task_id,
     board,
     columns,
@@ -297,35 +271,38 @@ export function TaskDetail({
                 }}
             />
 
-            {!read_only && (
-                <div className="status-actions">
-                    {task.status === "done" ? (
-                        <>
-                            <span className="done-label">
-                                <span aria-hidden="true">✓</span> Đã xong
-                            </span>
+            {!read_only &&
+                (task.status === "done" || can_complete(task, me)) && (
+                    <div className="status-actions">
+                        {task.status === "done" ? (
+                            <>
+                                <span className="done-label">
+                                    <span aria-hidden="true">✓</span> Đã xong
+                                </span>
+                                {can_complete(task, me) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            void save(reopen_task);
+                                        }}
+                                    >
+                                        Mở lại
+                                    </button>
+                                )}
+                            </>
+                        ) : (
                             <button
                                 type="button"
+                                className="primary"
                                 onClick={() => {
-                                    void save(reopen_task);
+                                    void save(complete_task);
                                 }}
                             >
-                                Mở lại
+                                <span aria-hidden="true">✓</span> Hoàn thành
                             </button>
-                        </>
-                    ) : (
-                        <button
-                            type="button"
-                            className="primary"
-                            onClick={() => {
-                                void save(complete_task);
-                            }}
-                        >
-                            <span aria-hidden="true">✓</span> Hoàn thành
-                        </button>
-                    )}
-                </div>
-            )}
+                        )}
+                    </div>
+                )}
 
             <dl className="fields">
                 <dt>
@@ -544,24 +521,30 @@ export function TaskDetail({
             <section className="history">
                 <h3>Lịch sử</h3>
                 <ol>
-                    {[...history].reverse().map((entry) => (
-                        <li key={entry.id}>
-                            <Avatar
-                                person={people.get(entry.actor_zulip_id)}
-                                size={20}
-                            />
-                            <div>
-                                <strong>
-                                    {people.get(entry.actor_zulip_id)
-                                        ?.full_name ?? "Ai đó"}
-                                </strong>{" "}
-                                {describe(entry, people, columns)}
-                                <time dateTime={entry.created_at}>
-                                    {format_date_time(entry.created_at)}
-                                </time>
-                            </div>
-                        </li>
-                    ))}
+                    {group_history(history)
+                        .reverse()
+                        .map((group) => (
+                            <li key={group.key}>
+                                <Avatar
+                                    person={people.get(group.actor_zulip_id)}
+                                    size={20}
+                                />
+                                <div>
+                                    <strong>
+                                        {people.get(group.actor_zulip_id)
+                                            ?.full_name ?? "Ai đó"}
+                                    </strong>{" "}
+                                    {describe_group(
+                                        group,
+                                        people,
+                                        columns,
+                                    ).join("; ")}
+                                    <time dateTime={group.created_at}>
+                                        {format_date_time(group.created_at)}
+                                    </time>
+                                </div>
+                            </li>
+                        ))}
                 </ol>
             </section>
         </aside>

@@ -129,7 +129,9 @@ textarea {
 }
 
 .my-tasks .empty,
-.description .placeholder {
+.description .placeholder,
+.attachments .placeholder,
+.comment-list .placeholder {
     padding: 0;
 }
 

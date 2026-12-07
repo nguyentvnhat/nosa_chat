@@ -17,7 +17,10 @@ set -a
 set +a
 
 uv run python -m nosa_agent migrate
+# Rebuilds the Việc web UI on every change; reload the page to see it.
+(cd web_ui && pnpm install --silent && pnpm dev --logLevel warn) &
+ui_pid=$!
 uv run python -m nosa_agent web &
 web_pid=$!
-trap 'kill "$web_pid"' EXIT
+trap 'kill "$web_pid" "$ui_pid"' EXIT
 uv run python -m nosa_agent run

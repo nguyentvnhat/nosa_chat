@@ -25,11 +25,14 @@ import polib
 ZULIP_PATH = Path(__file__).resolve().parents[2]
 LOCALE_PATH = ZULIP_PATH / "locale"
 BRAND = "Uway Chat"
+BRAND_URL = "https://uway.asia"
 ZULIP = re.compile(r"\bZulip\b")
+# Links to Zulip's home page, not to its documentation.
+ZULIP_HOME_URL = re.compile(r"https://zulip\.com(?=\\?\")")
 
 
 def rebrand(text: str) -> str:
-    return ZULIP.sub(BRAND, text)
+    return ZULIP_HOME_URL.sub(BRAND_URL, ZULIP.sub(BRAND, text))
 
 
 def update_web(locale: str) -> int:

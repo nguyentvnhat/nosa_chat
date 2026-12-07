@@ -9,6 +9,7 @@ const {make_stream} = require("./lib/example_stream.cjs");
 const {make_message_list} = require("./lib/message_list.cjs");
 const {zrequire} = require("./lib/namespace.cjs");
 const {run_test} = require("./lib/test.cjs");
+const {page_params} = require("./lib/zpage_params.cjs");
 
 const stream_data = zrequire("stream_data");
 const state_data = zrequire("state_data");
@@ -394,6 +395,34 @@ test("basics", ({override}) => {
     assert.deepEqual(sorted_sections[1].default_visible_streams, [clarinet.stream_id]);
     assert.deepEqual(sorted_sections[1].muted_streams, []);
     assert.deepEqual(sorted_sections[1].inactive_streams, []);
+});
+
+test("sort by latest message", () => {
+    add_all_subs();
+    page_params.nosa_sidebar_recent_first = true;
+
+    stream_topic_history.add_message({
+        stream_id: fast_tortoise.stream_id,
+        topic_name: "an old topic",
+        message_id: 10,
+    });
+    stream_topic_history.add_message({
+        stream_id: stream_hyphen_underscore_slash_colon.stream_id,
+        topic_name: "a recent topic",
+        message_id: 20,
+    });
+
+    // Channels with newer messages come first; channels without any
+    // known messages keep their alphabetical order after them.
+    const normal = sort_groups("").sections[1];
+    assert.deepEqual(normal.default_visible_streams, [
+        stream_hyphen_underscore_slash_colon.stream_id,
+        fast_tortoise.stream_id,
+        clarinet.stream_id,
+    ]);
+
+    delete page_params.nosa_sidebar_recent_first;
+    stream_topic_history.reset();
 });
 
 test("current_section_id_for_stream", ({override}) => {

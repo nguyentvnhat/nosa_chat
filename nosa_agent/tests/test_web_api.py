@@ -1,15 +1,18 @@
+import asyncio
+import dataclasses
 import re
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 
 import httpx
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection
 
 from nosa_agent.domain import TaskService, TaskSnapshot
-from nosa_agent.web_api.app import API_PREFIX, create_app
+from nosa_agent.events import TaskChange, TaskChangeHub
+from nosa_agent.web_api.app import API_PREFIX, PersonOut, create_app, server_sent_events
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
 
 SITE = "http://zulip.test"
@@ -20,6 +23,11 @@ BOB = 2
 MODERATOR = 5
 SESSIONS = {"alice-session": ALICE, "bob-session": BOB}
 CSRF = "csrf-secret"
+PEOPLE = [
+    PersonOut(user_id=ALICE, full_name="Nguyễn Lan", avatar_url=None),
+    PersonOut(user_id=BOB, full_name="Trần Minh", avatar_url="/avatar/2"),
+    PersonOut(user_id=29, full_name="Trợ lý", avatar_url=None, is_bot=True),
+]
 
 
 class FakeAccess:
@@ -49,7 +57,12 @@ def service(connection: Connection) -> TaskService:
 
 
 @pytest.fixture
-def client(connection: Connection) -> TestClient:
+def hub() -> TaskChangeHub:
+    return TaskChangeHub(FakeAccess())
+
+
+@pytest.fixture
+def client(connection: Connection, hub: TaskChangeHub) -> TestClient:
     @contextmanager
     def transaction() -> Iterator[Connection]:
         with connection.begin_nested():
@@ -58,7 +71,13 @@ def client(connection: Connection) -> TestClient:
     authenticator = ZulipSessionAuthenticator(
         SITE, httpx.Client(transport=httpx.MockTransport(fake_zulip))
     )
-    app = create_app(authenticator, transaction=transaction, access=FakeAccess())
+    app = create_app(
+        authenticator,
+        transaction=transaction,
+        access=FakeAccess(),
+        hub=hub,
+        people=lambda: PEOPLE,
+    )
     return TestClient(app, base_url="http://chat.test")
 
 
@@ -252,3 +271,237 @@ def test_openapi_document(client: TestClient) -> None:
     document = client.get(f"{API_PREFIX}/openapi.json").json()
     assert f"{API_PREFIX}/tasks/{{task_id}}" in document["paths"]
     assert f"{API_PREFIX}/openapi.json" not in document["paths"]
+
+
+def test_board_events_in_invisible_channel_are_not_found(
+    client: TestClient, service: TaskService
+) -> None:
+    """AT-E2-07: no stream at all for a board the user cannot see."""
+    secret = make_task(service, SECRET_STREAM)
+    log_in(client)
+    response = client.get(f"{API_PREFIX}/boards/{secret.board_id}/events")
+    assert response.status_code == 404
+    assert response.json() == {"code": "NOT_FOUND", "msg": "Not found"}
+
+
+def test_board_events_stream_task_changes() -> None:
+    change = TaskChange(task_id=7, board_id=3, version=2, home_stream_id=STREAM)
+    unsubscribed = []
+
+    async def collect() -> list[str]:
+        changes: asyncio.Queue[TaskChange] = asyncio.Queue()
+        changes.put_nowait(change)
+        disconnected = iter([False, True])
+
+        async def is_disconnected() -> bool:
+            return next(disconnected)
+
+        return [
+            chunk
+            async for chunk in server_sent_events(
+                changes, is_disconnected, lambda: unsubscribed.append(True)
+            )
+        ]
+
+    assert asyncio.run(collect()) == [
+        "retry: 2000\n\n",
+        'event: task\ndata: {"task_id": 7, "board_id": 3, "version": 2}\n\n',
+    ]
+    assert unsubscribed == [True]
+
+
+def post(client: TestClient, path: str, body: dict[str, object]) -> httpx.Response:
+    response: httpx.Response = client.post(
+        f"{API_PREFIX}{path}", json=body, headers={"X-CSRFToken": CSRF}
+    )
+    return response
+
+
+def test_boards_and_columns(client: TestClient, service: TaskService) -> None:
+    task = make_task(service, STREAM)
+    make_task(service, SECRET_STREAM)
+    log_in(client)
+    response = client.get(f"{API_PREFIX}/boards")
+    assert response.status_code == 200
+    assert [board["id"] for board in response.json()] == [task.board_id]
+
+    response = client.get(f"{API_PREFIX}/boards/{task.board_id}")
+    assert response.status_code == 200
+    detail = response.json()
+    assert detail["board"]["stream_id"] == STREAM
+    assert [column["name"] for column in detail["columns"]] == [
+        "Cần làm",
+        "Đang làm",
+        "Chờ duyệt",
+        "Xong",
+    ]
+
+    # FakeAccess lets everyone see STREAM; bots are not assignable.
+    response = client.get(f"{API_PREFIX}/boards/{task.board_id}/members")
+    assert response.json() == [ALICE, BOB]
+
+
+def test_create_edit_move_and_assign(client: TestClient, service: TaskService) -> None:
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    response = post(
+        client,
+        f"/boards/{board_id}/tasks",
+        {"title": "Soạn hợp đồng", "assignee_zulip_id": BOB, "priority": "high"},
+    )
+    assert response.status_code == 200
+    task = response.json()
+    assert (task["title"], task["priority"], task["version"]) == ("Soạn hợp đồng", "high", 1)
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 1, "description": "Mẫu mới", "due_at": None},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 200
+    assert response.json()["description"] == "Mẫu mới"
+    assert response.json()["version"] == 2
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 1, "title": "Cũ"},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 409
+    assert response.json()["code"] == "VERSION_CONFLICT"
+
+    response = client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 2, "title": None},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 400
+
+    columns = client.get(f"{API_PREFIX}/boards/{board_id}").json()["columns"]
+    response = post(
+        client,
+        f"/tasks/{task['id']}/move",
+        {"expected_version": 2, "column_id": columns[3]["id"], "index": 0},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "done"
+
+    response = post(
+        client, f"/tasks/{task['id']}/assign", {"expected_version": 3, "assignee_zulip_id": None}
+    )
+    assert response.status_code == 200
+    assert response.json()["assignee_zulip_id"] is None
+
+    history = client.get(f"{API_PREFIX}/tasks/{task['id']}/history").json()
+    assert history[0]["kind"] == "created"
+    assert {entry["field"] for entry in history[1:]} >= {"description", "column_id", "status"}
+
+
+def test_my_tasks_and_people(client: TestClient, service: TaskService) -> None:
+    task = make_task(service, STREAM)
+    log_in(client, "bob-session")
+    response = client.get(f"{API_PREFIX}/my-tasks")
+    assert [item["id"] for item in response.json()] == [task.id]
+    log_in(client)
+    assert client.get(f"{API_PREFIX}/my-tasks").json() == []
+
+    response = client.get(f"{API_PREFIX}/people")
+    assert response.json() == [
+        {"user_id": ALICE, "full_name": "Nguyễn Lan", "avatar_url": None, "is_bot": False},
+        {"user_id": BOB, "full_name": "Trần Minh", "avatar_url": "/avatar/2", "is_bot": False},
+        {"user_id": 29, "full_name": "Trợ lý", "avatar_url": None, "is_bot": True},
+    ]
+
+
+def test_pages_are_not_framed(client: TestClient) -> None:
+    response = client.get(f"{API_PREFIX}/me")
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Content-Security-Policy"] == "frame-ancestors 'none'"
+
+
+class RecordingChat:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int, int]] = []
+
+    def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
+        self.calls.append(("created", actor_id, task.version))
+
+    def task_changed(self, actor_id: int, before: TaskSnapshot, after: TaskSnapshot) -> None:
+        self.calls.append(("changed", before.version, after.version))
+
+
+def test_web_changes_are_told_to_chat(
+    client: TestClient, service: TaskService, connection: Connection
+) -> None:
+    chat = RecordingChat()
+    assert isinstance(client.app, FastAPI)
+    client.app.state.services = dataclasses.replace(client.app.state.services, chat=chat)
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    task = post(client, f"/boards/{board_id}/tasks", {"title": "Soạn hợp đồng"}).json()
+    post(client, f"/tasks/{task['id']}/complete", {"expected_version": 1})
+    # An unchanged value is not news.
+    client.patch(
+        f"{API_PREFIX}/tasks/{task['id']}",
+        json={"expected_version": 2, "title": "Soạn hợp đồng"},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert chat.calls == [("created", ALICE, 1), ("changed", 1, 2)]
+
+
+def test_changes_commit_before_the_response_and_chat(
+    connection: Connection, hub: TaskChangeHub, service: TaskService
+) -> None:
+    """The browser refetches, and chat reads, right after a response."""
+    order: list[str] = []
+
+    @contextmanager
+    def transaction() -> Iterator[Connection]:
+        with connection.begin_nested():
+            yield connection
+        order.append("commit")
+
+    class OrderedChat(RecordingChat):
+        def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
+            order.append("chat")
+
+    authenticator = ZulipSessionAuthenticator(
+        SITE, httpx.Client(transport=httpx.MockTransport(fake_zulip))
+    )
+    app = create_app(
+        authenticator,
+        transaction=transaction,
+        access=FakeAccess(),
+        hub=hub,
+        people=lambda: PEOPLE,
+        chat=OrderedChat(),  # type: ignore[arg-type]
+    )
+
+    @app.middleware("http")
+    async def note_response(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        order.append("response")
+        return response
+
+    client = TestClient(app, base_url="http://chat.test")
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    assert post(client, f"/boards/{board_id}/tasks", {"title": "Gọi khách"}).status_code == 200
+    assert order.index("commit") < order.index("response")
+    assert order.index("commit") < order.index("chat")
+
+
+def test_comment_events_have_their_own_name() -> None:
+    async def collect() -> list[str]:
+        changes: asyncio.Queue[TaskChange] = asyncio.Queue()
+        changes.put_nowait(TaskChange(7, 3, 2, STREAM, kind="comment"))
+        disconnected = iter([False, True])
+
+        async def is_disconnected() -> bool:
+            return next(disconnected)
+
+        return [chunk async for chunk in server_sent_events(changes, is_disconnected, lambda: None)]
+
+    assert asyncio.run(collect())[1].startswith("event: comment\n")

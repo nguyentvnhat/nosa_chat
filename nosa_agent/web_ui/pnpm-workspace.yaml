@@ -1,0 +1,5 @@
+# Its own workspace, apart from Zulip's at the repository root.
+onlyBuiltDependencies:
+  - esbuild
+allowBuilds:
+  esbuild: true

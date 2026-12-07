@@ -135,6 +135,20 @@ function update_streams_sidebar_and_restore_scroll_state(): void {
 }
 
 export function update_streams_sidebar_for_messages(messages: Message[]): void {
+    if (
+        page_params.nosa_sidebar_recent_first &&
+        messages.some((message) => message.type === "stream")
+    ) {
+        // Channels are sorted by their latest message, so any new
+        // channel message can move its channel.
+        if (is_actively_scrolling) {
+            update_streams_sidebar();
+        } else {
+            update_streams_sidebar_and_restore_scroll_state();
+        }
+        return;
+    }
+
     const channel_id = topic_list.active_stream_id();
     if (channel_id === undefined) {
         // If no channel's topic list is expanded, skip the full sidebar

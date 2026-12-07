@@ -8,20 +8,28 @@ python -m nosa_agent web       # serve the Việc web app's API
 import argparse
 import logging
 import sys
+import threading
+from pathlib import Path
 
 import uvicorn
 
 from nosa_agent.access import ZulipAccessChecker
 from nosa_agent.bot import Bot
+from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.config import Config, ConfigError, load_config
+from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
 from nosa_agent.store import db
 from nosa_agent.store.settings import DatabaseCheckpoint
 from nosa_agent.web_api.app import create_app
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
+from nosa_agent.web_api.people import PeopleDirectory
 from nosa_agent.zulip_api import ZulipClient
 
 logger = logging.getLogger("nosa_agent")
+
+# Built by `pnpm build` in nosa_agent/web_ui.
+UI_DIR = Path(__file__).resolve().parents[2] / "web_ui" / "dist"
 
 
 def run(config: Config) -> None:
@@ -39,14 +47,33 @@ def run(config: Config) -> None:
 
 
 def serve_web(config: Config) -> None:
-    engine = db.make_engine(db.database_url(config.database))
+    url = db.database_url(config.database)
+    engine = db.make_engine(url)
+    client = ZulipClient(config.zulip)
+    access = ZulipAccessChecker(client)
+    hub = TaskChangeHub(access)
+    conninfo = url.set(drivername="postgresql").render_as_string(hide_password=False)
+    threading.Thread(target=listen_forever, args=(conninfo, hub), daemon=True).start()
     app = create_app(
         ZulipSessionAuthenticator(config.zulip.site),
         transaction=engine.begin,
-        access=ZulipAccessChecker(ZulipClient(config.zulip)),
+        access=access,
+        hub=hub,
+        people=PeopleDirectory(client),
+        chat=ChatSync(
+            Bot(client, transaction=engine.begin, access=access, language=RealmLanguage(client))
+        ),
+        ui_dir=UI_DIR,
     )
     logger.info("Serving the Việc web app on port %d", config.viec_port)
-    uvicorn.run(app, host="127.0.0.1", port=config.viec_port, log_config=None)
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=config.viec_port,
+        log_config=None,
+        # Open event streams would otherwise keep the server from stopping.
+        timeout_graceful_shutdown=5,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

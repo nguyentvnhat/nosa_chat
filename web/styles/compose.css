@@ -730,6 +730,10 @@
     }
 }
 
+#compose.compose-in-conversation-view #compose_close {
+    display: none;
+}
+
 .main-view-banner {
     /* This is same spatial value as the 4px of padding around
        the edge of the compose box. */

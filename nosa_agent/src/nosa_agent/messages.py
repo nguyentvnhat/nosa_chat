@@ -19,6 +19,7 @@ TEXTS = {
             "Ưu tiên: {priority}\n\n"
             "Thả :check: vào tin này hoặc gõ `xong` trong chủ đề khi hoàn thành."
         ),
+        "unassigned": "Chưa giao",
         "start": "Bắt đầu: {value}\n",
         "due": "Hạn: {value}\n",
         "created": "Đã tạo việc {link} cho {assignee}.",
@@ -65,6 +66,7 @@ TEXTS = {
         "start": "Starts: {value}\n",
         "due": "Due: {value}\n",
         "created": "Created task {link} for {assignee}.",
+        "unassigned": "Unassigned",
         "assigned_to_you": "{creator} assigned you {link}.\n{dates}",
         "assign_in_channel": (
             "Please assign tasks in a channel that Trợ lý is in, so everyone there can follow."

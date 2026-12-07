@@ -407,7 +407,7 @@ build step and rerun `run-dev`.""")
             ),
             web.route(hdrs.METH_ANY, r"/{path:webpack/.*}", partial(forward, webpack_port)),
             web.route(hdrs.METH_ANY, r"/{path:api/v1/tus/.*}", partial(forward, tusd_port)),
-            web.route(hdrs.METH_ANY, r"/{path:viec/.*}", partial(forward, nosa_viec_port)),
+            web.route(hdrs.METH_ANY, r"/{path:viec(?:/.*)?}", partial(forward, nosa_viec_port)),
             web.route(hdrs.METH_ANY, r"/{path:.*}", partial(forward, django_port)),
         ]
     )

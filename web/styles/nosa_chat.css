@@ -7,7 +7,25 @@
    rebase cleanly (G6). */
 
 :root {
-    --nosa-color-brand: light-dark(hsl(158deg 100% 25%), hsl(156deg 55% 52%));
+    /* Zalo's blue, #0068ff. */
+    --nosa-color-brand: light-dark(hsl(215deg 100% 50%), hsl(215deg 100% 66%));
+    --nosa-color-brand-hover: light-dark(
+        hsl(215deg 100% 42%),
+        hsl(215deg 100% 74%)
+    );
+    --nosa-color-brand-subtle: light-dark(
+        hsl(215deg 100% 95%),
+        hsl(215deg 60% 22%)
+    );
+    --nosa-color-sidebar-hover: light-dark(
+        hsl(215deg 30% 96%),
+        hsl(0deg 0% 100% / 6%)
+    );
+    --nosa-color-unread-counter: light-dark(
+        hsl(4deg 90% 56%),
+        hsl(4deg 80% 50%)
+    );
+    --nosa-font-family: "Be Vietnam Pro", sans-serif;
     --nosa-color-message-list-background: light-dark(
         hsl(213deg 30% 92%),
         hsl(0deg 0% 9%)
@@ -40,6 +58,89 @@
         hsl(0deg 0% 80%)
     );
     --nosa-bubble-radius: 0.75em;
+
+    /* Zulip's purple accents, in the brand color. */
+    --color-text-link: var(--nosa-color-brand);
+    --color-text-link-hover: var(--nosa-color-brand-hover);
+    --color-text-url: var(--nosa-color-brand);
+    --color-text-url-hover: var(--nosa-color-brand-hover);
+    --color-outline-focus: var(--nosa-color-brand);
+    --color-unread-marker: var(--nosa-color-brand);
+    --color-background-modal-confirm-button: var(--nosa-color-brand);
+    --color-background-modal-confirm-button-hover: var(
+        --nosa-color-brand-hover
+    );
+    --color-background-modal-confirm-button-active: var(
+        --nosa-color-brand-hover
+    );
+    --color-text-sidebar-action-heading: var(--nosa-color-brand);
+    --color-text-sidebar-action-heading-hover: var(--nosa-color-brand-hover);
+
+    /* White sidebars and navbar around the tinted message list. */
+    --color-background: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 11%));
+    --color-background-navbar: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 13%));
+    --color-background-hover-narrow-filter: var(--nosa-color-sidebar-hover);
+    --color-background-active-narrow-filter: var(--nosa-color-brand-subtle);
+    --color-text-active-narrow-filter: var(--nosa-color-brand);
+
+    /* Be Vietnam Pro is about 10% wider than Source Sans 3, so the
+       left sidebar is 10% wider than Zulip's 289px at 14px/1em. */
+    --left-sidebar-max-width: calc(
+        22.7071em - var(--left-sidebar-right-margin)
+    );
+
+    /* Sidebar headings in sentence case, like the rows below them. */
+    --color-text-sidebar-heading: light-dark(
+        hsl(210deg 10% 35%),
+        hsl(0deg 0% 100% / 70%)
+    );
+    --opacity-sidebar-heading: 1;
+    --letter-spacing-sidebar-heading: normal;
+    --font-variant-sidebar-action-heading: normal;
+    --font-feature-settings-sidebar-action-heading: normal;
+    --font-size-sidebar-action-heading: 1em;
+    --font-weight-sidebar-action-heading: 500;
+    --text-transform-sidebar-action-heading: none;
+
+    /* Unread counts are red, as in Zalo; counts in muted
+       conversations keep Zulip's quieter colors. */
+    --color-background-unread-counter-prominent: var(
+        --nosa-color-unread-counter
+    );
+    --color-background-unread-counter-normal: var(--nosa-color-unread-counter);
+    --color-unread-counter-normal: hsl(0deg 0% 100%);
+    --box-shadow-unread-counter-normal: none;
+}
+
+body,
+[data-tippy-root] {
+    font-family: var(--nosa-font-family) !important;
+    font-feature-settings: normal;
+}
+
+/* Smaller text keeps long names and topics on one line more often
+   in Be Vietnam Pro. */
+#left-sidebar {
+    font-size: 93%;
+}
+
+/* Zulip's translations write these headings in capitals. */
+.left-sidebar-title,
+.buddy-list-heading-text,
+#left-sidebar .subscribe-more-label {
+    text-transform: lowercase;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+.unread_count {
+    min-width: 1.3333em;
+    box-sizing: border-box;
+    text-align: center;
+    font-weight: 600;
+    border-radius: 0.6667em;
 }
 
 .message-feed {
@@ -409,4 +510,25 @@
 .formatting-buttons-expanded .compose-formatting-toggle {
     opacity: 1;
     color: var(--nosa-color-brand);
+}
+
+/* The "Việc" row under Views opens the Việc app at /viec/ (E2-T03).
+   It reuses the Views row layout, which Zulip scopes to
+   #left-sidebar-navigation-list. */
+#left-sidebar-viec-list {
+    display: grid;
+    grid-auto-rows: var(--line-height-sidebar-row);
+    margin-bottom: 0;
+    margin-right: var(--left-sidebar-right-margin);
+    line-height: var(--line-height-sidebar-row);
+
+    .filter-icon i {
+        color: var(--color-left-sidebar-navigation-icon);
+    }
+
+    .left-sidebar-navigation-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 }

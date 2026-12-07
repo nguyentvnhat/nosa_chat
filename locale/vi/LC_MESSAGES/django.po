@@ -3445,7 +3445,7 @@ msgstr "Bluesky"
 
 #: templates/zerver/footer.html
 msgid "Powered by <a href=\"https://zulip.com\">Zulip</a>"
-msgstr "Được cung cấp bởi <a href=\"https://zulip.com\">Uway Chat</a>"
+msgstr "Được cung cấp bởi <a href=\"https://uway.asia\">Uway Chat</a>"
 
 #: templates/zerver/footer.html
 msgid "Terms of Service"

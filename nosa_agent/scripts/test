@@ -13,3 +13,4 @@ if [ -z "${NOSA_AGENT_TEST_DB_URL:-}" ]; then
 fi
 
 uv run pytest "$@"
+(cd web_ui && pnpm install --silent && pnpm test --silent)

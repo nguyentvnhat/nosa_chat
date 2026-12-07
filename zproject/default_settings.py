@@ -503,6 +503,11 @@ USING_PGROONGA = False
 # available for sysadmin override in unusual cases.
 EMAIL_BACKEND: str | None = None
 
+# Uway Chat: sort channels in the left sidebar by their latest message
+# and condense the Views section, so that conversations come first, as
+# in Zalo.
+NOSA_SIDEBAR_RECENT_FIRST = True
+
 # Whether to give admins a warning in the web app that email isn't set up.
 # Set in settings.py when email isn't configured.
 WARN_NO_EMAIL = False

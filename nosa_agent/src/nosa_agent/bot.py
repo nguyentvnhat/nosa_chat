@@ -151,7 +151,7 @@ class Bot:
             return
         self.assign(command, message, place, place.stream_id, language)
 
-    def _post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
+    def post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
         user = self.directory.find("", user_id)
         name = mention(user[0]) if user else f"@**|{user_id}**"
         self.client.send_stream_message(
@@ -175,7 +175,7 @@ class Bot:
         except DomainError as error:
             logger.info("Could not complete task #%d: %s", task.number, type(error).__name__)
             return
-        self._post_in_task_topic(task, "completed", user_id)
+        self.post_in_task_topic(task, "completed", user_id)
 
     def complete_from_topic(self, message: dict[str, Any]) -> None:
         with self.transaction() as connection:
@@ -210,7 +210,7 @@ class Bot:
         except DomainError as error:
             logger.info("Could not reopen task #%d: %s", task.number, type(error).__name__)
             return
-        self._post_in_task_topic(task, "reopened", user_id)
+        self.post_in_task_topic(task, "reopened", user_id)
 
     def handle_message_update(self, event: dict[str, Any]) -> None:
         if "orig_subject" not in event or event.get("propagate_mode") != "change_all":
@@ -246,7 +246,7 @@ class Bot:
                     stream_id, bool(event["value"])
                 )
 
-    def _stream_name(self, stream_id: int) -> str:
+    def stream_name(self, stream_id: int) -> str:
         if stream_id not in self._stream_names:
             self._stream_names[stream_id] = str(self.client.get_stream(stream_id)["name"])
         return self._stream_names[stream_id]
@@ -264,7 +264,7 @@ class Bot:
             messages.text(language, "my_tasks_header", total=len(tasks), page=page, pages=pages)
         ]
         for index, task in enumerate(shown, start=(page - 1) * MY_TASKS_PAGE_SIZE + 1):
-            parts = [topic_link(self._stream_name(task.home_stream_id), task.topic_name)]
+            parts = [topic_link(self.stream_name(task.home_stream_id), task.topic_name)]
             if task.due_at is not None:
                 key = "my_tasks_overdue" if task.due_at < now else "my_tasks_due"
                 parts.append(messages.text(language, key, value=messages.format_when(task.due_at)))
@@ -356,29 +356,58 @@ class Bot:
         assignee: dict[str, Any],
         language: str,
     ) -> None:
-        if not self._ensure_topics_allowed(task.home_stream_id):
+        sender = {"full_name": message["sender_full_name"], "user_id": message["sender_id"]}
+        if not self.post_card(task, sender, assignee, language):
             self.reply(place, messages.text(language, "topics_disabled", number=task.number))
             return
-        sender = {"full_name": message["sender_full_name"], "user_id": message["sender_id"]}
-        dates = messages.format_dates(language, task.start_at, task.due_at)
+        link = topic_link(stream_name, task.topic_name)
+        self.reply(place, messages.text(language, "created", link=link, assignee=mention(assignee)))
+        self.notify_assignee(task, sender, assignee, stream_name, language)
+
+    def post_card(
+        self,
+        task: TaskSnapshot,
+        creator: dict[str, Any],
+        assignee: dict[str, Any] | None,
+        language: str,
+    ) -> bool:
+        """Posts the task's card in its topic; False if the channel has no topics."""
+        if not self._ensure_topics_allowed(task.home_stream_id):
+            return False
         card = messages.text(
             language,
             "card",
             topic=task.topic_name,
-            assignee=mention(assignee),
-            creator=mention(sender),
-            dates=dates,
+            assignee=(
+                mention(assignee) if assignee is not None else messages.text(language, "unassigned")
+            ),
+            creator=mention(creator),
+            dates=messages.format_dates(language, task.start_at, task.due_at),
             priority=messages.priority_label(language, task.priority),
         )
         card_id = self.client.send_stream_message(task.home_stream_id, task.topic_name, card)
         with self.transaction() as connection:
             TaskService(connection, self.access).attach_card(task.id, card_id)
-        link = topic_link(stream_name, task.topic_name)
-        self.reply(place, messages.text(language, "created", link=link, assignee=mention(assignee)))
-        if int(assignee["user_id"]) != int(message["sender_id"]):
-            self.client.send_direct_message(
-                [int(assignee["user_id"])],
-                messages.text(
-                    language, "assigned_to_you", creator=mention(sender), link=link, dates=dates
-                ),
-            )
+        return True
+
+    def notify_assignee(
+        self,
+        task: TaskSnapshot,
+        creator: dict[str, Any],
+        assignee: dict[str, Any],
+        stream_name: str,
+        language: str,
+    ) -> None:
+        """DMs the assignee about the task, unless they assigned it themselves."""
+        if int(assignee["user_id"]) == int(creator["user_id"]):
+            return
+        self.client.send_direct_message(
+            [int(assignee["user_id"])],
+            messages.text(
+                language,
+                "assigned_to_you",
+                creator=mention(creator),
+                link=topic_link(stream_name, task.topic_name),
+                dates=messages.format_dates(language, task.start_at, task.due_at),
+            ),
+        )

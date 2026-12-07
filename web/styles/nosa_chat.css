@@ -635,3 +635,31 @@ body,
         }
     }
 }
+
+/* Softer corners on Zulip's shared inputs, buttons and dialogs. */
+.input-element-wrapper .input-element,
+.pill-container,
+input.settings_text_input,
+.settings_url_input,
+.settings_select,
+.list_select,
+.settings-textarea,
+.modal_text_input,
+.modal_url_input,
+.modal_password_input,
+.modal-textarea,
+.dropdown-widget-button,
+.action-button {
+    /* 8px at 16px/1em */
+    border-radius: 0.5em;
+}
+
+.icon-button {
+    /* 6px at 16px/1em */
+    border-radius: 0.375em;
+}
+
+.modal__container {
+    /* 12px at 14px/1em */
+    border-radius: 0.8571em;
+}

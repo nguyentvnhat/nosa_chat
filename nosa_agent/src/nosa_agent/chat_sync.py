@@ -3,7 +3,8 @@
 Changes made in chat already answer there (bot.py); this does the same
 for the web app, after its transaction commits:
 
-- a new task gets its card in its topic, and the assignee a DM,
+- a new task gets its card in its topic, and the assignee a DM; the bot
+  joins the task's channel, so that "xong" there reaches it,
 - completing or reopening a task is announced in its topic (AT-E2-12),
 - a new assignee gets a DM,
 - a new title renames the task's topic, which the listener then
@@ -40,6 +41,8 @@ class ChatSync:
                 self._person(task.assignee_zulip_id) if task.assignee_zulip_id is not None else None
             )
             creator = self._person(actor_id)
+            if not self.bot.ensure_member(task.home_stream_id):
+                logger.warning("Task #%d is in a channel the bot cannot join", task.number)
             if not self.bot.post_card(task, creator, assignee, language):
                 logger.warning("Task #%d has no card: its channel has no topics", task.number)
                 return

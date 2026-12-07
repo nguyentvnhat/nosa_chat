@@ -243,6 +243,13 @@ class TaskService:
             if row.stream_id is not None and self.access.can_view_stream(actor_id, row.stream_id)
         ]
 
+    def board_stream_ids(self) -> list[int]:
+        """Channels with a board that is not archived."""
+        stream_ids = self.connection.execute(
+            select(Board.stream_id).where(Board.archived_at.is_(None)).order_by(Board.stream_id)
+        ).scalars()
+        return [stream_id for stream_id in stream_ids if stream_id is not None]
+
     def get_board(self, actor_id: int, board_id: int) -> tuple[BoardInfo, list[ColumnInfo]]:
         self.require_board_view(actor_id, board_id)
         row = self.connection.execute(

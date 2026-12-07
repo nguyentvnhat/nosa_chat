@@ -42,6 +42,7 @@ def run(config: Config) -> None:
         access=ZulipAccessChecker(client),
         language=lambda: listener.realm_default_language,
     )
+    bot.join_board_channels()
     listener = EventListener(client, DatabaseCheckpoint(engine), bot.handle)
     # Its own Zulip client, since it runs beside the listener's long polls.
     digest_client = ZulipClient(config.zulip)

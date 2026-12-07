@@ -48,6 +48,11 @@ TEXTS = {
         "my_tasks_overdue": "**quá hạn** {value}",
         "completed": ":check: {user} đã hoàn thành việc này.",
         "reopened": "↩️ {user} đã mở lại việc này.",
+        "not_member": (
+            "Lưu ý: {bot} chưa ở trong nhóm này nên chưa đọc được tin `xong` trong chủ đề "
+            "việc. Hãy thêm {bot} vào nhóm (Cài đặt nhóm → Thành viên). Trong lúc chờ, "
+            "bấm Hoàn thành trong [ứng dụng Việc](/viec/)."
+        ),
         "read_only": "Nhóm này đã được lưu trữ nên việc #{number} chỉ xem được, không đổi được.",
         "digest_header": "**Cập nhật các việc của bạn**",
         "digest_assigned": "{actors} giao việc cho {user}",
@@ -102,6 +107,11 @@ TEXTS = {
         "my_tasks_overdue": "**overdue** {value}",
         "completed": ":check: {user} completed this task.",
         "reopened": "↩️ {user} reopened this task.",
+        "not_member": (
+            "Note: {bot} isn't in this channel, so it can't read `xong` in task topics. "
+            "Add {bot} to the channel (channel settings → Subscribers). Until then, click "
+            "Hoàn thành in the [Việc app](/viec/)."
+        ),
         "read_only": "This channel is archived, so task #{number} is read-only.",
         "digest_header": "**Updates to your tasks**",
         "digest_assigned": "{actors} assigned it to {user}",

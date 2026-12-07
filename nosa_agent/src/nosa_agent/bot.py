@@ -358,6 +358,33 @@ class Bot:
         logger.info("Created task #%d", task.number)
         self.announce(task, message, place, stream_name, assignee, language)
 
+    def ensure_member(self, stream_id: int) -> bool:
+        """Joins the channel if needed; False if the bot cannot join it.
+
+        Zulip delivers messages that @-mention the bot even in channels
+        it is not in, so a task can be assigned there; but completing it
+        by typing "xong" in its topic needs the bot to read the channel.
+        """
+        if self.client.is_subscribed(self.user_id, stream_id):
+            return True
+        try:
+            self.client.subscribe_self(self.stream_name(stream_id))
+        except ZulipError as error:
+            logger.warning("Cannot join channel %d: %s", stream_id, error.code)
+            return False
+        logger.info("Joined channel %d, which has tasks", stream_id)
+        return True
+
+    def join_board_channels(self) -> None:
+        """Joins every channel with an active board, for tasks made before joining."""
+        with self.transaction() as connection:
+            stream_ids = TaskService(connection, self.access).board_stream_ids()
+        for stream_id in stream_ids:
+            try:
+                self.ensure_member(stream_id)
+            except ZulipError as error:
+                logger.warning("Cannot check channel %d: %s", stream_id, error.code)
+
     def _ensure_topics_allowed(self, stream_id: int) -> bool:
         """Lets the channel have topics, which task discussions need (ADR-013)."""
         stream = self.client.get_stream(stream_id)
@@ -384,7 +411,10 @@ class Bot:
             self.reply(place, messages.text(language, "topics_disabled", number=task.number))
             return
         link = topic_link(stream_name, task.topic_name)
-        self.reply(place, messages.text(language, "created", link=link, assignee=mention(assignee)))
+        created = messages.text(language, "created", link=link, assignee=mention(assignee))
+        if not self.ensure_member(task.home_stream_id):
+            created += "\n\n" + messages.text(language, "not_member", bot=self.name)
+        self.reply(place, created)
         self.notify_assignee(task, sender, assignee, stream_name, language)
 
     def post_card(

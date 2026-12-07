@@ -31,6 +31,9 @@ class FakeZulip:
         self.can_change_policy = True
         self.archived = False
         self.sent: list[tuple[str, Any, str]] = []
+        # Channels the bot is in, and whether it may join the others.
+        self.member_of = {STREAM_ID}
+        self.can_join = True
 
     def get_own_user(self) -> dict[str, Any]:
         return BOT
@@ -45,6 +48,15 @@ class FakeZulip:
             "topics_policy": self.topics_policy,
             "is_archived": self.archived,
         }
+
+    def is_subscribed(self, user_id: int, stream_id: int) -> bool:
+        assert user_id == BOT["user_id"]
+        return stream_id in self.member_of
+
+    def subscribe_self(self, stream_name: str) -> None:
+        if not self.can_join:
+            raise ZulipError("BAD_REQUEST", "Invalid channel name")
+        self.member_of.add(STREAM_ID)
 
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         if not self.can_change_policy:
@@ -222,6 +234,34 @@ def test_messages_without_bot_mention_are_ignored(connection: Connection, zulip:
     bot.handle(stream_event("@**Trợ lý** giao @**Lan** việc", sender=BOT, message_id=102))
     assert zulip.sent == []
     assert tasks(connection) == []
+
+
+def test_bot_joins_the_channel_of_a_new_task(connection: Connection, zulip: FakeZulip) -> None:
+    zulip.member_of = set()
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    assert zulip.member_of == {STREAM_ID}
+    reply = next(content for kind, where, content in zulip.sent if where == (STREAM_ID, "chung"))
+    assert "chưa ở trong nhóm" not in reply
+
+
+def test_task_in_a_channel_the_bot_cannot_join_says_so(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    zulip.member_of = set()
+    zulip.can_join = False
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    assert len(tasks(connection)) == 1
+    reply = next(content for kind, where, content in zulip.sent if where == (STREAM_ID, "chung"))
+    assert reply.startswith("Đã tạo việc")
+    assert "Trợ lý chưa ở trong nhóm này" in reply
+
+
+def test_bot_joins_channels_with_boards_on_start(connection: Connection, zulip: FakeZulip) -> None:
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    zulip.member_of = set()
+    bot.join_board_channels()
+    assert zulip.member_of == {STREAM_ID}
 
 
 def test_enables_topics_in_general_chat_channels(connection: Connection) -> None:

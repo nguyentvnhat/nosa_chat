@@ -277,6 +277,7 @@ from zerver.views.video_calls import (
     register_webex_user,
     register_zoom_user,
 )
+from zerver.views.web_app_manifest import web_app_manifest
 from zerver.views.welcome_bot_custom_message import send_test_welcome_bot_custom_message
 from zproject import dev_urls
 
@@ -854,6 +855,12 @@ urls += [
 # following the llms.txt specification (https://llmstxt.org/).
 urls += [
     path("llms.txt", llms_txt),
+]
+
+# The web app manifest lets phone browsers add Uway Chat to the home
+# screen and open it full screen.
+urls += [
+    path("manifest.webmanifest", web_app_manifest),
 ]
 
 # Incoming webhook URLs

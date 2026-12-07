@@ -6,6 +6,10 @@ Zulip's shared Vietnamese translation says "kênh" for a channel and
 channel, as chat apps familiar to Vietnamese users do, and "tổ" for a
 user group (NOSA_PLAN.md ADR-015, E4-T02; docs/nosa/glossary-vi.md).
 
+Zulip also writes some labels in capitals, like "DIRECT MESSAGES".
+Vietnamese in capitals, with its diacritics, reads as shouting, so
+Uway Chat writes those labels in sentence case.
+
 Translations synced from upstream use the shared terms, so run this
 again after every sync.  It is idempotent and only changes
 locale/vi; English strings are never touched (AT-E4-02).
@@ -32,6 +36,9 @@ PLACEHOLDERS = re.compile(r"<[^>]*>|\{\w+\}")
 # "tổ" already present (not "tổ chức", organization) means the string was
 # converted before; its "nhóm" now means a channel.
 ALREADY_APPLIED = re.compile(r"\btổ\b(?! chức)", re.IGNORECASE)
+# Labels like "DIRECT MESSAGES"; at least 4 letters, so that
+# abbreviations like "URL" keep their capitals.
+CAPITALIZED_LABEL = re.compile(r"[A-Z][A-Z ]{2,}[A-Z]")
 
 
 def _keep_case(replacement: str, match: re.Match[str]) -> str:
@@ -47,8 +54,17 @@ def _replace(pattern: str, replacement: str, text: str) -> str:
     return re.sub(pattern, lambda match: _keep_case(replacement, match), text, flags=re.IGNORECASE)
 
 
+def _sentence_case(msgstr: str) -> str:
+    # A line of django.po is `msgstr "..."`; only the quoted text changes.
+    start = msgstr.index('"') + 1 if msgstr.startswith("msgstr") else 0
+    text = msgstr[start:]
+    return msgstr[:start] + text[:1] + text[1:].lower()
+
+
 def apply_terms(source: str, msgstr: str) -> str:
     text = msgstr
+    if CAPITALIZED_LABEL.fullmatch(source):
+        text = _sentence_case(text)
     words = PLACEHOLDERS.sub("", source)
     if (
         USER_GROUP.search(words)

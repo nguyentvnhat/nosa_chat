@@ -99,6 +99,8 @@ class TaskOut(BaseModel):
     title: str
     description: str
     assignee_zulip_id: int | None
+    # With the assignee and moderators, may complete and reopen the task.
+    creator_zulip_id: int
     priority: str
     start_at: datetime | None
     due_at: datetime | None

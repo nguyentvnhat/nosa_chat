@@ -123,6 +123,7 @@ class TaskSnapshot:
     title: str
     description: str
     assignee_zulip_id: int | None
+    creator_zulip_id: int
     priority: str
     start_at: datetime | None
     due_at: datetime | None
@@ -149,6 +150,7 @@ _SNAPSHOT_COLUMNS = (
     Task.title,
     Task.description,
     Task.assignee_zulip_id,
+    Task.creator_zulip_id,
     Task.priority,
     Task.start_at,
     Task.due_at,
@@ -285,18 +287,11 @@ class TaskService:
 
     def _require_can_complete(self, actor_id: int, task: TaskSnapshot) -> None:
         """Completing or reopening is for the task's people and moderators."""
-        if actor_id in (task.assignee_zulip_id, self._creator(task.id)):
+        if actor_id in (task.assignee_zulip_id, task.creator_zulip_id):
             return
         if self.access.is_moderator(actor_id):
             return
         raise PermissionDeniedError(f"User {actor_id} cannot complete task {task.id}")
-
-    def _creator(self, task_id: int) -> int:
-        return int(
-            self.connection.execute(
-                select(Task.creator_zulip_id).where(Task.id == task_id)
-            ).scalar_one()
-        )
 
     def find_task_by_card(self, message_id: int) -> TaskSnapshot | None:
         task_id = self.connection.execute(

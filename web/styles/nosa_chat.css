@@ -598,3 +598,40 @@ body,
 .personal-menu-header .avatar-image {
     border-radius: 50%;
 }
+
+/* On phones, the text gets as much of the narrow screen as it can:
+   smaller avatars, and the message actions float over the bubble's
+   top corner instead of keeping a column free beside the text. */
+@media (width < $sm_min) {
+    :root {
+        /* 32px avatars in a 40px column at 16px/1em. */
+        --message-box-avatar-width: 2em;
+        --message-box-avatar-column-width: 2.5em;
+    }
+
+    .message-feed {
+        .messagebox-content:not(.is-me-message) {
+            grid-template-columns:
+                var(--message-box-avatar-column-width) minmax(0, 1fr)
+                0 0 0;
+        }
+
+        .message_controls {
+            position: absolute;
+            /* Placed by top and right in the message box rather than
+               in the grid's controls column. */
+            grid-area: auto;
+            top: -1em;
+            right: 0.5em;
+            z-index: 1;
+            border: 1px solid transparent;
+            border-radius: 0.5em;
+        }
+
+        .message_row:hover .message_controls {
+            background-color: var(--nosa-color-bubble);
+            border-color: var(--nosa-color-bubble-border);
+            box-shadow: var(--nosa-bubble-shadow);
+        }
+    }
+}

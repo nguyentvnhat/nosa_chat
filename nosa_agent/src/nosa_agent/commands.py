@@ -302,6 +302,14 @@ def parse_my_tasks(content: str) -> int | None:
 _DONE = re.compile(r"(?:da\s+)?xong(?:\s+roi)?|done")
 
 
+_HELP = re.compile(r"(?:tro\s+)?giup(?:\s+(?:voi|minh|toi))?|huong\s+dan|help")
+
+
+def is_help_message(content: str) -> bool:
+    """Whether the message asks the bot how to use it ("trợ giúp")."""
+    return _HELP.fullmatch(fold(content.strip()).strip(" .!?")) is not None
+
+
 def is_done_message(content: str) -> bool:
     """Whether a message in a task topic says the task is done ("xong")."""
     return _DONE.fullmatch(fold(content.strip()).strip(" .!")) is not None

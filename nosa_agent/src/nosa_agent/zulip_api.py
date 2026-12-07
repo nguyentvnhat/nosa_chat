@@ -138,6 +138,10 @@ class ZulipClient:
         body = self._call("GET", f"/users/{user_id}/subscriptions/{stream_id}")
         return bool(body["is_subscribed"])
 
+    def subscribe_self(self, stream_name: str) -> None:
+        """Joins a channel; fails for private channels the bot was not added to."""
+        self._call("POST", "/users/me/subscriptions", {"subscriptions": [{"name": stream_name}]})
+
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         self._call("PATCH", f"/streams/{stream_id}", {"topics_policy": topics_policy})
 

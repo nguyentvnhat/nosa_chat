@@ -505,3 +505,33 @@ def test_comment_events_have_their_own_name() -> None:
         return [chunk async for chunk in server_sent_events(changes, is_disconnected, lambda: None)]
 
     assert asyncio.run(collect())[1].startswith("event: comment\n")
+
+
+def test_watchers(client: TestClient, service: TaskService) -> None:
+    log_in(client)
+    task = make_task(service, STREAM)
+    path = f"{API_PREFIX}/tasks/{task.id}/watchers"
+    headers = {"X-CSRFToken": CSRF}
+    assert client.get(path).json() == []
+    assert client.put(f"{path}/{ALICE}", headers=headers).json() == [ALICE]
+    assert client.get(path).json() == [ALICE]
+    assert client.delete(f"{path}/{ALICE}", headers=headers).json() == []
+    # ALICE cannot see SECRET_STREAM, so cannot follow its tasks.
+    secret = make_task(service, SECRET_STREAM)
+    response = client.put(f"{API_PREFIX}/tasks/{secret.id}/watchers/{ALICE}", headers=headers)
+    assert response.status_code == 404
+
+
+def test_notification_settings(client: TestClient) -> None:
+    log_in(client)
+    path = f"{API_PREFIX}/settings"
+    headers = {"X-CSRFToken": CSRF}
+    assert client.get(path).json() == {"notification_level": "all"}
+    response = client.put(path, json={"notification_level": "assigned"}, headers=headers)
+    assert response.json() == {"notification_level": "assigned"}
+    assert client.get(path).json() == {"notification_level": "assigned"}
+    # Each user has their own level.
+    log_in(client, "bob-session")
+    assert client.get(path).json() == {"notification_level": "all"}
+    response = client.put(path, json={"notification_level": "loud"}, headers=headers)
+    assert response.status_code == 400

@@ -17,16 +17,19 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import Connection, case, func, insert, select, update
+from sqlalchemy import Connection, case, delete, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from nosa_agent.events import TaskChange, notify_task_changed
 from nosa_agent.store.models import (
     Board,
     BoardColumn,
+    Notification,
     Task,
     TaskEvent,
     TaskPriority,
     TaskStatus,
+    TaskWatcher,
 )
 
 
@@ -61,6 +64,8 @@ class HistoryEntry:
 
 # Fields that the Việc web app edits directly (E2-T11).
 EDITABLE_FIELDS = ("title", "description", "priority", "start_at", "due_at")
+# Changes that the task's people hear about in their digest (E2-T18).
+NOTIFIED_FIELDS = ("assignee_zulip_id", "due_at", "column_id")
 
 DEFAULT_COLUMNS = ("Cần làm", "Đang làm", "Chờ duyệt", "Xong")
 # Zulip's default max_topic_length.
@@ -133,6 +138,23 @@ class TaskSnapshot:
     done_at: datetime | None
     card_message_id: int | None
     version: int
+
+
+@dataclass(frozen=True)
+class QueuedChange:
+    """A change waiting for a recipient's digest, with the task it is about."""
+
+    id: int
+    task_id: int
+    actor_zulip_id: int
+    field: str
+    # JSON values as stored in task_events.
+    old_value: Any
+    new_value: Any
+    number: int
+    home_stream_id: int
+    topic_name: str
+    assignee_zulip_id: int | None
 
 
 def _to_json(value: Any) -> Any:
@@ -220,6 +242,13 @@ class TaskService:
             for row in rows
             if row.stream_id is not None and self.access.can_view_stream(actor_id, row.stream_id)
         ]
+
+    def board_stream_ids(self) -> list[int]:
+        """Channels with a board that is not archived."""
+        stream_ids = self.connection.execute(
+            select(Board.stream_id).where(Board.archived_at.is_(None)).order_by(Board.stream_id)
+        ).scalars()
+        return [stream_id for stream_id in stream_ids if stream_id is not None]
 
     def get_board(self, actor_id: int, board_id: int) -> tuple[BoardInfo, list[ColumnInfo]]:
         self.require_board_view(actor_id, board_id)
@@ -424,6 +453,11 @@ class TaskService:
             self.connection.execute(
                 update(Task).where(Task.id == task_id).values(topic_name=values["topic_name"])
             )
+            if assignee_zulip_id != actor_id:
+                # Whoever hands a task to someone else follows its progress.
+                self.connection.execute(
+                    insert(TaskWatcher).values(task_id=task_id, user_zulip_id=actor_id)
+                )
             self.connection.execute(
                 insert(TaskEvent).values(
                     task_id=task_id,
@@ -479,6 +513,11 @@ class TaskService:
                 for field, value in changed.items()
             ],
         )
+        for field in NOTIFIED_FIELDS:
+            if field in changed:
+                self._queue_notifications(
+                    actor_id, task, field, _to_json(getattr(task, field)), _to_json(changed[field])
+                )
         updated = _snapshot(self.connection, task.id)
         notify_task_changed(
             self.connection,
@@ -650,6 +689,125 @@ class TaskService:
             return self._apply(
                 actor_id, task, expected_version, {"assignee_zulip_id": assignee_zulip_id}
             )
+
+    def _queue_notifications(
+        self, actor_id: int, task: TaskSnapshot, field: str, old_value: Any, new_value: Any
+    ) -> None:
+        """Queues the change for the task's assignee and watchers (E2-T18).
+
+        Nobody hears about their own changes (AT-E2-38).  A new assignee
+        is told at once by the bot, so their digest skips the
+        assignment; the previous assignee hears that they lost the task.
+        """
+        people = set(self._watcher_ids(task.id))
+        if task.assignee_zulip_id is not None:
+            people.add(task.assignee_zulip_id)
+        if field == "assignee_zulip_id":
+            people.discard(new_value)
+        people.discard(actor_id)
+        if not people:
+            return
+        self.connection.execute(
+            insert(Notification),
+            [
+                {
+                    "recipient_zulip_id": recipient,
+                    "task_id": task.id,
+                    "actor_zulip_id": actor_id,
+                    "field": field,
+                    "old_value": old_value,
+                    "new_value": new_value,
+                }
+                for recipient in sorted(people)
+            ],
+        )
+
+    def note_comment(self, actor_id: int, task: TaskSnapshot, message_id: int) -> None:
+        """Queues a new message in the task's topic for the task's people."""
+        self._queue_notifications(actor_id, task, "comment", None, message_id)
+
+    def due_notification_recipients(self, queued_before: datetime) -> list[int]:
+        """Recipients whose oldest queued change is older than `queued_before`."""
+        return list(
+            self.connection.execute(
+                select(Notification.recipient_zulip_id)
+                .where(Notification.sent_at.is_(None))
+                .group_by(Notification.recipient_zulip_id)
+                .having(func.min(Notification.created_at) <= queued_before)
+                .order_by(Notification.recipient_zulip_id)
+            ).scalars()
+        )
+
+    def take_notifications(self, recipient: int) -> list[QueuedChange]:
+        """The recipient's queued changes, oldest first, marked as sent.
+
+        The rows stay locked until the transaction ends, so a digest
+        that fails to send rolls back and stays queued.
+        """
+        rows = self.connection.execute(
+            select(
+                Notification.id,
+                Notification.task_id,
+                Notification.actor_zulip_id,
+                Notification.field,
+                Notification.old_value,
+                Notification.new_value,
+                Task.number,
+                Task.home_stream_id,
+                Task.topic_name,
+                Task.assignee_zulip_id,
+            )
+            .join(Task, Task.id == Notification.task_id)
+            .where(Notification.recipient_zulip_id == recipient, Notification.sent_at.is_(None))
+            .order_by(Notification.id)
+            .with_for_update(of=Notification, skip_locked=True)
+        ).all()
+        changes = [QueuedChange(**row._asdict()) for row in rows]
+        self.connection.execute(
+            update(Notification)
+            .where(Notification.id.in_([change.id for change in changes]))
+            .values(sent_at=func.now())
+        )
+        return changes
+
+    def _watcher_ids(self, task_id: int) -> list[int]:
+        return list(
+            self.connection.execute(
+                select(TaskWatcher.user_zulip_id)
+                .where(TaskWatcher.task_id == task_id)
+                .order_by(TaskWatcher.created_at, TaskWatcher.user_zulip_id)
+            ).scalars()
+        )
+
+    def watchers(self, actor_id: int, task_id: int) -> list[int]:
+        """Who follows the task, in the order they started (E2-T13)."""
+        self.get_task(actor_id, task_id)
+        return self._watcher_ids(task_id)
+
+    def set_watching(self, actor_id: int, task_id: int, user_id: int, watching: bool) -> list[int]:
+        """Adds or removes a watcher; returns the watchers.
+
+        Anyone who can see the task may change who follows it, as with
+        the assignee; only people who can see its channel may follow it
+        (G8, AT-E2-25).  Following is not a change to the task, so it
+        neither bumps the version nor adds history.
+        """
+        with self.connection.begin_nested():
+            task = self._load_for_change(actor_id, task_id)
+            if watching:
+                self._require_view(user_id, task.home_stream_id)
+                self.connection.execute(
+                    pg_insert(TaskWatcher)
+                    .values(task_id=task_id, user_zulip_id=user_id)
+                    .on_conflict_do_nothing()
+                )
+            else:
+                self.connection.execute(
+                    delete(TaskWatcher).where(
+                        TaskWatcher.task_id == task_id, TaskWatcher.user_zulip_id == user_id
+                    )
+                )
+            return self._watcher_ids(task_id)
 
     def _complete(
         self, actor_id: int, task: TaskSnapshot, expected_version: int, done_column_id: int

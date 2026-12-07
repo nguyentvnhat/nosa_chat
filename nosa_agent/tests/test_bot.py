@@ -10,7 +10,7 @@ from sqlalchemy import Connection, func, select
 from nosa_agent.bot import Bot
 from nosa_agent.commands import TIMEZONE
 from nosa_agent.domain import TaskService
-from nosa_agent.store.models import Board, BoardColumn, Task
+from nosa_agent.store.models import Board, BoardColumn, Notification, Task
 from nosa_agent.zulip_api import ZulipError
 
 BOT: dict[str, Any] = {"user_id": 29, "full_name": "Trợ lý", "is_active": True}
@@ -31,6 +31,9 @@ class FakeZulip:
         self.can_change_policy = True
         self.archived = False
         self.sent: list[tuple[str, Any, str]] = []
+        # Channels the bot is in, and whether it may join the others.
+        self.member_of = {STREAM_ID}
+        self.can_join = True
 
     def get_own_user(self) -> dict[str, Any]:
         return BOT
@@ -45,6 +48,15 @@ class FakeZulip:
             "topics_policy": self.topics_policy,
             "is_archived": self.archived,
         }
+
+    def is_subscribed(self, user_id: int, stream_id: int) -> bool:
+        assert user_id == BOT["user_id"]
+        return stream_id in self.member_of
+
+    def subscribe_self(self, stream_name: str) -> None:
+        if not self.can_join:
+            raise ZulipError("BAD_REQUEST", "Invalid channel name")
+        self.member_of.add(STREAM_ID)
 
     def set_stream_topics_policy(self, stream_id: int, topics_policy: str) -> None:
         if not self.can_change_policy:
@@ -218,10 +230,80 @@ def test_direct_message_asks_to_use_a_channel(connection: Connection, zulip: Fak
 def test_messages_without_bot_mention_are_ignored(connection: Connection, zulip: FakeZulip) -> None:
     bot = make_bot(connection, zulip)
     bot.handle(stream_event("giao @**Lan** việc"))
-    bot.handle(stream_event("@**Trợ lý** chào", message_id=101))
     bot.handle(stream_event("@**Trợ lý** giao @**Lan** việc", sender=BOT, message_id=102))
     assert zulip.sent == []
     assert tasks(connection) == []
+
+
+@pytest.mark.parametrize("content", ["@**Trợ lý** trợ giúp", "@**Trợ lý** giúp?", "@**Trợ lý**"])
+def test_help_lists_the_commands(connection: Connection, zulip: FakeZulip, content: str) -> None:
+    make_bot(connection, zulip).handle(stream_event(content))
+    [(kind, where, reply)] = zulip.sent
+    assert (kind, where) == ("stream", (STREAM_ID, "chung"))
+    assert reply.startswith("Mình là **Trợ lý**")
+    assert "`việc của tôi`" in reply
+    assert "[ứng dụng Việc](/viec/)" in reply
+
+
+def test_messages_the_bot_does_not_understand_get_help(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** nhờ anh Bảo gửi lại file hợp đồng trước thứ 4 nhé"))
+    bot.handle(direct_event("giúp"))
+    bot.handle(direct_event("hôm nay tôi có những việc gì?"))
+    replies = [(kind, reply.split("\n")[0]) for kind, _, reply in zulip.sent]
+    assert replies == [
+        (
+            "stream",
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
+        ),
+        ("direct", "Mình là **Trợ lý**, hiện hiểu các lệnh sau:"),
+        (
+            "direct",
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
+        ),
+    ]
+    assert tasks(connection) == []
+
+
+def test_group_direct_messages_need_a_mention(connection: Connection, zulip: FakeZulip) -> None:
+    bot = make_bot(connection, zulip)
+    event = direct_event("Lan ơi chiều nay họp nhé")
+    event["message"]["display_recipient"].append({"id": LAN["user_id"]})
+    bot.handle(event)
+    assert zulip.sent == []
+    event["message"]["content"] = "@**Trợ lý** trợ giúp"
+    bot.handle(event)
+    assert len(zulip.sent) == 1
+
+
+def test_bot_joins_the_channel_of_a_new_task(connection: Connection, zulip: FakeZulip) -> None:
+    zulip.member_of = set()
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    assert zulip.member_of == {STREAM_ID}
+    reply = next(content for kind, where, content in zulip.sent if where == (STREAM_ID, "chung"))
+    assert "chưa ở trong nhóm" not in reply
+
+
+def test_task_in_a_channel_the_bot_cannot_join_says_so(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    zulip.member_of = set()
+    zulip.can_join = False
+    make_bot(connection, zulip).handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    assert len(tasks(connection)) == 1
+    reply = next(content for kind, where, content in zulip.sent if where == (STREAM_ID, "chung"))
+    assert reply.startswith("Đã tạo việc")
+    assert "Trợ lý chưa ở trong nhóm này" in reply
+
+
+def test_bot_joins_channels_with_boards_on_start(connection: Connection, zulip: FakeZulip) -> None:
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo giá"))
+    zulip.member_of = set()
+    bot.join_board_channels()
+    assert zulip.member_of == {STREAM_ID}
 
 
 def test_enables_topics_in_general_chat_channels(connection: Connection) -> None:
@@ -491,3 +573,22 @@ def test_info_logs_contain_no_message_or_task_content(
     logged = "\n".join(record.getMessage() for record in caplog.records)
     for content in [private_title, "gửi báo giá", task.topic_name, "Bí Mật", "Lan"]:
         assert content not in logged
+
+
+def test_messages_in_task_topics_are_queued_for_digests(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    bot, task, _ = created_task(connection, zulip)
+
+    def in_topic(sender: dict[str, Any], message_id: int) -> Any:
+        event = stream_event("Đã gửi bản nháp", message_id, sender)
+        event["message"]["subject"] = task.topic_name
+        return event
+
+    bot.handle(in_topic(LAN, 300))
+    bot.handle(in_topic(BOT, 301))
+    queued = connection.execute(
+        select(Notification.recipient_zulip_id, Notification.actor_zulip_id, Notification.field)
+    ).all()
+    # Iago assigned the task, so follows it; the bot's own posts are not comments.
+    assert [tuple(row) for row in queued] == [(IAGO["user_id"], LAN["user_id"], "comment")]

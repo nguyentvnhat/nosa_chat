@@ -44,7 +44,8 @@ from nosa_agent.domain import (
     VersionConflictError,
 )
 from nosa_agent.events import TaskChange, TaskChangeHub
-from nosa_agent.store.models import TaskPriority
+from nosa_agent.notifications import notification_level, set_notification_level
+from nosa_agent.store.models import NotificationLevel, TaskPriority
 from nosa_agent.web_api.auth import (
     CsrfError,
     NotAuthenticatedError,
@@ -475,6 +476,23 @@ def assign_task(
     )
 
 
+@router.get("/tasks/{task_id}/watchers")
+def task_watchers(task_id: int, user: User, service: Service) -> list[int]:
+    """Who follows the task besides its assignee, in the order they started."""
+    return service.watchers(user.user_id, task_id)
+
+
+@router.put("/tasks/{task_id}/watchers/{user_id}")
+def watch_task(task_id: int, user_id: int, user: User, service: Service) -> list[int]:
+    """Makes the user follow the task; they must be able to see its channel."""
+    return service.set_watching(user.user_id, task_id, user_id, watching=True)
+
+
+@router.delete("/tasks/{task_id}/watchers/{user_id}")
+def unwatch_task(task_id: int, user_id: int, user: User, service: Service) -> list[int]:
+    return service.set_watching(user.user_id, task_id, user_id, watching=False)
+
+
 @router.get("/tasks/{task_id}/history")
 def task_history(task_id: int, user: User, service: Service) -> list[HistoryOut]:
     return [HistoryOut.of(entry) for entry in service.task_history(user.user_id, task_id)]
@@ -484,6 +502,24 @@ def task_history(task_id: int, user: User, service: Service) -> list[HistoryOut]
 def my_tasks(user: User, service: Service) -> list[TaskOut]:
     """The user's active tasks on every board, as "việc của tôi" in chat lists them."""
     return [TaskOut.of(task) for task in service.open_tasks_assigned_to(user.user_id)]
+
+
+class SettingsOut(BaseModel):
+    notification_level: NotificationLevel
+
+
+@router.get("/settings")
+def get_settings(request: Request, user: User) -> SettingsOut:
+    with _services(request).transaction() as connection:
+        return SettingsOut(notification_level=notification_level(connection, user.user_id))
+
+
+@router.put("/settings")
+def put_settings(body: SettingsOut, request: Request, user: User) -> SettingsOut:
+    """Chooses which changes the user hears about in their digests (E2-T18)."""
+    with _services(request).transaction() as connection:
+        set_notification_level(connection, user.user_id, body.notification_level)
+    return body
 
 
 @router.get("/people")

@@ -177,6 +177,24 @@ export const assign_task = async (task: Task, assignee_zulip_id: number | null):
         assignee_zulip_id,
     });
 
+export const get_watchers = async (task_id: number): Promise<number[]> =>
+    request("GET", `/tasks/${task_id}/watchers`);
+
+/** Makes the user follow the task, or stop following it; returns the watchers. */
+export const set_watching = async (
+    task_id: number,
+    user_id: number,
+    watching: boolean,
+): Promise<number[]> =>
+    request(watching ? "PUT" : "DELETE", `/tasks/${task_id}/watchers/${user_id}`);
+
+export type NotificationLevel = "all" | "assigned" | "none";
+export type Settings = {notification_level: NotificationLevel};
+
+export const get_settings = async (): Promise<Settings> => request("GET", "/settings");
+export const put_settings = async (settings: Settings): Promise<Settings> =>
+    request("PUT", "/settings", settings);
+
 export type TaskEvent = {task_id: number; board_id: number; version: number};
 
 export function watch_board(

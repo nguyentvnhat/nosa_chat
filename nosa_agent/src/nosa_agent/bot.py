@@ -17,6 +17,7 @@ from nosa_agent.commands import (
     CommandError,
     fold,
     is_done_message,
+    is_help_message,
     parse_assign,
     parse_my_tasks,
     render_error,
@@ -134,7 +135,11 @@ class Bot:
                 return
             place = Place(int(message["stream_id"]), str(message["subject"]))
         else:
-            content = message["content"] if content is None else content
+            if content is None:
+                if len(message.get("display_recipient", [])) > 2:
+                    # People talking among themselves with the bot listening.
+                    return
+                content = message["content"]
             place = Place(None, None, (sender_id,))
 
         language = self.language()
@@ -143,8 +148,19 @@ class Bot:
             # Always private, even when asked in a channel.
             self.client.send_direct_message([sender_id], self.my_tasks(sender_id, page, language))
             return
+        if is_help_message(content) or not content.strip():
+            self.reply(place, messages.text(language, "help", bot=self.name))
+            return
         command = parse_assign(content, self.now())
         if command is None:
+            # The message was addressed to the bot, so silence would
+            # leave the sender guessing.
+            self.reply(
+                place,
+                messages.text(language, "not_understood")
+                + "\n\n"
+                + messages.text(language, "help", bot=self.name),
+            )
             return
         if isinstance(command, CommandError):
             self.reply(place, render_error(command, language))
@@ -155,12 +171,18 @@ class Bot:
         self.assign(command, message, place, place.stream_id, language)
 
     def note_comment(self, message: dict[str, Any]) -> None:
-        """Tells Việc boards about a new message in a task's topic (E2-T16)."""
+        """Tells others about a new message in a task's topic.
+
+        Open Việc boards show it (E2-T16), and the task's people find it
+        in their next digest (E2-T18).
+        """
         with self.transaction() as connection:
-            task = TaskService(connection, self.access).find_task_by_topic(
-                int(message["stream_id"]), str(message["subject"])
-            )
+            service = TaskService(connection, self.access)
+            task = service.find_task_by_topic(int(message["stream_id"]), str(message["subject"]))
             if task is not None:
+                sender_id = int(message["sender_id"])
+                if sender_id != self.user_id:
+                    service.note_comment(sender_id, task, int(message["id"]))
                 notify_task_changed(
                     connection,
                     TaskChange(
@@ -168,11 +190,15 @@ class Bot:
                     ),
                 )
 
-    def post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
+    def post_in_task_topic(
+        self, task: TaskSnapshot, key: str, user_id: int, **params: object
+    ) -> None:
         user = self.directory.find("", user_id)
         name = mention(user[0]) if user else f"@**|{user_id}**"
         self.client.send_stream_message(
-            task.home_stream_id, task.topic_name, messages.text(self.language(), key, user=name)
+            task.home_stream_id,
+            task.topic_name,
+            messages.text(self.language(), key, user=name, **params),
         )
 
     def _complete(self, user_id: int, task: TaskSnapshot, place: Place | None = None) -> None:
@@ -352,6 +378,33 @@ class Bot:
         logger.info("Created task #%d", task.number)
         self.announce(task, message, place, stream_name, assignee, language)
 
+    def ensure_member(self, stream_id: int) -> bool:
+        """Joins the channel if needed; False if the bot cannot join it.
+
+        Zulip delivers messages that @-mention the bot even in channels
+        it is not in, so a task can be assigned there; but completing it
+        by typing "xong" in its topic needs the bot to read the channel.
+        """
+        if self.client.is_subscribed(self.user_id, stream_id):
+            return True
+        try:
+            self.client.subscribe_self(self.stream_name(stream_id))
+        except ZulipError as error:
+            logger.warning("Cannot join channel %d: %s", stream_id, error.code)
+            return False
+        logger.info("Joined channel %d, which has tasks", stream_id)
+        return True
+
+    def join_board_channels(self) -> None:
+        """Joins every channel with an active board, for tasks made before joining."""
+        with self.transaction() as connection:
+            stream_ids = TaskService(connection, self.access).board_stream_ids()
+        for stream_id in stream_ids:
+            try:
+                self.ensure_member(stream_id)
+            except ZulipError as error:
+                logger.warning("Cannot check channel %d: %s", stream_id, error.code)
+
     def _ensure_topics_allowed(self, stream_id: int) -> bool:
         """Lets the channel have topics, which task discussions need (ADR-013)."""
         stream = self.client.get_stream(stream_id)
@@ -378,7 +431,10 @@ class Bot:
             self.reply(place, messages.text(language, "topics_disabled", number=task.number))
             return
         link = topic_link(stream_name, task.topic_name)
-        self.reply(place, messages.text(language, "created", link=link, assignee=mention(assignee)))
+        created = messages.text(language, "created", link=link, assignee=mention(assignee))
+        if not self.ensure_member(task.home_stream_id):
+            created += "\n\n" + messages.text(language, "not_member", bot=self.name)
+        self.reply(place, created)
         self.notify_assignee(task, sender, assignee, stream_name, language)
 
     def post_card(

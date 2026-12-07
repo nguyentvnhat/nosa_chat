@@ -491,3 +491,17 @@ def test_changes_commit_before_the_response_and_chat(
     assert post(client, f"/boards/{board_id}/tasks", {"title": "Gọi khách"}).status_code == 200
     assert order.index("commit") < order.index("response")
     assert order.index("commit") < order.index("chat")
+
+
+def test_comment_events_have_their_own_name() -> None:
+    async def collect() -> list[str]:
+        changes: asyncio.Queue[TaskChange] = asyncio.Queue()
+        changes.put_nowait(TaskChange(7, 3, 2, STREAM, kind="comment"))
+        disconnected = iter([False, True])
+
+        async def is_disconnected() -> bool:
+            return next(disconnected)
+
+        return [chunk async for chunk in server_sent_events(changes, is_disconnected, lambda: None)]
+
+    assert asyncio.run(collect())[1].startswith("event: comment\n")

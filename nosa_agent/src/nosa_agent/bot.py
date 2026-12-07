@@ -30,6 +30,7 @@ from nosa_agent.domain import (
     TaskService,
     TaskSnapshot,
 )
+from nosa_agent.events import TaskChange, notify_task_changed
 from nosa_agent.zulip_api import ZulipClient, ZulipError
 
 logger = logging.getLogger(__name__)
@@ -120,6 +121,8 @@ class Bot:
         if event.get("type") != "message":
             return
         message = event["message"]
+        if message["type"] == "stream" and not event.get("backfilled"):
+            self.note_comment(message)
         sender_id = int(message["sender_id"])
         if sender_id == self.user_id:
             return
@@ -150,6 +153,20 @@ class Bot:
             self.reply(place, messages.text(language, "assign_in_channel"))
             return
         self.assign(command, message, place, place.stream_id, language)
+
+    def note_comment(self, message: dict[str, Any]) -> None:
+        """Tells Việc boards about a new message in a task's topic (E2-T16)."""
+        with self.transaction() as connection:
+            task = TaskService(connection, self.access).find_task_by_topic(
+                int(message["stream_id"]), str(message["subject"])
+            )
+            if task is not None:
+                notify_task_changed(
+                    connection,
+                    TaskChange(
+                        task.id, task.board_id, task.version, task.home_stream_id, kind="comment"
+                    ),
+                )
 
     def post_in_task_topic(self, task: TaskSnapshot, key: str, user_id: int) -> None:
         user = self.directory.find("", user_id)

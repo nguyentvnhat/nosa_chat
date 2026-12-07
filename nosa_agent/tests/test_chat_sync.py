@@ -1,11 +1,13 @@
 from typing import Any
 
+import pytest
 from sqlalchemy import Connection
 
 from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.domain import TaskService
+from nosa_agent.events import TaskChange
 from nosa_agent.zulip_api import ZulipError
-from test_bot import IAGO, LAN, STREAM_ID, FakeAccess, FakeZulip, make_bot
+from test_bot import BOT, IAGO, LAN, STREAM_ID, FakeAccess, FakeZulip, make_bot
 
 
 class RenamingZulip(FakeZulip):
@@ -125,3 +127,42 @@ def test_realm_language_is_cached() -> None:
     now[0] = RealmLanguage.CACHE_SECONDS - 1
     assert language() == "en"
     assert (zulip.registered, zulip.deleted) == (1, ["q1"])
+
+
+def test_topic_messages_are_comment_events(
+    connection: Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """E2-T16: an open task panel hears of new messages in the task's topic."""
+    sent: list[TaskChange] = []
+    monkeypatch.setattr(
+        "nosa_agent.bot.notify_task_changed", lambda connection, change: sent.append(change)
+    )
+    zulip, _, service, board_id = setup(connection)
+    bot = make_bot(connection, zulip)
+    task, _ = service.create_task(
+        IAGO["user_id"], board_id=board_id, title="Gọi khách", home_stream_id=STREAM_ID
+    )
+
+    def message(topic: str, sender: dict[str, Any] = LAN, **extra: object) -> dict[str, Any]:
+        return {
+            "type": "message",
+            "message": {
+                "id": 500,
+                "type": "stream",
+                "stream_id": STREAM_ID,
+                "display_recipient": "Kinh doanh",
+                "subject": topic,
+                "sender_id": sender["user_id"],
+                "sender_full_name": sender["full_name"],
+                "content": "Đã gọi, chờ báo giá",
+            },
+            **extra,
+        }
+
+    bot.handle(message(task.topic_name))
+    # The bot's own messages are comments too, such as "đã hoàn thành".
+    bot.handle(message(task.topic_name, sender=BOT))
+    bot.handle(message("chung"))
+    bot.handle(message(task.topic_name, backfilled=True))
+    expected = TaskChange(task.id, board_id, task.version, STREAM_ID, kind="comment")
+    assert sent == [expected, expected]

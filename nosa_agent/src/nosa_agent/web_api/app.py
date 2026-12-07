@@ -359,18 +359,19 @@ async def server_sent_events(
             except asyncio.TimeoutError:
                 yield ": keepalive\n\n"
                 continue
-            yield f"event: task\ndata: {json.dumps(change.to_json())}\n\n"
+            yield f"event: {change.kind}\ndata: {json.dumps(change.to_json())}\n\n"
     finally:
         unsubscribe()
 
 
 @router.get("/boards/{board_id}/events", response_class=StreamingResponse)
 async def board_events(board_id: int, request: Request, user: User) -> StreamingResponse:
-    """Server-sent `task` events, one per change to a task on the board.
+    """Server-sent `task` events, one per change to a task on the board,
+    and `comment` events, one per new message in a task's topic.
 
     Each event's data is {"task_id", "board_id", "version"}; fetch the
-    task to see what changed.  A task the user can no longer see then
-    answers 404.
+    task, or its topic's messages, to see what changed.  A task the user
+    can no longer see then answers 404.
     """
     services = _services(request)
     with services.transaction() as connection:

@@ -8,7 +8,9 @@ to the browsers watching that task's board, if the viewer can see the
 task's home channel (G8, AT-E2-07).
 
 A change carries only ids and the new version; browsers fetch the task
-through the API, which applies the usual permission checks.
+through the API, which applies the usual permission checks.  New
+messages in a task's topic are sent the same way, as comments, so that
+an open task panel shows them without polling Zulip.
 """
 
 import json
@@ -42,6 +44,9 @@ class TaskChange:
     # Set when the task moved out of this channel, so that viewers who
     # can see only the old channel learn that the task left.
     old_home_stream_id: int | None = None
+    # "task" for a change to the task itself, "comment" for a new message
+    # in its topic, which leaves the task's version as it was.
+    kind: str = "task"
 
     def to_json(self) -> dict[str, int]:
         return {
@@ -57,6 +62,7 @@ def notify_task_changed(connection: Connection, change: TaskChange) -> None:
             **change.to_json(),
             "home_stream_id": change.home_stream_id,
             "old_home_stream_id": change.old_home_stream_id,
+            "kind": change.kind,
         }
     )
     connection.execute(select(func.pg_notify(CHANNEL, payload)))

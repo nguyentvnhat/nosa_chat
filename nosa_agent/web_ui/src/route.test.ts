@@ -92,3 +92,22 @@ describe("datetime inputs", () => {
         expect(from_input_value("")).toBe(null);
     });
 });
+
+describe("with_emoji", () => {
+    it("turns Zulip's emoji spans into characters", async () => {
+        const {with_emoji} = await import("./format");
+        expect(
+            with_emoji('<p><span class="emoji emoji-2705" title="check">:check:</span> xong</p>'),
+        ).toBe('<p><span class="emoji emoji-2705" title="check">✅</span> xong</p>');
+        expect(with_emoji('<span class="emoji emoji-1f468-200d-1f4bb">:x:</span>')).toBe(
+            '<span class="emoji emoji-1f468-200d-1f4bb">👨‍💻</span>',
+        );
+        // As Zulip's server renders it, with other attributes first.
+        expect(
+            with_emoji(
+                '<span aria-label="check" class="emoji emoji-2705" role="img">:check:</span>',
+            ),
+        ).toBe('<span aria-label="check" class="emoji emoji-2705" role="img">✅</span>');
+        expect(with_emoji("<p>không có emoji</p>")).toBe("<p>không có emoji</p>");
+    });
+});

@@ -128,3 +128,19 @@ export const FIELD_LABELS: Record<string, string> = {
     topic_name: "chủ đề chat",
     home_stream_id: "nhóm",
 };
+
+/**
+ * Zulip's rendered HTML, with its emoji as characters.
+ *
+ * Zulip writes a Unicode emoji as <span class="emoji emoji-2705">:check:</span>
+ * and shows it with its own sprite sheet, which this app does not load.
+ */
+export function with_emoji(html: string): string {
+    return html.replaceAll(
+        /(<span [^>]*class="emoji emoji-([\da-f]+(?:-[\da-f]+)*)"[^>]*>)[^<]*(<\/span>)/g,
+        (_match, open: string, code: string, close: string) =>
+            open +
+            String.fromCodePoint(...code.split("-").map((hex) => Number.parseInt(hex, 16))) +
+            close,
+    );
+}

@@ -6,7 +6,12 @@ export type Priority = "urgent" | "high" | "medium" | "low";
 export const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low"];
 
 export type Me = {user_id: number; full_name: string; role: number; csrf_token: string};
-export type Person = {user_id: number; full_name: string; avatar_url: string | null};
+export type Person = {
+    user_id: number;
+    full_name: string;
+    avatar_url: string | null;
+    is_bot?: boolean;
+};
 export type Board = {id: number; name: string; stream_id: number | null; archived: boolean};
 export type Column = {
     id: number;
@@ -173,10 +178,17 @@ export const assign_task = async (task: Task, assignee_zulip_id: number | null):
 
 export type TaskEvent = {task_id: number; board_id: number; version: number};
 
-export function watch_board(board_id: number, on_change: (event: TaskEvent) => void): () => void {
+export function watch_board(
+    board_id: number,
+    on_change: (event: TaskEvent) => void,
+    on_comment: (event: TaskEvent) => void,
+): () => void {
     const source = new EventSource(`${API}/boards/${board_id}/events`);
     source.addEventListener("task", (event) => {
         on_change(JSON.parse((event as MessageEvent<string>).data) as TaskEvent);
+    });
+    source.addEventListener("comment", (event) => {
+        on_comment(JSON.parse((event as MessageEvent<string>).data) as TaskEvent);
     });
     return () => {
         source.close();
@@ -196,4 +208,84 @@ export async function render_markdown(content: string): Promise<string> {
         throw new Error("Could not render Markdown");
     }
     return data.rendered;
+}
+
+// Comments and files live in the task's chat topic (ADR-008), so the
+// browser calls Zulip's API directly with the user's session: comments
+// are sent under the user's own name (AT-E2-34), and a file is visible
+// to whoever can see the topic (AT-E2-29).
+
+export type Comment = {
+    id: number;
+    sender_id: number;
+    sender_full_name: string;
+    avatar_url: string | null;
+    timestamp: number;
+    // Rendered and sanitized by Zulip's Markdown processor.
+    content: string;
+};
+
+async function zulip<T>(
+    method: string,
+    path: string,
+    body?: FormData | URLSearchParams,
+): Promise<T> {
+    const response = await fetch(`/json${path}`, {
+        method,
+        credentials: "same-origin",
+        headers: method === "GET" ? {} : {"X-CSRFToken": csrf_token},
+        body,
+    });
+    if (response.status === 401) {
+        window.location.assign(login_url());
+    }
+    const data = (await response.json()) as {result: string; msg?: string; code?: string};
+    if (data.result !== "success") {
+        throw new ApiError(response.status, data.code ?? "BAD_REQUEST", data.msg ?? "");
+    }
+    return data as T;
+}
+
+function topic_narrow(stream_id: number, topic: string): string {
+    return JSON.stringify([
+        {operator: "channel", operand: stream_id},
+        {operator: "topic", operand: topic},
+    ]);
+}
+
+export async function get_comments(task: Task): Promise<Comment[]> {
+    const params = new URLSearchParams({
+        anchor: "newest",
+        num_before: "200",
+        num_after: "0",
+        narrow: topic_narrow(task.home_stream_id, task.topic_name),
+    });
+    const data = await zulip<{messages: Comment[]}>("GET", `/messages?${params}`);
+    return data.messages;
+}
+
+export async function send_comment(task: Task, content: string): Promise<void> {
+    await zulip(
+        "POST",
+        "/messages",
+        new URLSearchParams({
+            type: "stream",
+            to: String(task.home_stream_id),
+            topic: task.topic_name,
+            content,
+        }),
+    );
+}
+
+/** Uploads a file to Zulip; it is attached to the topic once a message links it. */
+export async function upload_file(file: File): Promise<{url: string; filename: string}> {
+    const form = new FormData();
+    form.append("file", file);
+    return zulip("POST", "/user_uploads", form);
+}
+
+/** Markdown linking an uploaded file, shown inline by Zulip when it is an image. */
+export function file_markdown(upload: {url: string; filename: string}): string {
+    const name = upload.filename.replaceAll(/[[\]]/g, "");
+    return `[${name}](${upload.url})`;
 }

@@ -27,7 +27,10 @@ import {
     from_input_value,
     PRIORITY_LABELS,
     to_input_value,
+    with_emoji,
 } from "./format";
+import {Comments} from "./Comments";
+import {MarkdownEditor} from "./MarkdownEditor";
 import {Avatar} from "./ui";
 
 type Props = {
@@ -38,6 +41,8 @@ type Props = {
     people: Map<number, Person>;
     // Bumped when a realtime event says this task changed.
     revision: number;
+    // Bumped when a message arrives in this task's topic.
+    comment_revision: number;
     on_close: () => void;
     on_saved: (task: Task) => void;
 };
@@ -99,6 +104,7 @@ export function TaskDetail({
     members,
     people,
     revision,
+    comment_revision,
     on_close,
     on_saved,
 }: Props) {
@@ -465,15 +471,14 @@ export function TaskDetail({
                 <h3>Mô tả</h3>
                 {editing_description ? (
                     <>
-                        <textarea
-                            className="description-input"
+                        <MarkdownEditor
+                            id={`description-${task.id}`}
+                            label="Mô tả"
                             value={description}
+                            on_change={set_description}
                             rows={8}
-                            autoFocus
-                            placeholder="Viết mô tả, hỗ trợ Markdown như trong chat"
-                            onChange={(event) => {
-                                set_description(event.target.value);
-                            }}
+                            auto_focus
+                            placeholder="Viết mô tả: mục tiêu, các bước, link tài liệu…"
                         />
                         <div className="actions">
                             <button
@@ -506,7 +511,9 @@ export function TaskDetail({
                             // Rendered and sanitized by Zulip's Markdown processor.
                             <div
                                 className="rendered-markdown"
-                                dangerouslySetInnerHTML={{__html: rendered}}
+                                dangerouslySetInnerHTML={{
+                                    __html: with_emoji(rendered),
+                                }}
                             />
                         ) : (
                             <p className="plain-description">
@@ -526,6 +533,13 @@ export function TaskDetail({
                     </>
                 )}
             </section>
+
+            <Comments
+                task={task}
+                people={people}
+                read_only={read_only}
+                revision={comment_revision}
+            />
 
             <section className="history">
                 <h3>Lịch sử</h3>

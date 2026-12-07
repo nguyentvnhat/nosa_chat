@@ -76,6 +76,9 @@ export function BoardPage({me, route, people, navigate}: Props) {
     const [error, set_error] = useState("");
     const [toast, set_toast] = useState("");
     const [revisions, set_revisions] = useState<Map<number, number>>(new Map());
+    const [comment_revisions, set_comment_revisions] = useState<
+        Map<number, number>
+    >(new Map());
     const [creating, set_creating] = useState(false);
 
     async function refresh_task(task_id: number): Promise<void> {
@@ -120,18 +123,29 @@ export function BoardPage({me, route, people, navigate}: Props) {
             },
         );
         // Realtime changes from other people, the bot, and other tabs (E2-T04).
-        const stop = watch_board(board_id, (event) => {
-            set_tasks((current) => {
-                const known = current.find((t) => t.id === event.task_id);
-                if (known === undefined || known.version < event.version) {
-                    void refresh_task(event.task_id);
-                    set_revisions((previous) =>
-                        new Map(previous).set(event.task_id, event.version),
-                    );
-                }
-                return current;
-            });
-        });
+        const stop = watch_board(
+            board_id,
+            (event) => {
+                set_tasks((current) => {
+                    const known = current.find((t) => t.id === event.task_id);
+                    if (known === undefined || known.version < event.version) {
+                        void refresh_task(event.task_id);
+                        set_revisions((previous) =>
+                            new Map(previous).set(event.task_id, event.version),
+                        );
+                    }
+                    return current;
+                });
+            },
+            (event) => {
+                set_comment_revisions((previous) =>
+                    new Map(previous).set(
+                        event.task_id,
+                        (previous.get(event.task_id) ?? 0) + 1,
+                    ),
+                );
+            },
+        );
         return () => {
             cancelled = true;
             stop();
@@ -346,6 +360,7 @@ export function BoardPage({me, route, people, navigate}: Props) {
                     members={members}
                     people={people}
                     revision={revisions.get(route.task_id) ?? 0}
+                    comment_revision={comment_revisions.get(route.task_id) ?? 0}
                     on_close={() => {
                         navigate({...route, task_id: null});
                     }}

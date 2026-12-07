@@ -750,6 +750,67 @@ textarea {
     align-items: center;
 }
 
+.watchers-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.watchers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        max-width: 100%;
+        padding: 2px 2px 2px 4px;
+        border-radius: 999px;
+        background: var(--surface);
+    }
+}
+
+.watcher-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.remove-watcher {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1;
+
+    &:hover {
+        background: var(--border);
+        color: var(--text);
+    }
+}
+
+.watcher-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+
+    select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
 /* Markdown editor */
 
 .markdown-editor {

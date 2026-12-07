@@ -133,6 +133,18 @@ class Task(Base):
     version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
+class TaskWatcher(Base):
+    """People who follow a task besides its assignee (E2-T13)."""
+
+    __tablename__ = "task_watchers"
+
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_zulip_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TaskEvent(Base):
     """History of every change to a task.
 

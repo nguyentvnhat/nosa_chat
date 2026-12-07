@@ -17,9 +17,11 @@ import {
     complete_task,
     get_history,
     get_task,
+    get_watchers,
     move_task,
     render_markdown,
     reopen_task,
+    set_watching,
     update_task,
 } from "./api";
 import {
@@ -84,6 +86,7 @@ export function TaskDetail({
 }: Props) {
     const [task, set_task] = useState<Task | null>(null);
     const [history, set_history] = useState<HistoryEntry[]>([]);
+    const [watchers, set_watchers] = useState<number[]>([]);
     const [missing, set_missing] = useState(false);
     const [notice, set_notice] = useState("");
     const [title, set_title] = useState("");
@@ -101,7 +104,12 @@ export function TaskDetail({
             set_description(fresh.description);
             set_start(to_input_value(fresh.start_at));
             set_due(to_input_value(fresh.due_at));
-            set_history(await get_history(task_id));
+            const [fresh_history, fresh_watchers] = await Promise.all([
+                get_history(task_id),
+                get_watchers(task_id),
+            ]);
+            set_history(fresh_history);
+            set_watchers(fresh_watchers);
             set_missing(false);
         } catch (error) {
             if (error instanceof ApiError && error.status === 404) {
@@ -181,6 +189,19 @@ export function TaskDetail({
         void save(async (current) => update_task(current, changes));
     }
 
+    async function watch(user_id: number, watching: boolean): Promise<void> {
+        try {
+            set_watchers(await set_watching(task_id, user_id, watching));
+            set_notice("");
+        } catch (error) {
+            if (error instanceof ApiError) {
+                set_notice(error.msg_vi());
+            } else {
+                throw error;
+            }
+        }
+    }
+
     if (missing) {
         return (
             <aside className="task-detail" aria-label="Chi tiết việc">
@@ -219,6 +240,13 @@ export function TaskDetail({
         .map((id) => people.get(id))
         .filter((person): person is Person => person !== undefined)
         .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"));
+    // The assignee hears about the task anyway.
+    const watcher_options = members
+        .filter((id) => !watchers.includes(id) && id !== task.assignee_zulip_id)
+        .map((id) => people.get(id))
+        .filter((person): person is Person => person !== undefined)
+        .sort((a, b) => a.full_name.localeCompare(b.full_name, "vi"));
+    const watching = watchers.includes(me.user_id);
 
     return (
         <aside className="task-detail" aria-label="Chi tiết việc">
@@ -363,6 +391,80 @@ export function TaskDetail({
                             </option>
                         ))}
                     </select>
+                </dd>
+                <dt>
+                    <label htmlFor="task-watcher">Theo dõi</label>
+                </dt>
+                <dd className="watchers-field">
+                    {watchers.length > 0 && (
+                        <ul className="watchers">
+                            {watchers.map((id) => {
+                                const name =
+                                    people.get(id)?.full_name ?? "Ai đó";
+                                return (
+                                    <li key={id}>
+                                        <Avatar
+                                            person={people.get(id)}
+                                            size={20}
+                                        />
+                                        <span className="watcher-name">
+                                            {name}
+                                        </span>
+                                        {!read_only && (
+                                            <button
+                                                type="button"
+                                                className="remove-watcher"
+                                                aria-label={`Bỏ ${name} khỏi người theo dõi`}
+                                                title="Bỏ theo dõi"
+                                                onClick={() => {
+                                                    void watch(id, false);
+                                                }}
+                                            >
+                                                ×
+                                            </button>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                    {!read_only && (
+                        <div className="watcher-actions">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    void watch(me.user_id, !watching);
+                                }}
+                            >
+                                {watching ? "Bỏ theo dõi" : "Theo dõi"}
+                            </button>
+                            {watcher_options.length > 0 && (
+                                <select
+                                    id="task-watcher"
+                                    value=""
+                                    onChange={(event) => {
+                                        void watch(
+                                            Number(event.target.value),
+                                            true,
+                                        );
+                                    }}
+                                >
+                                    <option value="">Thêm người…</option>
+                                    {watcher_options.map((person) => (
+                                        <option
+                                            key={person.user_id}
+                                            value={person.user_id}
+                                        >
+                                            {person.full_name}
+                                        </option>
+                                    ))}
+                                </select>
+                            )}
+                        </div>
+                    )}
+                    {read_only && watchers.length === 0 && (
+                        <span className="placeholder">Chưa có ai.</span>
+                    )}
                 </dd>
                 <dt>
                     <label htmlFor="task-priority">Ưu tiên</label>

@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import Connection, case, func, insert, select, update
+from sqlalchemy import Connection, case, delete, func, insert, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from nosa_agent.events import TaskChange, notify_task_changed
 from nosa_agent.store.models import (
@@ -27,6 +28,7 @@ from nosa_agent.store.models import (
     TaskEvent,
     TaskPriority,
     TaskStatus,
+    TaskWatcher,
 )
 
 
@@ -424,6 +426,11 @@ class TaskService:
             self.connection.execute(
                 update(Task).where(Task.id == task_id).values(topic_name=values["topic_name"])
             )
+            if assignee_zulip_id != actor_id:
+                # Whoever hands a task to someone else follows its progress.
+                self.connection.execute(
+                    insert(TaskWatcher).values(task_id=task_id, user_zulip_id=actor_id)
+                )
             self.connection.execute(
                 insert(TaskEvent).values(
                     task_id=task_id,
@@ -650,6 +657,45 @@ class TaskService:
             return self._apply(
                 actor_id, task, expected_version, {"assignee_zulip_id": assignee_zulip_id}
             )
+
+    def _watcher_ids(self, task_id: int) -> list[int]:
+        return list(
+            self.connection.execute(
+                select(TaskWatcher.user_zulip_id)
+                .where(TaskWatcher.task_id == task_id)
+                .order_by(TaskWatcher.created_at, TaskWatcher.user_zulip_id)
+            ).scalars()
+        )
+
+    def watchers(self, actor_id: int, task_id: int) -> list[int]:
+        """Who follows the task, in the order they started (E2-T13)."""
+        self.get_task(actor_id, task_id)
+        return self._watcher_ids(task_id)
+
+    def set_watching(self, actor_id: int, task_id: int, user_id: int, watching: bool) -> list[int]:
+        """Adds or removes a watcher; returns the watchers.
+
+        Anyone who can see the task may change who follows it, as with
+        the assignee; only people who can see its channel may follow it
+        (G8, AT-E2-25).  Following is not a change to the task, so it
+        neither bumps the version nor adds history.
+        """
+        with self.connection.begin_nested():
+            task = self._load_for_change(actor_id, task_id)
+            if watching:
+                self._require_view(user_id, task.home_stream_id)
+                self.connection.execute(
+                    pg_insert(TaskWatcher)
+                    .values(task_id=task_id, user_zulip_id=user_id)
+                    .on_conflict_do_nothing()
+                )
+            else:
+                self.connection.execute(
+                    delete(TaskWatcher).where(
+                        TaskWatcher.task_id == task_id, TaskWatcher.user_zulip_id == user_id
+                    )
+                )
+            return self._watcher_ids(task_id)
 
     def _complete(
         self, actor_id: int, task: TaskSnapshot, expected_version: int, done_column_id: int

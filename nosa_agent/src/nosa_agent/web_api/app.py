@@ -475,6 +475,23 @@ def assign_task(
     )
 
 
+@router.get("/tasks/{task_id}/watchers")
+def task_watchers(task_id: int, user: User, service: Service) -> list[int]:
+    """Who follows the task besides its assignee, in the order they started."""
+    return service.watchers(user.user_id, task_id)
+
+
+@router.put("/tasks/{task_id}/watchers/{user_id}")
+def watch_task(task_id: int, user_id: int, user: User, service: Service) -> list[int]:
+    """Makes the user follow the task; they must be able to see its channel."""
+    return service.set_watching(user.user_id, task_id, user_id, watching=True)
+
+
+@router.delete("/tasks/{task_id}/watchers/{user_id}")
+def unwatch_task(task_id: int, user_id: int, user: User, service: Service) -> list[int]:
+    return service.set_watching(user.user_id, task_id, user_id, watching=False)
+
+
 @router.get("/tasks/{task_id}/history")
 def task_history(task_id: int, user: User, service: Service) -> list[HistoryOut]:
     return [HistoryOut.of(entry) for entry in service.task_history(user.user_id, task_id)]

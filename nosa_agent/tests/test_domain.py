@@ -510,3 +510,35 @@ def test_only_task_people_complete_by_moving(
     with pytest.raises(PermissionDeniedError):
         service.move_task(CAROL, task.id, expected_version=finished.version, column_id=todo)
     service.move_task(BOB, task.id, expected_version=finished.version, column_id=todo)
+
+
+def test_creator_follows_tasks_given_to_others(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    assert service.watchers(ALICE, create(service, board_id).id) == [ALICE]
+    own = create(service, board_id, assignee_zulip_id=ALICE)
+    assert service.watchers(ALICE, own.id) == []
+
+
+def test_watchers_must_see_the_channel(service: TaskService, board_id: int) -> None:
+    """AT-E2-25."""
+    task = create(service, board_id)
+    assert service.set_watching(BOB, task.id, CAROL, watching=True) == [ALICE, CAROL]
+    # Following twice changes nothing.
+    assert service.set_watching(CAROL, task.id, CAROL, watching=True) == [ALICE, CAROL]
+    with pytest.raises(NotVisibleError):
+        service.set_watching(ALICE, task.id, OUTSIDER, watching=True)
+    with pytest.raises(NotVisibleError):
+        service.set_watching(OUTSIDER, task.id, OUTSIDER, watching=True)
+    with pytest.raises(NotVisibleError):
+        service.watchers(OUTSIDER, task.id)
+    assert service.set_watching(ALICE, task.id, ALICE, watching=False) == [CAROL]
+
+
+def test_following_is_not_a_task_change(
+    service: TaskService, connection: Connection, board_id: int
+) -> None:
+    task = create(service, board_id)
+    service.set_watching(BOB, task.id, CAROL, watching=True)
+    assert service.get_task(BOB, task.id).version == task.version
+    assert [event.kind for event in events(connection, task.id)] == ["created"]

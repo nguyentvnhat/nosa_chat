@@ -532,3 +532,69 @@ body,
         white-space: nowrap;
     }
 }
+
+/* Popover menus (personal, gear, help, message actions, ...) as
+   rounded cards with rounded rows and gray icons. */
+.tippy-box[data-theme="popover-menu"] {
+    border-color: var(--nosa-color-bubble-border);
+    /* 12px at 15px/1em */
+    border-radius: 0.8em;
+}
+
+.popover-menu {
+    --color-icon-purple: light-dark(hsl(210deg 8% 42%), hsl(0deg 0% 72%));
+    --color-background-hover-popover-menu: var(--nosa-color-sidebar-hover);
+    --color-background-active-popover-menu: var(--nosa-color-brand-subtle);
+    --color-outline-tab-picker-tab-option: light-dark(
+        transparent,
+        hsl(0deg 0% 100% / 12%)
+    );
+
+    border-radius: 0.8em;
+
+    .popover-menu-list {
+        /* 4px at 15px/1em */
+        padding: 0.2667em;
+    }
+
+    .text-item,
+    .link-item .popover-menu-link {
+        /* 8px at 15px/1em */
+        gap: 0.5333em;
+        /* 6px at 15px/1em */
+        padding: 0.4em 0.6666em;
+        /* 6px at 15px/1em */
+        border-radius: 0.4em;
+    }
+
+    .tab-picker {
+        /* 8px at 16px/1em */
+        border-radius: 0.5em;
+
+        .tab-option-content,
+        .slider {
+            /* 6px at 16px/1em */
+            border-radius: 0.375em;
+        }
+
+        .slider {
+            box-shadow: 0 1px 2px hsl(213deg 30% 20% / 15%);
+        }
+
+        .tab-option:checked + .tab-option-content .zulip-icon {
+            color: var(--nosa-color-brand);
+        }
+    }
+
+    .info-density-controls .button-group {
+        overflow: hidden;
+        border-color: var(--nosa-color-bubble-border);
+        /* 8px at 15px/1em */
+        border-radius: 0.5333em;
+    }
+}
+
+/* Round, like avatars in the message list. */
+.personal-menu-header .avatar-image {
+    border-radius: 50%;
+}

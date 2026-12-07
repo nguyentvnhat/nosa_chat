@@ -700,7 +700,6 @@ input.settings_text_input,
 }
 
 #nosa-task-panel {
-    max-height: calc(100vh - var(--navbar-fixed-height) - 16px);
     padding: 8px 16px 16px 10px;
 }
 

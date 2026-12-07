@@ -6,6 +6,7 @@ import * as compose_state from "./compose_state.ts";
 import * as compose_ui from "./compose_ui.ts";
 import {media_breakpoints_num} from "./css_variables.ts";
 import * as message_viewport from "./message_viewport.ts";
+import * as ui_util from "./ui_util.ts";
 import {user_settings} from "./user_settings.ts";
 
 let recent_view_participants_rerender: (() => void) | null = null;
@@ -50,11 +51,12 @@ export function get_stream_filters_max_height(): number {
 
 function get_buddy_list_wrapper_max_height(): number {
     // The user list shares the left sidebar with the channel list,
-    // so it gets at most this share of the viewport.
-    const USER_LIST_VIEWPORT_SHARE = 1 / 3;
+    // so it gets at most this share of the viewport; less on phones,
+    // where the direct messages already take much of the height.
+    const user_list_viewport_share = ui_util.matches_viewport_state("lt_md_min") ? 1 / 4 : 1 / 3;
 
     const usable_height =
-        message_viewport.height() * USER_LIST_VIEWPORT_SHARE -
+        message_viewport.height() * user_list_viewport_share -
         ($("#userlist-header").outerHeight(true) ?? 0);
 
     return Math.max(80, usable_height);
@@ -164,6 +166,10 @@ export function resize_sidebars(): void {
     // sizes the user list first.
     $("#buddy_list_wrapper").css("max-height", get_buddy_list_wrapper_max_height());
     $("#left_sidebar_scroll_container").css("max-height", get_stream_filters_max_height());
+    $("#nosa-task-panel").css(
+        "max-height",
+        message_viewport.height() - Number.parseInt($("#right-sidebar").css("paddingTop"), 10),
+    );
 }
 
 export function update_recent_view(rerender_view_if_needed = false): void {

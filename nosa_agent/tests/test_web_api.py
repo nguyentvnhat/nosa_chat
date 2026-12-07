@@ -26,6 +26,7 @@ CSRF = "csrf-secret"
 PEOPLE = [
     PersonOut(user_id=ALICE, full_name="Nguyễn Lan", avatar_url=None),
     PersonOut(user_id=BOB, full_name="Trần Minh", avatar_url="/avatar/2"),
+    PersonOut(user_id=29, full_name="Trợ lý", avatar_url=None, is_bot=True),
 ]
 
 
@@ -335,7 +336,7 @@ def test_boards_and_columns(client: TestClient, service: TaskService) -> None:
         "Xong",
     ]
 
-    # FakeAccess lets everyone see STREAM.
+    # FakeAccess lets everyone see STREAM; bots are not assignable.
     response = client.get(f"{API_PREFIX}/boards/{task.board_id}/members")
     assert response.json() == [ALICE, BOB]
 
@@ -406,8 +407,9 @@ def test_my_tasks_and_people(client: TestClient, service: TaskService) -> None:
 
     response = client.get(f"{API_PREFIX}/people")
     assert response.json() == [
-        {"user_id": ALICE, "full_name": "Nguyễn Lan", "avatar_url": None},
-        {"user_id": BOB, "full_name": "Trần Minh", "avatar_url": "/avatar/2"},
+        {"user_id": ALICE, "full_name": "Nguyễn Lan", "avatar_url": None, "is_bot": False},
+        {"user_id": BOB, "full_name": "Trần Minh", "avatar_url": "/avatar/2", "is_bot": False},
+        {"user_id": 29, "full_name": "Trợ lý", "avatar_url": None, "is_bot": True},
     ]
 
 

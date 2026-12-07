@@ -200,6 +200,8 @@ class PersonOut(BaseModel):
     user_id: int
     full_name: str
     avatar_url: str | None
+    # Bots show in history, as the Trợ lý bot, but cannot be assigned tasks.
+    is_bot: bool = False
 
 
 @dataclass(frozen=True)
@@ -298,7 +300,7 @@ def board_members(board_id: int, request: Request, user: User, service: Service)
     return [
         person.user_id
         for person in services.people()
-        if services.access.can_view_stream(person.user_id, info.stream_id)
+        if not person.is_bot and services.access.can_view_stream(person.user_id, info.stream_id)
     ]
 
 
@@ -483,7 +485,7 @@ def my_tasks(user: User, service: Service) -> list[TaskOut]:
 
 @router.get("/people")
 def people(request: Request) -> list[PersonOut]:
-    """Active human users, for names and avatars."""
+    """Active users, for names and avatars."""
     return _services(request).people()
 
 

@@ -17,11 +17,14 @@ class FakeClient:
         ]
 
 
-def test_people_are_active_humans_cached_for_a_minute() -> None:
+def test_people_are_active_users_cached_for_a_minute() -> None:
     client = FakeClient()
     now = [0.0]
     directory = PeopleDirectory(client, clock=lambda: now[0])  # type: ignore[arg-type]
-    expected = [PersonOut(user_id=1, full_name="Nguyễn Lan", avatar_url="/a/1")]
+    expected = [
+        PersonOut(user_id=1, full_name="Nguyễn Lan", avatar_url="/a/1"),
+        PersonOut(user_id=2, full_name="Trợ lý", avatar_url=None, is_bot=True),
+    ]
     assert directory() == expected
     now[0] = CACHE_SECONDS - 1
     assert directory() == expected

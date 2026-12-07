@@ -10,7 +10,7 @@ CACHE_SECONDS = 60.0
 
 
 class PeopleDirectory:
-    """Active human users from Zulip, refreshed at most once a minute."""
+    """Active users from Zulip, bots included, refreshed at most once a minute."""
 
     def __init__(self, client: ZulipClient, clock: Callable[[], float] = time.monotonic) -> None:
         self.client = client
@@ -26,9 +26,10 @@ class PeopleDirectory:
                     user_id=int(user["user_id"]),
                     full_name=str(user["full_name"]),
                     avatar_url=user.get("avatar_url"),
+                    is_bot=bool(user.get("is_bot")),
                 )
                 for user in self.client.get_users()
-                if user.get("is_active") and not user.get("is_bot")
+                if user.get("is_active")
             ]
             self._fetched_at = now
         return self._people

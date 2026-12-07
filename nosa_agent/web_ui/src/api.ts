@@ -142,9 +142,18 @@ export const create_task = async (
         title: string;
         assignee_zulip_id: number | null;
         priority: Priority;
+        start_at: string | null;
         due_at: string | null;
     },
 ): Promise<Task> => request("POST", `/boards/${board_id}/tasks`, task);
+
+/** Moves the task to its board's "done" column. */
+export const complete_task = async (task: Task): Promise<Task> =>
+    request("POST", `/tasks/${task.id}/complete`, {expected_version: task.version});
+
+/** Moves a done task back to the column it was completed from. */
+export const reopen_task = async (task: Task): Promise<Task> =>
+    request("POST", `/tasks/${task.id}/reopen`, {expected_version: task.version});
 
 export const update_task = async (task: Task, changes: TaskChanges): Promise<Task> =>
     request("PATCH", `/tasks/${task.id}`, {expected_version: task.version, ...changes});

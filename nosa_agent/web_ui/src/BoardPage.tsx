@@ -395,9 +395,11 @@ function NewTaskForm({
     const [title, set_title] = useState("");
     const [assignee, set_assignee] = useState(String(me.user_id));
     const [priority, set_priority] = useState<Priority>("medium");
+    const [start, set_start] = useState("");
     const [due, set_due] = useState("");
     const [error, set_error] = useState("");
     const [saving, set_saving] = useState(false);
+    const dates_invalid = start !== "" && due !== "" && start > due;
 
     return (
         <form
@@ -408,12 +410,16 @@ function NewTaskForm({
                     set_error("Hãy nhập tiêu đề việc.");
                     return;
                 }
+                if (dates_invalid) {
+                    return;
+                }
                 set_saving(true);
                 create_task(board_id, {
                     title: title.trim(),
                     assignee_zulip_id:
                         assignee === "" ? null : Number(assignee),
                     priority,
+                    start_at: from_input_value(start),
                     due_at: from_input_value(due),
                 }).then(on_created, (error: unknown) => {
                     set_saving(false);
@@ -474,23 +480,51 @@ function NewTaskForm({
                     </select>
                 </label>
                 <label>
+                    Bắt đầu
+                    <input
+                        type="datetime-local"
+                        value={start}
+                        aria-invalid={dates_invalid}
+                        onChange={(event) => {
+                            set_start(event.target.value);
+                        }}
+                    />
+                </label>
+                <label>
                     Hạn
                     <input
                         type="datetime-local"
                         value={due}
+                        aria-invalid={dates_invalid}
+                        aria-describedby={
+                            dates_invalid ? "new-task-dates-error" : undefined
+                        }
                         onChange={(event) => {
                             set_due(event.target.value);
                         }}
                     />
                 </label>
             </div>
+            {dates_invalid && (
+                <p
+                    id="new-task-dates-error"
+                    className="field-error"
+                    role="alert"
+                >
+                    Ngày bắt đầu phải trước hạn.
+                </p>
+            )}
             {error && (
                 <p className="field-error" role="alert">
                     {error}
                 </p>
             )}
             <div className="actions">
-                <button type="submit" className="primary" disabled={saving}>
+                <button
+                    type="submit"
+                    className="primary"
+                    disabled={saving || dates_invalid}
+                >
                     Tạo việc
                 </button>
                 <button type="button" onClick={on_cancel}>

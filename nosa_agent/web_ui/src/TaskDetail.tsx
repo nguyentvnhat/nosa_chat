@@ -13,10 +13,12 @@ import {
     ApiError,
     PRIORITIES,
     assign_task,
+    complete_task,
     get_history,
     get_task,
     move_task,
     render_markdown,
+    reopen_task,
     update_task,
 } from "./api";
 import {
@@ -288,6 +290,36 @@ export function TaskDetail({
                     else set_title(task.title);
                 }}
             />
+
+            {!read_only && (
+                <div className="status-actions">
+                    {task.status === "done" ? (
+                        <>
+                            <span className="done-label">
+                                <span aria-hidden="true">✓</span> Đã xong
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    void save(reopen_task);
+                                }}
+                            >
+                                Mở lại
+                            </button>
+                        </>
+                    ) : (
+                        <button
+                            type="button"
+                            className="primary"
+                            onClick={() => {
+                                void save(complete_task);
+                            }}
+                        >
+                            <span aria-hidden="true">✓</span> Hoàn thành
+                        </button>
+                    )}
+                </div>
+            )}
 
             <dl className="fields">
                 <dt>

@@ -709,6 +709,18 @@ textarea {
     }
 }
 
+.status-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.done-label {
+    color: var(--success);
+    font-weight: 500;
+}
+
 .fields {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);

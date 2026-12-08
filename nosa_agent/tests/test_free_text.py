@@ -91,7 +91,7 @@ def test_free_text_changes_wait_for_confirmation(connection: Connection, zulip: 
     bot.handle(direct_event(f"Gia hạn #{first.number} qua tuần sau. #{second.number} đã done"))
 
     # The model sees the sender's tasks, to read "#N" and "next week" against.
-    assert f"#{first.number} duyệt chiết khấu (due 2026-12-05 17:00" in model.prompts[0]
+    assert f"#{first.number} duyệt chiết khấu (start none, due 2026-12-05 17:00" in model.prompts[0]
     [(kind, where, question)] = zulip.sent
     assert (kind, where) == ("direct", (IAGO["user_id"],))
     assert "Mình hiểu là:" in question
@@ -151,6 +151,8 @@ def test_without_ai_the_bot_says_how_to_turn_it_on(
         '{"actions": [{"action": "delete", "task": 1}]}',
         '{"actions": [{"action": "set_due", "task": 1, "when": "next week"}]}',
         '{"actions": []}',
+        '{"actions": [], "reply": "  "}',
+        '{"actions": [], "reply": 3}',
     ],
 )
 def test_unusable_answers_fall_back_to_help(
@@ -222,7 +224,24 @@ def test_creating_a_task_needs_a_channel(connection: Connection, zulip: FakeZuli
 
 
 def test_parse_answer_reads_code_blocks() -> None:
-    [action] = parse_answer('```json\n{"actions": [{"action": "reopen", "task": 3}]}\n```')
+    [action] = parse_answer('```json\n{"actions": [{"action": "reopen", "task": 3}]}\n```').actions
     assert (action.kind, action.task_number) == ("reopen", 3)
     with pytest.raises(UnreadableAnswerError):
         parse_answer('{"actions": [{"action": "complete", "task": true}]}')
+
+
+def test_questions_about_tasks_are_answered(connection: Connection, zulip: FakeZulip) -> None:
+    prompts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        prompts.append(json.loads(request.content)["messages"][-1]["content"])
+        content = json.dumps({"actions": [], "reply": "- #1 gửi báo giá, hạn 17:00"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    bot = with_ai(connection, zulip, handler)
+    add_task(connection, bot, "gửi báo giá", 100)
+    zulip.sent.clear()
+    bot.handle(direct_event("việc nào cần tôi làm hôm nay?"))
+    [(_, _, reply)] = zulip.sent
+    assert reply == "- #1 gửi báo giá, hạn 17:00"
+    assert "gửi báo giá (start none, due " in prompts[-1]

@@ -1,8 +1,9 @@
 """Free-text requests to the Trợ lý bot, understood by AI (E3-T08).
 
 When a message to the bot is not a command, AI turns it into task
-changes ("Gia hạn #3 qua tuần sau. #11 đã done").  The bot describes
-them and only makes them once the sender confirms, since AI may
+changes ("Gia hạn #3 qua tuần sau. #11 đã done"), or answers questions
+about the sender's tasks ("việc nào cần làm hôm nay?").  The bot
+describes changes and only makes them once the sender confirms, since AI may
 misread the request.  "#<number>" always means the task with that code.
 
 Without AI the bot answers as before: it does not understand.
@@ -43,8 +44,9 @@ _CANCEL = re.compile(r"(?:huy|thoi|khong|ko|sai|no|cancel)")
 _WHEN_FORMAT = "%Y-%m-%d %H:%M"
 
 SYSTEM_PROMPT = """\
-You turn a chat message to a task-tracking bot into task changes.
-Answer with JSON only, no other text: {"actions": [...]}.
+You turn a chat message to a task-tracking bot into task changes, or answer
+the sender's question about their tasks.
+Answer with JSON only, no other text: {"actions": [...], "reply": "..." or null}.
 Each action is one of:
 {"action": "complete", "task": N}
 {"action": "reopen", "task": N}
@@ -64,7 +66,12 @@ Rules:
 - "Extend by a week" moves the task's current deadline by 7 days; "until next week"
   without a day means the same weekday next week.
 - Only use user ids from the people list.
-- If the message asks for nothing you can do, answer {"actions": []}.
+- If the message is a question about the sender's tasks (what to do today, what is
+  overdue, what is due this week, ...), answer {"actions": [], "reply": "..."}.
+  Answer only from the sender's open tasks listed below, in the message's language,
+  short, as a Markdown list naming each task "#N title" with its deadline.
+  If no task fits, say so.
+- If the message asks for nothing you can do, answer {"actions": [], "reply": null}.
 """
 
 
@@ -80,6 +87,13 @@ class Action:
     recurrence: Recurrence | None = None
     # For "create".
     start: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Answer:
+    actions: list[Action]
+    # The answer to a question, when the message asks for no change.
+    reply: str | None = None
 
 
 class UnreadableAnswerError(Exception):
@@ -114,8 +128,8 @@ def _text(value: object) -> str:
     return " ".join(value.split())
 
 
-def parse_answer(answer: str) -> list[Action]:
-    """The actions in the AI's answer; raises UnreadableAnswerError."""
+def parse_answer(answer: str) -> Answer:
+    """Reads the AI's answer; raises UnreadableAnswerError."""
     # Models often wrap JSON in a Markdown code block.
     answer = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
     try:
@@ -135,7 +149,10 @@ def parse_answer(answer: str) -> list[Action]:
             actions.append(_action(raw))
         except (KeyError, ValueError) as error:
             raise UnreadableAnswerError(str(error)) from error
-    return actions
+    reply = data.get("reply")
+    if reply is not None and not isinstance(reply, str):
+        raise UnreadableAnswerError("Reply is not text")
+    return Answer(actions, reply.strip() if reply and reply.strip() else None)
 
 
 # JSON values from the AI are checked field by field below.
@@ -171,6 +188,10 @@ def _action(raw: dict[str, Any]) -> Action:
     raise UnreadableAnswerError(f"Unknown action {kind!r}")
 
 
+def _prompt_when(value: datetime | None) -> str:
+    return "none" if value is None else value.astimezone(TIMEZONE).strftime(_WHEN_FORMAT)
+
+
 def build_prompt(
     content: str,
     now: datetime,
@@ -179,9 +200,10 @@ def build_prompt(
 ) -> str:
     lines = [f"Now: {now.strftime('%A %Y-%m-%d %H:%M')}", "", "The sender's open tasks:"]
     for task in tasks:
-        due = "none" if task.due_at is None else task.due_at.astimezone(TIMEZONE)
-        due_text = due if isinstance(due, str) else due.strftime(_WHEN_FORMAT)
-        lines.append(f"#{task.number} {task.title} (due {due_text}, priority {task.priority})")
+        lines.append(
+            f"#{task.number} {task.title} (start {_prompt_when(task.start_at)}, "
+            f"due {_prompt_when(task.due_at)}, priority {task.priority})"
+        )
     lines += ["", "People (user id: name):"]
     lines += [f"{person['user_id']}: {person['full_name']}" for person in people]
     lines += ["", "Message:", content]
@@ -259,12 +281,13 @@ class FreeText:
         if answer is None:
             return None
         try:
-            actions = parse_answer(answer)
+            parsed = parse_answer(answer)
         except UnreadableAnswerError as error:
             logger.warning("Could not read the AI's answer: %s", error)
             return None
+        actions = parsed.actions
         if not actions:
-            return None
+            return parsed.reply
         versions: dict[int, int] = {}
         try:
             lines = [

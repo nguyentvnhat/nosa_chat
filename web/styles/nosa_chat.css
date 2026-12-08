@@ -173,6 +173,45 @@ body,
     font-feature-settings: normal;
 }
 
+/* Source Code Pro has no Vietnamese letters with two diacritics,
+   such as "ợ", so they came from a fallback font in the middle of a
+   word. These system fonts have all of them. */
+code,
+pre {
+    font-family:
+        ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.rendered_markdown {
+    /* Inline code is mostly commands for Trợ lý written in
+       Vietnamese, which read better in the text's own font; code
+       blocks stay monospace. */
+    & code {
+        font-family: inherit;
+        /* 15px at 16px/1em */
+        font-size: 0.9375em;
+        padding: 0.0667em 0.4em;
+        border: 1px solid var(--nosa-color-border);
+        /* 6px at 15px/1em */
+        border-radius: 0.4em;
+        background-color: var(--nosa-color-quote-background);
+    }
+
+    & pre code {
+        font-family: inherit;
+        font-size: inherit;
+        padding: 0;
+        border: none;
+        background-color: unset;
+    }
+
+    /* Be Vietnam Pro's bold is heavy next to its regular weight. */
+    & strong,
+    & b {
+        font-weight: 600;
+    }
+}
+
 /* Smaller text keeps long names and topics on one line more often
    in Be Vietnam Pro. */
 #left-sidebar {

@@ -839,7 +839,8 @@ textarea {
     align-items: center;
 }
 
-.reminders-field .hint {
+.reminders-field .hint,
+.recurrence-field .hint {
     margin: 4px 0 0;
     color: var(--text-muted);
     font-size: 0.875rem;

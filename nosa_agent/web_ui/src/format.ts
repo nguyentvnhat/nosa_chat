@@ -1,4 +1,4 @@
-import type {Priority, Reminder, ReminderKind, Task} from "./api";
+import type {Priority, Recurrence, Reminder, ReminderKind, Task} from "./api";
 
 export const TIME_ZONE = "Asia/Ho_Chi_Minh";
 
@@ -7,6 +7,12 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
     high: "Cao",
     medium: "Trung bình",
     low: "Thấp",
+};
+
+export const RECURRENCE_LABELS: Record<Recurrence, string> = {
+    daily: "Hằng ngày",
+    weekly: "Hằng tuần",
+    monthly: "Hằng tháng",
 };
 
 // Shown next to the priority's color, so that it does not rely on
@@ -136,6 +142,7 @@ export const FIELD_LABELS: Record<string, string> = {
     priority: "ưu tiên",
     start_at: "ngày bắt đầu",
     due_at: "hạn",
+    recurrence_rule: "lặp lại",
     column_id: "cột",
     position: "vị trí",
     status: "trạng thái",

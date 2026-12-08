@@ -7,6 +7,7 @@ import type {
     Me,
     Person,
     Priority,
+    Recurrence,
     Reminder,
     Task,
     TaskChanges,
@@ -14,6 +15,7 @@ import type {
 import {
     ApiError,
     PRIORITIES,
+    RECURRENCES,
     assign_task,
     complete_task,
     get_history,
@@ -30,6 +32,7 @@ import {
     format_date_time,
     from_input_value,
     PRIORITY_LABELS,
+    RECURRENCE_LABELS,
     REMINDER_LABELS,
     reminder_status,
     to_input_value,
@@ -492,6 +495,36 @@ export function TaskDetail({
                             </option>
                         ))}
                     </select>
+                </dd>
+                <dt>
+                    <label htmlFor="task-recurrence">Lặp lại</label>
+                </dt>
+                <dd className="recurrence-field">
+                    <select
+                        id="task-recurrence"
+                        value={task.recurrence_rule ?? ""}
+                        disabled={read_only}
+                        onChange={(event) => {
+                            change({
+                                recurrence_rule:
+                                    event.target.value === ""
+                                        ? null
+                                        : (event.target.value as Recurrence),
+                            });
+                        }}
+                    >
+                        <option value="">Không lặp lại</option>
+                        {RECURRENCES.map((recurrence) => (
+                            <option key={recurrence} value={recurrence}>
+                                {RECURRENCE_LABELS[recurrence]}
+                            </option>
+                        ))}
+                    </select>
+                    {task.recurrence_rule !== null && (
+                        <p className="hint">
+                            Xong việc này thì Trợ lý tạo lần kế tiếp.
+                        </p>
+                    )}
                 </dd>
                 <dt>
                     <label htmlFor="task-start">Bắt đầu</label>

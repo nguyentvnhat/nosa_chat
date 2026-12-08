@@ -4,6 +4,8 @@ export const API = "/viec/api";
 
 export type Priority = "urgent" | "high" | "medium" | "low";
 export const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low"];
+export type Recurrence = "daily" | "weekly" | "monthly";
+export const RECURRENCES: Recurrence[] = ["daily", "weekly", "monthly"];
 
 export type Me = {user_id: number; full_name: string; role: number; csrf_token: string};
 export type Person = {
@@ -37,6 +39,7 @@ export type Task = {
     home_stream_id: number;
     topic_name: string;
     done_at: string | null;
+    recurrence_rule: Recurrence | null;
     version: number;
 };
 export type HistoryEntry = {
@@ -49,7 +52,7 @@ export type HistoryEntry = {
     created_at: string;
 };
 export type TaskChanges = Partial<
-    Pick<Task, "title" | "description" | "priority" | "start_at" | "due_at">
+    Pick<Task, "title" | "description" | "priority" | "start_at" | "due_at" | "recurrence_rule">
 >;
 
 export class ApiError extends Error {

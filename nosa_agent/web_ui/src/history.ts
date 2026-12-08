@@ -1,5 +1,5 @@
-import type {Column, HistoryEntry, Me, Person, Priority, Task} from "./api";
-import {FIELD_LABELS, format_date_time, PRIORITY_LABELS} from "./format";
+import type {Column, HistoryEntry, Me, Person, Priority, Recurrence, Task} from "./api";
+import {FIELD_LABELS, format_date_time, PRIORITY_LABELS, RECURRENCE_LABELS} from "./format";
 
 /** One action by one person: the task_events rows of one change. */
 export type HistoryGroup = {
@@ -44,6 +44,7 @@ function shown(
     if (field === "column_id")
         return columns.find((c) => c.id === value)?.name ?? `cột #${String(value)}`;
     if (field === "priority") return PRIORITY_LABELS[value as Priority] ?? String(value);
+    if (field === "recurrence_rule") return RECURRENCE_LABELS[value as Recurrence] ?? String(value);
     if (field === "status") return value === "done" ? "xong" : "đang làm";
     if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value))
         return format_date_time(value);

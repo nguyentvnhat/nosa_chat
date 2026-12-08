@@ -24,6 +24,7 @@ function task(overrides: Partial<Task> = {}): Task {
         home_stream_id: 10,
         topic_name: "#12 Gửi báo giá cho Đông Á",
         done_at: null,
+        recurrence_rule: null,
         version: 1,
         ...overrides,
     };

@@ -71,12 +71,19 @@ Khi Agent tắt một lúc, hàng đợi sự kiện của Zulip hết hạn; l�
 
 Trong kênh có Trợ lý:
 
-- `@Trợ lý giao @người <nội dung> [từ <thời điểm>] [hạn <thời điểm>] [!khẩn|!cao]`
-  tạo việc, đăng thẻ việc vào chủ đề `#<mã> <tiêu đề>` và nhắn riêng người nhận.
-  Thời điểm: `hôm nay`, `mai`, `thứ 2`…`chủ nhật`, `dd/mm`, kèm giờ như `17h`.
+- `@Trợ lý giao @người <nội dung> [từ <thời điểm>] [hạn <thời điểm>]
+  [hằng ngày|hằng tuần|hằng tháng] [!khẩn|!cao]` tạo việc, đăng thẻ việc vào chủ
+  đề `#<mã> <tiêu đề>` và nhắn riêng người nhận. Thời điểm: `hôm nay`, `mai`,
+  `thứ 2`…`chủ nhật`, `dd/mm`, kèm giờ như `17h`.
+- Việc lặp lại (`hằng tuần`…, hoặc ô "Lặp lại" trong ứng dụng Việc): xong việc
+  thì Trợ lý tạo lần kế tiếp, cùng nội dung, hạn dời đến lần lặp kế tiếp chưa qua.
 - Thả ✅ vào thẻ việc, hoặc gõ `xong` trong chủ đề việc, để hoàn thành; gỡ ✅
   trong 5 phút để mở lại. Người phụ trách, người giao và điều hành viên trở
   lên mới làm được.
+
+Mỗi sáng từ 8h, Trợ lý đăng tóm tắt ngày hôm trước vào chủ đề "Tóm tắt hằng
+ngày" của mỗi nhóm có bảng việc: việc mới, việc xong, việc quá hạn, và tóm tắt
+trao đổi khi đã bật AI ([Cài đặt AI](../docs/nosa/ai-settings.md)).
 
 Nhắn riêng cho Trợ lý `việc của tôi` (hoặc `việc của tôi 2` cho trang sau) để
 xem việc đang mở của mình.

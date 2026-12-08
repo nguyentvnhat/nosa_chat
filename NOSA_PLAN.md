@@ -59,7 +59,8 @@ Mỗi task phải tự kiểm tra 8 nguyên tắc này. Vi phạm = task chưa x
 - **G4. Dữ liệu ở lại doanh nghiệp.** Mọi tính năng AI phải chạy được ở chế độ
   AI `off` và `local`; chế độ `cloud` chỉ bật khi khách đồng ý bằng văn bản.
   AI chỉ cộng thêm: tắt AI, chưa cấu hình hoặc nhà cung cấp lỗi thì Agent vẫn
-  chạy như không có AI (ADR-016).
+  chạy như không có AI (ADR-016). Tính năng cần AI vẫn hiện trên giao diện
+  khi không có AI, ở trạng thái vô hiệu hóa kèm lý do, không ẩn đi.
 - **G5. Bot chỉ đọc channel được mời vào**, không bao giờ đọc tin nhắn riêng
   giữa người với người.
 - **G6. Cập nhật được Zulip upstream.** Sau mỗi epic, `git rebase upstream/main`

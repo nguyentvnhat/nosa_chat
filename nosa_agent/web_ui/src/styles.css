@@ -1328,6 +1328,19 @@ textarea {
     }
 }
 
+.ai-settings fieldset.ai-settings-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: none;
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
 .ai-settings-problem,
 .ai-settings-warning {
     color: var(--warning);

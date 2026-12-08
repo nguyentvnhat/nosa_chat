@@ -279,133 +279,134 @@ export function AISettingsPage() {
                 ))}
             </fieldset>
 
-            {form.mode !== "off" && (
-                <>
-                    <label className="field">
-                        <span>Kiểu API</span>
-                        <select
-                            value={form.provider}
-                            onChange={(event) => {
-                                choose_provider(
-                                    event.target.value as AIProvider,
-                                );
-                            }}
-                        >
-                            {PROVIDERS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-                    <label className="field">
-                        <span>Base URL</span>
-                        <input
-                            type="url"
-                            value={form.base_url}
-                            placeholder={
-                                form.mode === "local"
-                                    ? "http://localhost:11434/v1"
-                                    : PROVIDERS.find(
-                                          (option) =>
-                                              option.value === form.provider,
-                                      )!.base_url
-                            }
-                            spellCheck={false}
-                            onChange={(event) => {
-                                update({base_url: event.target.value});
-                            }}
-                        />
-                    </label>
-                    <label className="field">
-                        <span>Model</span>
-                        <input
-                            type="text"
-                            value={form.model}
-                            placeholder="Ví dụ: gpt-4o-mini, gemini-2.5-flash, qwen3:8b"
-                            spellCheck={false}
-                            onChange={(event) => {
-                                update({model: event.target.value});
-                            }}
-                        />
-                    </label>
-                    <label className="field">
-                        <span>
-                            API key
-                            {form.mode === "local" && (
-                                <span className="hint"> (không bắt buộc)</span>
-                            )}
-                        </span>
-                        <input
-                            type="password"
-                            value={form.api_key}
-                            autoComplete="off"
-                            placeholder={
-                                has_saved_key && !form.remove_api_key
-                                    ? `Đã lưu ${settings.api_key_hint}. Để trống để giữ nguyên.`
-                                    : ""
-                            }
-                            onChange={(event) => {
-                                update({api_key: event.target.value});
-                            }}
-                        />
-                    </label>
-                    {has_saved_key && (
-                        <label className="choice">
-                            <input
-                                type="checkbox"
-                                checked={form.remove_api_key}
-                                onChange={(event) => {
-                                    update({
-                                        remove_api_key: event.target.checked,
-                                    });
-                                }}
-                            />
-                            <span>Xóa API key đã lưu</span>
-                        </label>
-                    )}
-                    {needs_key_storage && (
-                        <p className="ai-settings-warning">
-                            Máy chủ chưa đặt NOSA_SECRET_KEY nên chưa lưu được
-                            API key. Hãy báo người quản trị máy chủ.
-                        </p>
-                    )}
-                    {form.mode === "cloud" && (
-                        <label className="choice consent">
-                            <input
-                                type="checkbox"
-                                checked={form.cloud_consent}
-                                onChange={(event) => {
-                                    update({
-                                        cloud_consent: event.target.checked,
-                                    });
-                                }}
-                            />
-                            <span>
-                                Khách hàng đã đồng ý bằng văn bản cho gửi nội
-                                dung tin nhắn và công việc đến nhà cung cấp AI
-                                bên ngoài.
-                            </span>
-                        </label>
-                    )}
-                </>
+            {form.mode === "off" && (
+                <p className="hint">
+                    Chọn Nội bộ hoặc Cloud để điền nhà cung cấp AI.
+                </p>
             )}
+            <fieldset
+                className="ai-settings-details"
+                disabled={form.mode === "off"}
+            >
+                <label className="field">
+                    <span>Kiểu API</span>
+                    <select
+                        value={form.provider}
+                        onChange={(event) => {
+                            choose_provider(event.target.value as AIProvider);
+                        }}
+                    >
+                        {PROVIDERS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="field">
+                    <span>Base URL</span>
+                    <input
+                        type="url"
+                        value={form.base_url}
+                        placeholder={
+                            form.mode === "local"
+                                ? "http://localhost:11434/v1"
+                                : PROVIDERS.find(
+                                      (option) =>
+                                          option.value === form.provider,
+                                  )!.base_url
+                        }
+                        spellCheck={false}
+                        onChange={(event) => {
+                            update({base_url: event.target.value});
+                        }}
+                    />
+                </label>
+                <label className="field">
+                    <span>Model</span>
+                    <input
+                        type="text"
+                        value={form.model}
+                        placeholder="Ví dụ: gpt-4o-mini, gemini-2.5-flash, qwen3:8b"
+                        spellCheck={false}
+                        onChange={(event) => {
+                            update({model: event.target.value});
+                        }}
+                    />
+                </label>
+                <label className="field">
+                    <span>
+                        API key
+                        {form.mode === "local" && (
+                            <span className="hint"> (không bắt buộc)</span>
+                        )}
+                    </span>
+                    <input
+                        type="password"
+                        value={form.api_key}
+                        autoComplete="off"
+                        placeholder={
+                            has_saved_key && !form.remove_api_key
+                                ? `Đã lưu ${settings.api_key_hint}. Để trống để giữ nguyên.`
+                                : ""
+                        }
+                        onChange={(event) => {
+                            update({api_key: event.target.value});
+                        }}
+                    />
+                </label>
+                {has_saved_key && (
+                    <label className="choice">
+                        <input
+                            type="checkbox"
+                            checked={form.remove_api_key}
+                            onChange={(event) => {
+                                update({
+                                    remove_api_key: event.target.checked,
+                                });
+                            }}
+                        />
+                        <span>Xóa API key đã lưu</span>
+                    </label>
+                )}
+                {needs_key_storage && (
+                    <p className="ai-settings-warning">
+                        Máy chủ chưa đặt NOSA_SECRET_KEY nên chưa lưu được API
+                        key. Hãy báo người quản trị máy chủ.
+                    </p>
+                )}
+                {form.mode === "cloud" && (
+                    <label className="choice consent">
+                        <input
+                            type="checkbox"
+                            checked={form.cloud_consent}
+                            onChange={(event) => {
+                                update({
+                                    cloud_consent: event.target.checked,
+                                });
+                            }}
+                        />
+                        <span>
+                            Khách hàng đã đồng ý bằng văn bản cho gửi nội dung
+                            tin nhắn và công việc đến nhà cung cấp AI bên ngoài.
+                        </span>
+                    </label>
+                )}
+            </fieldset>
 
             {problem !== null && (
                 <p className="ai-settings-problem">{problem}</p>
             )}
             <div className="ai-settings-actions">
-                {form.mode !== "off" && (
-                    <button
-                        type="button"
-                        disabled={busy || problem !== null}
-                        onClick={() => {
-                            void test();
-                        }}
-                    >
-                        Kiểm tra kết nối
-                    </button>
-                )}
+                <button
+                    type="button"
+                    disabled={busy || problem !== null || form.mode === "off"}
+                    onClick={() => {
+                        void test();
+                    }}
+                >
+                    Kiểm tra kết nối
+                </button>
                 <button
                     type="submit"
                     className="primary"

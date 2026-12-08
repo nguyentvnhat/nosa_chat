@@ -25,6 +25,7 @@ from nosa_agent.commands import TIMEZONE
 from nosa_agent.config import Config, ConfigError, load_config
 from nosa_agent.daily_summary import DailySummarySender
 from nosa_agent.events import TaskChangeHub, listen_forever
+from nosa_agent.free_text import FreeText
 from nosa_agent.listener import EventListener
 from nosa_agent.notifications import DigestSender
 from nosa_agent.reminders import ReminderSender
@@ -78,6 +79,7 @@ def run(config: Config) -> None:
         access=ZulipAccessChecker(client),
         language=lambda: listener.realm_default_language,
     )
+    bot.free_text = FreeText(bot, ai_service(config, engine))
     bot.join_board_channels()
     listener = EventListener(client, DatabaseCheckpoint(engine), bot.handle)
     # Its own Zulip client, since it runs beside the listener's long polls.

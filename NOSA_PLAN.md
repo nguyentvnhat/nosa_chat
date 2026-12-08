@@ -675,6 +675,11 @@ T07, T09, T12, T14–T18, T20, T22.
   - AT-E3-10: `AI_MODE=off` → đăng thống kê đơn giản thay vì tóm tắt AI.
 - [ ] **E3-T07 🧑 Đánh giá tóm tắt** với team trong 5 ngày.
   - AT-E3-11: Ít nhất 4/5 ngày team đánh giá "đúng và đáng đọc".
+- [x] **E3-T08 Hiểu câu nói tự do bằng AI.** Tin gửi Trợ lý không khớp lệnh nào
+  thì AI chuyển thành thao tác (hoàn thành, mở lại, đổi hạn/bắt đầu, giao, ưu
+  tiên, đổi tên, lặp lại, chuyển cột, tạo việc). `#số` luôn là mã việc. Bot nhắc
+  lại ý hiểu và chỉ làm khi người gửi trả lời `đồng ý` (10 phút). AI tắt thì trả
+  lời như cũ, kèm dòng "cần bật AI ở Cài đặt AI".
 
 ### E4. Giao diện chat kiểu Zalo, mức B (tuần 10–14, song song)
 

@@ -70,7 +70,40 @@ TEXTS = {
             "Xem bảng, sửa việc và bình luận ở [ứng dụng Việc](/viec/)."
         ),
         "not_understood": (
-            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do."
+            "Mình chưa hiểu tin này. Hãy nói rõ việc nào (`#mã việc`) và cần làm gì, "
+            "hoặc dùng các lệnh dưới đây."
+        ),
+        "not_understood_ai_off": (
+            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.\n"
+            "*Hiểu câu nói tự do cần bật AI ở [Cài đặt AI](/viec/#/settings/ai).*"
+        ),
+        "free_text_confirm": (
+            "Mình hiểu là:\n{actions}\n\nTrả lời `đồng ý` để làm, hoặc `hủy` để bỏ."
+        ),
+        "free_text_done": "Kết quả:\n{actions}",
+        "free_text_cancelled": "Đã hủy, mình không đổi gì.",
+        "free_text_complete": "Hoàn thành **{task}**",
+        "free_text_reopen": "Mở lại **{task}**",
+        "free_text_set_due": "Đổi hạn **{task}**: {old} → **{new}**",
+        "free_text_set_start": "Đổi ngày bắt đầu **{task}**: {old} → **{new}**",
+        "free_text_assign": "Giao **{task}** cho **{user}**",
+        "free_text_unassign": "Bỏ người phụ trách **{task}**",
+        "free_text_priority": "Đổi ưu tiên **{task}** thành **{priority}**",
+        "free_text_rename": "Đổi tên **{task}** thành **{title}**",
+        "free_text_recurrence": "Đặt lặp lại **{task}**: **{value}**",
+        "free_text_no_recurrence": "Không lặp lại",
+        "free_text_move": "Chuyển **{task}** sang cột **{column}**",
+        "free_text_create": "Tạo việc **{title}** cho **{user}** · {priority}{dates}",
+        "free_text_no_date": "không có",
+        "free_text_no_task": "Không tìm thấy việc #{number}, hoặc bạn không xem được việc này.",
+        "free_text_no_person": "Mình không chắc bạn nói tới ai. Hãy @nhắc đúng người.",
+        "free_text_no_column": "Bảng việc này không có cột `{column}`.",
+        "free_text_failed": "không làm được",
+        "free_text_failed_missing": "không còn tìm thấy việc",
+        "free_text_failed_conflict": "việc vừa được người khác sửa, hãy nhắn lại",
+        "free_text_failed_read_only": "nhóm đã được lưu trữ",
+        "free_text_failed_permission": (
+            "chỉ người phụ trách, người giao hoặc điều hành viên được làm"
         ),
         "read_only": "Nhóm này đã được lưu trữ nên việc #{number} chỉ xem được, không đổi được.",
         "digest_header": "**Cập nhật các việc của bạn**",
@@ -173,8 +206,39 @@ TEXTS = {
             "See boards, edit tasks and comment in the [Việc app](/viec/)."
         ),
         "not_understood": (
-            "I didn't understand that. I only understand the commands below, not free text."
+            "I didn't understand that. Say which task (`#code`) and what to do, "
+            "or use the commands below."
         ),
+        "not_understood_ai_off": (
+            "I didn't understand that. I only understand the commands below, not free text.\n"
+            "*Understanding free text needs AI, turned on in [AI settings](/viec/#/settings/ai).*"
+        ),
+        "free_text_confirm": (
+            "Here is what I understood:\n{actions}\n\nReply `ok` to do it, or `cancel`."
+        ),
+        "free_text_done": "Result:\n{actions}",
+        "free_text_cancelled": "Cancelled; nothing changed.",
+        "free_text_complete": "Complete **{task}**",
+        "free_text_reopen": "Reopen **{task}**",
+        "free_text_set_due": "Change the deadline of **{task}**: {old} → **{new}**",
+        "free_text_set_start": "Change the start of **{task}**: {old} → **{new}**",
+        "free_text_assign": "Assign **{task}** to **{user}**",
+        "free_text_unassign": "Unassign **{task}**",
+        "free_text_priority": "Set the priority of **{task}** to **{priority}**",
+        "free_text_rename": "Rename **{task}** to **{title}**",
+        "free_text_recurrence": "Set **{task}** to repeat: **{value}**",
+        "free_text_no_recurrence": "Never",
+        "free_text_move": "Move **{task}** to **{column}**",
+        "free_text_create": "Create **{title}** for **{user}** · {priority}{dates}",
+        "free_text_no_date": "none",
+        "free_text_no_task": "I can't find task #{number}, or you can't see it.",
+        "free_text_no_person": "I'm not sure who you mean. Please @-mention them.",
+        "free_text_no_column": "This board has no column `{column}`.",
+        "free_text_failed": "could not be done",
+        "free_text_failed_missing": "the task no longer exists",
+        "free_text_failed_conflict": "someone just edited the task; please ask again",
+        "free_text_failed_read_only": "the channel is archived",
+        "free_text_failed_permission": "only the task's assignee, its creator or moderators can",
         "read_only": "This channel is archived, so task #{number} is read-only.",
         "digest_header": "**Updates to your tasks**",
         "digest_assigned": "{actors} assigned it to {user}",

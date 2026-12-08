@@ -15,6 +15,7 @@ from pathlib import Path
 import uvicorn
 
 from nosa_agent.access import ZulipAccessChecker
+from nosa_agent.ai import AIService, SecretBox
 from nosa_agent.bot import Bot
 from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.config import Config, ConfigError, load_config
@@ -87,6 +88,7 @@ def serve_web(config: Config) -> None:
         ),
         ui_dir=UI_DIR,
         due_soon_lead=timedelta(hours=config.remind_before_due_hours),
+        ai=AIService(engine.begin, SecretBox(config.secret_key) if config.secret_key else None),
     )
     logger.info("Serving the Việc web app on %s:%d", config.viec_host, config.viec_port)
     uvicorn.run(

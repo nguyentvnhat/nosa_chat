@@ -18,6 +18,7 @@ from nosa_agent.zulip_api import ZulipClient, ZulipError
 
 GUEST_ROLE = 600
 # Zulip roles: owner 100, administrator 200, moderator 300.
+ADMINISTRATOR_ROLE = 200
 MODERATOR_ROLE = 300
 CACHE_SECONDS = 30.0
 

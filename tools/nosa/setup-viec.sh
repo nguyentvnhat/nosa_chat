@@ -62,11 +62,15 @@ NOSA_AGENT_DB_PORT=5432
 ZULIP_SITE=$SITE
 ZULIP_BOT_EMAIL=$BOT_EMAIL
 ZULIP_BOT_API_KEY=$BOT_KEY
-AI_MODE=off
+NOSA_SECRET_KEY=$(openssl rand -base64 32)
 NOSA_AGENT_LOG_LEVEL=INFO
 NOSA_VIEC_PORT=9999
 ENV
     umask 022
+fi
+# Added after the first release of this script (ADR-016).
+if ! grep -q '^NOSA_SECRET_KEY=.' "$ENV_FILE"; then
+    echo "NOSA_SECRET_KEY=$(openssl rand -base64 32)" >>"$ENV_FILE"
 fi
 chmod 600 "$ENV_FILE"
 

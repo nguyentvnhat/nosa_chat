@@ -27,6 +27,8 @@ from pydantic import BaseModel
 from sqlalchemy import Connection
 from starlette.exceptions import HTTPException
 
+from nosa_agent.access import ADMINISTRATOR_ROLE
+from nosa_agent.ai import AIError, AIMode, AIProviderKind, AIService, AISettings, AISettingsError
 from nosa_agent.chat_sync import ChatSync
 from nosa_agent.domain import (
     AccessChecker,
@@ -218,6 +220,7 @@ class Services:
     # Tells the chat about changes; None where there is no bot, as in tests.
     chat: ChatSync | None
     due_soon_lead: timedelta
+    ai: AIService
 
 
 def _services(request: Request) -> Services:
@@ -541,6 +544,114 @@ def put_settings(body: SettingsOut, request: Request, user: User) -> SettingsOut
     return body
 
 
+class AISettingsOut(BaseModel):
+    mode: AIMode
+    provider: AIProviderKind
+    model: str
+    # Only for those who can edit; members see whether AI is on, and which model.
+    base_url: str | None
+    api_key_hint: str | None
+    cloud_consent: bool
+    can_edit: bool
+    # False when NOSA_SECRET_KEY is not set on the server.
+    can_save_api_key: bool
+
+
+class AISettingsIn(BaseModel):
+    mode: AIMode
+    provider: AIProviderKind
+    base_url: str = ""
+    model: str = ""
+    # None keeps the saved key; "" removes it.
+    api_key: str | None = None
+    cloud_consent: bool = False
+
+    def settings(self, ai: AIService) -> AISettings:
+        return ai.resolve(
+            AISettings(
+                mode=self.mode,
+                provider=self.provider,
+                base_url=self.base_url.strip(),
+                model=self.model.strip(),
+                cloud_consent=self.cloud_consent,
+            ),
+            self.api_key,
+        )
+
+
+class AITestOut(BaseModel):
+    ok: bool
+    msg: str
+
+
+def can_edit_ai(user: WebUser) -> bool:
+    """The AI settings belong to the whole organization (ADR-016)."""
+    return user.role <= ADMINISTRATOR_ROLE
+
+
+def require_ai_admin(user: WebUser) -> None:
+    if not can_edit_ai(user):
+        raise ApiError(403, "FORBIDDEN", "Only owners and administrators can change AI settings")
+
+
+def read_ai_settings(ai: AIService) -> AISettings:
+    try:
+        return ai.settings()
+    except AISettingsError as error:
+        raise ApiError(500, "AI_SETTINGS_UNREADABLE", str(error)) from error
+
+
+def ai_settings_out(settings: AISettings, user: WebUser, ai: AIService) -> AISettingsOut:
+    can_edit = can_edit_ai(user)
+    return AISettingsOut(
+        mode=settings.mode,
+        provider=settings.provider,
+        model=settings.model,
+        base_url=settings.base_url if can_edit else None,
+        api_key_hint=settings.api_key_hint if can_edit else None,
+        cloud_consent=settings.cloud_consent,
+        can_edit=can_edit,
+        can_save_api_key=ai.secret_box is not None,
+    )
+
+
+@router.get("/settings/ai")
+def get_ai_settings(request: Request, user: User) -> AISettingsOut:
+    """The organization's AI settings; never includes the API key."""
+    ai = _services(request).ai
+    return ai_settings_out(read_ai_settings(ai), user, ai)
+
+
+@router.put("/settings/ai")
+def put_ai_settings(body: AISettingsIn, request: Request, user: User) -> AISettingsOut:
+    require_ai_admin(user)
+    ai = _services(request).ai
+    try:
+        settings = body.settings(ai)
+        ai.save(settings, updated_by=user.user_id)
+    except AISettingsError as error:
+        raise ApiError(400, "BAD_REQUEST", str(error)) from error
+    return ai_settings_out(settings, user, ai)
+
+
+@router.post("/settings/ai/test")
+def test_ai_settings(body: AISettingsIn, request: Request, user: User) -> AITestOut:
+    """Asks the provider a short question with these settings, before saving them."""
+    require_ai_admin(user)
+    ai = _services(request).ai
+    try:
+        answer = ai.call(
+            body.settings(ai),
+            feature="connection_test",
+            system="",
+            prompt="Reply with the single word OK.",
+            user_id=user.user_id,
+        )
+    except (AIError, AISettingsError) as error:
+        return AITestOut(ok=False, msg=str(error))
+    return AITestOut(ok=True, msg=answer.strip()[:200])
+
+
 @router.get("/people")
 def people(request: Request) -> list[PersonOut]:
     """Active users, for names and avatars."""
@@ -588,6 +699,7 @@ def create_app(
     chat: ChatSync | None = None,
     ui_dir: Path | None = None,
     due_soon_lead: timedelta = DEFAULT_DUE_SOON_LEAD,
+    ai: AIService | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title="Uway Chat Việc API",
@@ -597,7 +709,14 @@ def create_app(
         redoc_url=None,
     )
     app.state.services = Services(
-        authenticator, transaction, access, hub, people, chat, due_soon_lead
+        authenticator,
+        transaction,
+        access,
+        hub,
+        people,
+        chat,
+        due_soon_lead,
+        ai or AIService(transaction, secret_box=None),
     )
     app.include_router(router)
     if ui_dir is not None:

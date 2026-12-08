@@ -19,30 +19,34 @@
         hsl(4deg 80% 50%)
     );
     --nosa-font-family: "Be Vietnam Pro", sans-serif;
+    --nosa-color-brand-subtle: light-dark(
+        hsl(217deg 100% 95%),
+        hsl(215deg 60% 22%)
+    );
     --nosa-color-app-background: light-dark(
-        hsl(40deg 10% 96%),
+        hsl(220deg 33% 97%),
         hsl(0deg 0% 11%)
     );
     --nosa-color-surface: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 14%));
-    --nosa-color-border: light-dark(hsl(40deg 6% 88%), hsl(0deg 0% 24%));
+    --nosa-color-border: light-dark(hsl(220deg 16% 90%), hsl(0deg 0% 24%));
     --nosa-color-sidebar-hover: light-dark(
-        hsl(40deg 6% 91%),
+        hsl(220deg 25% 93%),
         hsl(0deg 0% 100% / 6%)
     );
-    --nosa-color-sidebar-active: light-dark(
-        hsl(40deg 6% 87%),
-        hsl(0deg 0% 100% / 11%)
-    );
+    --nosa-color-sidebar-active: var(--nosa-color-brand-subtle);
     --nosa-color-message-hover: light-dark(
-        hsl(40deg 10% 97.5%),
+        hsl(220deg 33% 98%),
         hsl(0deg 0% 100% / 4%)
     );
-    --nosa-color-muted-text: light-dark(hsl(0deg 0% 40%), hsl(0deg 0% 66%));
+    --nosa-color-muted-text: light-dark(hsl(220deg 9% 42%), hsl(0deg 0% 66%));
     --nosa-color-quote-background: light-dark(
-        hsl(40deg 10% 96%),
+        hsl(220deg 33% 96%),
         hsl(0deg 0% 20%)
     );
-    --nosa-shadow-card: 0 1px 3px hsl(0deg 0% 0% / 8%);
+    --nosa-shadow-card: 0 1px 3px hsl(220deg 40% 20% / 8%);
+    --nosa-shadow-popover:
+        0 0.75em 2em hsl(220deg 40% 20% / 14%),
+        0 0.125em 0.375em hsl(220deg 40% 20% / 8%);
 
     /* Zulip's purple accents, in the brand color. */
     --color-text-link: var(--nosa-color-brand);
@@ -58,11 +62,71 @@
     --color-background-modal-confirm-button-active: var(
         --nosa-color-brand-hover
     );
+    --color-text-brand-solid-action-button: hsl(0deg 0% 100%);
+    --color-background-brand-solid-action-button: var(--nosa-color-brand);
+    --color-background-brand-solid-action-button-hover: var(
+        --nosa-color-brand-hover
+    );
+    --color-background-brand-solid-action-button-active: var(
+        --nosa-color-brand-hover
+    );
+    --color-text-brand-subtle-action-button: var(--nosa-color-brand);
+    --color-background-brand-subtle-action-button: var(
+        --nosa-color-brand-subtle
+    );
+    --color-background-brand-subtle-action-button-hover: light-dark(
+        hsl(217deg 100% 91%),
+        hsl(215deg 60% 27%)
+    );
+    --color-background-brand-subtle-action-button-active: light-dark(
+        hsl(217deg 100% 87%),
+        hsl(215deg 60% 32%)
+    );
+    --color-text-brand-text-action-button: var(--nosa-color-brand);
+    --color-background-brand-text-action-button-hover: var(
+        --nosa-color-brand-subtle
+    );
+    --color-background-brand-text-action-button-active: var(
+        --nosa-color-brand-subtle
+    );
+    --color-text-brand-icon-button: var(--nosa-color-brand);
+    --color-text-brand-icon-button-hover: var(--nosa-color-brand-hover);
+    --color-text-brand-icon-button-active: var(--nosa-color-brand-hover);
+    --color-text-brand-icon-button-square-active: var(--nosa-color-brand-hover);
+    --color-background-brand-icon-button-square-hover: var(
+        --nosa-color-brand-subtle
+    );
+    --color-background-brand-icon-button-square-active: var(
+        --nosa-color-brand-subtle
+    );
+    --color-text-brand-banner: light-dark(
+        hsl(217deg 80% 30%),
+        hsl(215deg 100% 85%)
+    );
+    --color-border-brand-banner: light-dark(
+        hsl(217deg 90% 85%),
+        hsl(215deg 50% 35%)
+    );
+    --color-background-brand-banner: var(--nosa-color-brand-subtle);
+
+    /* Mentions of you are light yellow, as in Slack. */
+    --color-background-direct-mention: light-dark(
+        hsl(48deg 100% 93%),
+        hsl(45deg 40% 20%)
+    );
+    --color-background-group-mention: light-dark(
+        hsl(48deg 100% 95%),
+        hsl(45deg 30% 18%)
+    );
+    --color-selected-message-outline: light-dark(
+        hsl(217deg 100% 70%),
+        hsl(215deg 80% 60%)
+    );
     --color-text-sidebar-action-heading: var(--color-text-sidebar-heading);
     --color-text-sidebar-action-heading-hover: var(--color-text-default);
 
-    /* Warm gray sidebars around the white message area; the current
-       view is a gray rounded row, not a colored one. */
+    /* Light cool sidebars around the white message area; the current
+       view is a light blue rounded row with blue text. */
     --color-background: var(--nosa-color-app-background);
     --color-background-navbar: var(--nosa-color-surface);
     --color-navbar-bottom-border: var(--nosa-color-border);
@@ -71,7 +135,7 @@
     --color-message-list-border: transparent;
     --color-background-hover-narrow-filter: var(--nosa-color-sidebar-hover);
     --color-background-active-narrow-filter: var(--nosa-color-sidebar-active);
-    --color-text-active-narrow-filter: var(--color-text-default);
+    --color-text-active-narrow-filter: var(--nosa-color-brand);
     --color-compose-box-background: var(--nosa-color-surface);
 
     /* Be Vietnam Pro is about 10% wider than Source Sans 3, so the
@@ -367,16 +431,17 @@ body,
 }
 
 /* Popover menus (personal, gear, help, message actions, ...) as
-   rounded cards with rounded rows and gray icons. */
+   rounded cards with a soft shadow; the hovered row is light blue. */
 .tippy-box[data-theme="popover-menu"] {
     border-color: var(--nosa-color-border);
     /* 12px at 15px/1em */
     border-radius: 0.8em;
+    box-shadow: var(--nosa-shadow-popover);
 }
 
 .popover-menu {
-    --color-icon-purple: light-dark(hsl(210deg 8% 42%), hsl(0deg 0% 72%));
-    --color-background-hover-popover-menu: var(--nosa-color-sidebar-hover);
+    --color-icon-purple: light-dark(hsl(220deg 9% 46%), hsl(0deg 0% 72%));
+    --color-background-hover-popover-menu: var(--nosa-color-brand-subtle);
     --color-background-active-popover-menu: var(--nosa-color-sidebar-active);
     --color-outline-tab-picker-tab-option: light-dark(
         transparent,
@@ -398,6 +463,15 @@ body,
         padding: 0.4em 0.6666em;
         /* 6px at 15px/1em */
         border-radius: 0.4em;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--nosa-color-brand);
+
+            .popover-menu-icon {
+                color: var(--nosa-color-brand);
+            }
+        }
     }
 
     .tab-picker {

@@ -13,12 +13,14 @@ from datetime import timedelta
 from pathlib import Path
 
 import uvicorn
+from sqlalchemy import Engine
 
 from nosa_agent.access import ZulipAccessChecker
 from nosa_agent.ai import AIService, SecretBox
 from nosa_agent.bot import Bot
 from nosa_agent.chat_sync import ChatSync, RealmLanguage
 from nosa_agent.config import Config, ConfigError, load_config
+from nosa_agent.daily_summary import DailySummarySender
 from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
 from nosa_agent.notifications import DigestSender
@@ -34,6 +36,10 @@ logger = logging.getLogger("nosa_agent")
 
 # Built by `pnpm build` in nosa_agent/web_ui.
 UI_DIR = Path(__file__).resolve().parents[2] / "web_ui" / "dist"
+
+
+def ai_service(config: Config, engine: Engine) -> AIService:
+    return AIService(engine.begin, SecretBox(config.secret_key) if config.secret_key else None)
 
 
 def run(config: Config) -> None:
@@ -65,6 +71,15 @@ def run(config: Config) -> None:
         due_soon_lead=timedelta(hours=config.remind_before_due_hours),
     )
     threading.Thread(target=reminders.run_forever, daemon=True).start()
+    summary_client = ZulipClient(config.zulip)
+    summaries = DailySummarySender(
+        summary_client,
+        transaction=engine.begin,
+        access=ZulipAccessChecker(summary_client),
+        ai=ai_service(config, engine),
+        language=RealmLanguage(summary_client),
+    )
+    threading.Thread(target=summaries.run_forever, daemon=True).start()
     logger.info("Listening for events as %s", config.zulip.bot_email)
     listener.run_forever()
 
@@ -88,7 +103,7 @@ def serve_web(config: Config) -> None:
         ),
         ui_dir=UI_DIR,
         due_soon_lead=timedelta(hours=config.remind_before_due_hours),
-        ai=AIService(engine.begin, SecretBox(config.secret_key) if config.secret_key else None),
+        ai=ai_service(config, engine),
     )
     logger.info("Serving the Việc web app on %s:%d", config.viec_host, config.viec_port)
     uvicorn.run(

@@ -17,7 +17,18 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from sqlalchemy import Connection, and_, case, delete, func, insert, or_, select, update
+from sqlalchemy import (
+    ColumnElement,
+    Connection,
+    and_,
+    case,
+    delete,
+    func,
+    insert,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from nosa_agent.events import TaskChange, notify_task_changed
@@ -138,6 +149,15 @@ class TaskSnapshot:
     done_at: datetime | None
     card_message_id: int | None
     version: int
+
+
+@dataclass(frozen=True)
+class ChannelDay:
+    """What happened to a channel's tasks in a day, for the morning summary (E3-T06)."""
+
+    created: list[TaskSnapshot]
+    done: list[TaskSnapshot]
+    overdue: list[TaskSnapshot]
 
 
 @dataclass(frozen=True)
@@ -413,6 +433,25 @@ class TaskService:
             .order_by(Task.id)
         )
         return [DatedTask(**row._asdict()) for row in rows]
+
+    def channel_day(self, stream_id: int, since: datetime, until: datetime) -> ChannelDay:
+        """Tasks of a channel created or done in [since, until), and those overdue at `until`."""
+
+        def tasks(*conditions: ColumnElement[bool]) -> list[TaskSnapshot]:
+            rows = self.connection.execute(
+                select(*_SNAPSHOT_COLUMNS)
+                .where(Task.home_stream_id == stream_id, *conditions)
+                .order_by(Task.number)
+            )
+            return [TaskSnapshot(**row._asdict()) for row in rows]
+
+        return ChannelDay(
+            created=tasks(Task.created_at >= since, Task.created_at < until),
+            done=tasks(
+                Task.status == TaskStatus.DONE.value, Task.done_at >= since, Task.done_at < until
+            ),
+            overdue=tasks(Task.status == TaskStatus.ACTIVE.value, Task.due_at < until),
+        )
 
     def open_dated_task(self, task_id: int) -> DatedTask | None:
         """The task's dates, or None once it is no longer active."""

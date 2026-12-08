@@ -6,6 +6,7 @@ https://zulip.com/api/ for the endpoints used here.
 
 import json
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -121,6 +122,24 @@ class ZulipClient:
         )
         messages: list[dict[str, Any]] = body["messages"]
         return messages
+
+    def get_channel_messages_since(
+        self, stream_id: int, since: datetime, limit: int
+    ) -> list[dict[str, Any]]:
+        """The channel's latest messages sent at or after `since`, oldest first, at most `limit`."""
+        body = self._call(
+            "GET",
+            "/messages",
+            {
+                "anchor": "newest",
+                "num_before": limit,
+                "num_after": 0,
+                "narrow": [{"operator": "channel", "operand": stream_id}],
+                "apply_markdown": False,
+            },
+        )
+        cutoff = since.timestamp()
+        return [message for message in body["messages"] if message["timestamp"] >= cutoff]
 
     def get_user(self, user_id: int) -> dict[str, Any]:
         user: dict[str, Any] = self._call("GET", f"/users/{user_id}")["user"]

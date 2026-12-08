@@ -6,13 +6,14 @@ Only the domain layer writes to `tasks` (AT-E1-07).
 """
 
 import enum
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -260,6 +261,21 @@ class AgentSetting(Base):
     value: Mapped[Any] = mapped_column(JSONB)
     updated_by: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DailySummary(Base):
+    """A morning summary the bot posted, so each channel gets one a day (E3-T06)."""
+
+    __tablename__ = "daily_summaries"
+    __table_args__ = (Index("uq_daily_summaries_once", "stream_id", "day", unique=True),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    stream_id: Mapped[int] = mapped_column(BigInteger)
+    # The day summarized, in Asia/Ho_Chi_Minh.
+    day: Mapped[date] = mapped_column(Date)
+    # Whether the AI wrote a summary of the conversation.
+    used_ai: Mapped[bool] = mapped_column(Boolean)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AIUsage(Base):

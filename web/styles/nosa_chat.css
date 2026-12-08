@@ -1,63 +1,48 @@
-/* Uway Chat's chat look (NOSA_PLAN.md ADR-005, direction A): messages
-   as bubbles on a tinted background, with your own messages on the
-   right, as in the chat apps Vietnamese users already know.
+/* Uway Chat's chat look (NOSA_PLAN.md ADR-005, Slack direction): a
+   white message area between warm gray sidebars, flat message rows
+   with rounded-square avatars, and a rounded compose box.
 
    Everything lives in this one file, loaded after Zulip's styles, so
    that Zulip's own stylesheets stay unchanged and upstream updates
-   rebase cleanly (G6). */
+   rebase cleanly (G6). Only the light theme is designed; the dark
+   values keep Zulip's dark theme readable. */
 
 :root {
-    /* Zalo's blue, #0068ff. */
+    /* Zalo's blue, #0068ff, for links and focus. */
     --nosa-color-brand: light-dark(hsl(215deg 100% 50%), hsl(215deg 100% 66%));
     --nosa-color-brand-hover: light-dark(
         hsl(215deg 100% 42%),
         hsl(215deg 100% 74%)
-    );
-    --nosa-color-brand-subtle: light-dark(
-        hsl(215deg 100% 95%),
-        hsl(215deg 60% 22%)
-    );
-    --nosa-color-sidebar-hover: light-dark(
-        hsl(215deg 30% 96%),
-        hsl(0deg 0% 100% / 6%)
     );
     --nosa-color-unread-counter: light-dark(
         hsl(4deg 90% 56%),
         hsl(4deg 80% 50%)
     );
     --nosa-font-family: "Be Vietnam Pro", sans-serif;
-    --nosa-color-message-list-background: light-dark(
-        hsl(213deg 30% 92%),
-        hsl(0deg 0% 9%)
+    --nosa-color-app-background: light-dark(
+        hsl(40deg 10% 96%),
+        hsl(0deg 0% 11%)
     );
-    --nosa-color-bubble: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 15%));
-    --nosa-color-bubble-border: light-dark(
-        hsl(213deg 22% 87%),
-        hsl(0deg 0% 22%)
+    --nosa-color-surface: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 14%));
+    --nosa-color-border: light-dark(hsl(40deg 6% 88%), hsl(0deg 0% 24%));
+    --nosa-color-sidebar-hover: light-dark(
+        hsl(40deg 6% 91%),
+        hsl(0deg 0% 100% / 6%)
     );
-    --nosa-bubble-shadow: 0 1px 2px hsl(213deg 30% 30% / 8%);
+    --nosa-color-sidebar-active: light-dark(
+        hsl(40deg 6% 87%),
+        hsl(0deg 0% 100% / 11%)
+    );
+    --nosa-color-message-hover: light-dark(
+        hsl(40deg 10% 97.5%),
+        hsl(0deg 0% 100% / 4%)
+    );
+    --nosa-color-muted-text: light-dark(hsl(0deg 0% 40%), hsl(0deg 0% 66%));
     --nosa-color-quote-background: light-dark(
-        hsl(213deg 25% 95%),
+        hsl(40deg 10% 96%),
         hsl(0deg 0% 20%)
     );
-    --nosa-color-bubble-sent-by-me: light-dark(
-        hsl(217deg 100% 95%),
-        hsl(217deg 40% 22%)
-    );
-    --nosa-color-bubble-sent-by-me-border: light-dark(
-        hsl(217deg 85% 84%),
-        hsl(217deg 35% 33%)
-    );
-    --nosa-color-bubble-meta: light-dark(hsl(210deg 8% 38%), hsl(0deg 0% 66%));
-    --nosa-color-system-message: light-dark(
-        hsl(210deg 12% 86%),
-        hsl(0deg 0% 17%)
-    );
-    --nosa-color-system-message-text: light-dark(
-        hsl(210deg 10% 26%),
-        hsl(0deg 0% 80%)
-    );
-    --nosa-bubble-radius: 0.75em;
+    --nosa-shadow-card: 0 1px 3px hsl(0deg 0% 0% / 8%);
 
     /* Zulip's purple accents, in the brand color. */
     --color-text-link: var(--nosa-color-brand);
@@ -73,15 +58,21 @@
     --color-background-modal-confirm-button-active: var(
         --nosa-color-brand-hover
     );
-    --color-text-sidebar-action-heading: var(--nosa-color-brand);
-    --color-text-sidebar-action-heading-hover: var(--nosa-color-brand-hover);
+    --color-text-sidebar-action-heading: var(--color-text-sidebar-heading);
+    --color-text-sidebar-action-heading-hover: var(--color-text-default);
 
-    /* White sidebars and navbar around the tinted message list. */
-    --color-background: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 11%));
-    --color-background-navbar: light-dark(hsl(0deg 0% 100%), hsl(0deg 0% 13%));
+    /* Warm gray sidebars around the white message area; the current
+       view is a gray rounded row, not a colored one. */
+    --color-background: var(--nosa-color-app-background);
+    --color-background-navbar: var(--nosa-color-surface);
+    --color-navbar-bottom-border: var(--nosa-color-border);
+    --color-background-stream-message-content: var(--nosa-color-surface);
+    --color-background-private-message-content: var(--nosa-color-surface);
+    --color-message-list-border: transparent;
     --color-background-hover-narrow-filter: var(--nosa-color-sidebar-hover);
-    --color-background-active-narrow-filter: var(--nosa-color-brand-subtle);
-    --color-text-active-narrow-filter: var(--nosa-color-brand);
+    --color-background-active-narrow-filter: var(--nosa-color-sidebar-active);
+    --color-text-active-narrow-filter: var(--color-text-default);
+    --color-compose-box-background: var(--nosa-color-surface);
 
     /* Be Vietnam Pro is about 10% wider than Source Sans 3, so the
        left sidebar is 10% wider than Zulip's 289px at 14px/1em. */
@@ -91,7 +82,7 @@
 
     /* Sidebar headings in sentence case, like the rows below them. */
     --color-text-sidebar-heading: light-dark(
-        hsl(210deg 10% 35%),
+        hsl(0deg 0% 38%),
         hsl(0deg 0% 100% / 70%)
     );
     --opacity-sidebar-heading: 1;
@@ -102,8 +93,8 @@
     --font-weight-sidebar-action-heading: 500;
     --text-transform-sidebar-action-heading: none;
 
-    /* Unread counts are red, as in Zalo; counts in muted
-       conversations keep Zulip's quieter colors. */
+    /* Unread counts are red; counts in muted conversations keep
+       Zulip's quieter colors. */
     --color-background-unread-counter-prominent: var(
         --nosa-color-unread-counter
     );
@@ -122,6 +113,13 @@ body,
    in Be Vietnam Pro. */
 #left-sidebar {
     font-size: 93%;
+
+    /* Sidebar rows have rounded highlights inset from the edges. */
+    .top_left_row,
+    .bottom_left_row,
+    .left-sidebar-navigation-menu-icon {
+        border-radius: 6px;
+    }
 }
 
 /* Zulip's translations write these headings in capitals. */
@@ -143,35 +141,37 @@ body,
     border-radius: 0.6667em;
 }
 
+/* The message area is a white panel beside the gray sidebars. */
+.app-main .column-middle {
+    background-color: var(--nosa-color-surface);
+    border-inline: 1px solid var(--nosa-color-border);
+}
+
 .message-feed {
-    /* The recipient bar is a pill centered above its messages,
-       rather than a bar across the message list. */
+    /* The recipient bar is a quiet heading over its messages, like a
+       channel name in Slack, rather than a filled bar. */
     .message_header,
     .message_header.sticky_header {
-        background-color: var(--nosa-color-message-list-background);
+        background-color: var(--nosa-color-surface);
         box-shadow: none;
 
         .message-header-contents {
-            box-sizing: border-box;
-            width: fit-content;
-            max-width: 100%;
-            margin-inline: auto;
-            border-bottom-color: var(--color-message-header-contents-border);
-            /* Half of the bar's 1.8666em height. */
-            border-radius: 0.9333em;
+            /* Zulip colors the bar inline with the channel's color;
+               the channel icon keeps that color instead. */
+            background: var(--nosa-color-surface) !important;
+            border: none;
+            border-bottom: 1px solid var(--nosa-color-border);
+            border-radius: 0;
         }
 
         .recipient_row_date {
             text-transform: none;
             letter-spacing: normal;
+            color: var(--nosa-color-muted-text);
         }
     }
 
-    .message_header_private_message .message-header-contents {
-        border-bottom-color: var(--color-private-message-header-border);
-    }
-
-    /* Likewise, a date change between messages is a centered pill
+    /* A date change between messages is a centered pill on a line,
        rather than a line with the date on the right. */
     .message_feed_divider:has(.date-divider-content):not(:has(.stream-status)) {
         grid-template-columns: 1fr auto 1fr;
@@ -182,10 +182,12 @@ body,
 
         .date-divider-content {
             grid-area: middle_divider_content;
-            padding: 0.125em 0.25em;
+            padding: 0.125em 0.75em;
+            border: 1px solid var(--nosa-color-border);
             border-radius: 1em;
-            background-color: var(--nosa-color-system-message);
-            color: var(--nosa-color-system-message-text);
+            background-color: var(--nosa-color-surface);
+            color: var(--color-text-default);
+            font-weight: 500;
             text-transform: none;
             letter-spacing: normal;
 
@@ -197,55 +199,32 @@ body,
     }
 
     .message_row,
-    .message_row.private-message,
-    .message_row.direct_mention,
-    .message_row.group_mention {
+    .message_row.private-message {
         border-left: none;
         border-right: none;
-        background-color: var(--nosa-color-message-list-background);
     }
 
     .recipient_row .message_row:last-of-type {
         border-bottom: none;
     }
 
+    .message_row:hover {
+        background-color: var(--nosa-color-message-hover);
+    }
+
     .message-avatar .inline_profile_picture {
-        border-radius: 50%;
+        /* 8px at 36px avatars */
+        border-radius: 22%;
     }
 
-    .messagebox-content {
-        position: relative;
-        /* Puts the bubble below the message's text, but above the
-           message row's background. */
-        z-index: 0;
-        width: fit-content;
-        max-width: min(100%, 48em);
-        /* The bubble reaches 10px past the grid vertically, so this
-           leaves 4px between bubbles: 7px + 7px - 10px at 16px/1em. */
-        margin: 0.4375em 0.5em 0.4375em 0;
-        padding-right: 0.75em;
-
-        /* The bubble covers every column but the avatar's, so the
-           avatar sits beside it. */
-        &::before {
-            content: "";
-            grid-column: 2 / -1;
-            grid-row: 1 / -1;
-            z-index: -1;
-            /* Extends past the grid by the padding around the text. */
-            margin: -0.25em -0.75em -0.375em -0.625em;
-            background-color: var(--nosa-color-bubble);
-            border: 1px solid var(--nosa-color-bubble-border);
-            border-radius: var(--nosa-bubble-radius);
-            box-shadow: var(--nosa-bubble-shadow);
-        }
-    }
-
-    /* Inside a bubble the sender's name is a quiet label, as the
-       bubble already sets the message apart. */
     .messagebox-includes-sender .message_sender .sender_name {
-        font-weight: normal;
-        color: var(--nosa-color-bubble-meta);
+        font-weight: 700;
+        color: var(--color-text-default);
+    }
+
+    .message-time {
+        color: var(--nosa-color-muted-text);
+        opacity: 1;
     }
 
     /* Mentions are blue text, without the highlight behind them;
@@ -270,70 +249,13 @@ body,
             font-size: 1em;
         }
 
-        /* A quote, such as one made by quoting a message to reply to
-           it, is a tinted box with a bar in the brand color. */
         & blockquote {
             padding: 0.375em 0.75em;
             margin-inline-start: 0;
-            border-inline-start: 3px solid var(--nosa-color-brand);
+            border-inline-start: 3px solid var(--nosa-color-border);
             border-radius: 0.375em;
             background-color: var(--nosa-color-quote-background);
         }
-    }
-
-    /* The time and the edited notice go on the bubble's last line,
-       below the text, instead of in columns beside it. Zulip's
-       layout for /me messages is left as it is. */
-    .messagebox-content:not(.is-me-message) {
-        grid-template-columns:
-            var(--message-box-avatar-column-width) minmax(0, 1fr)
-            max-content 0 0;
-        grid-template-areas:
-            ".      message   controls . ."
-            ".      more      .        . ."
-            ".      reactions .        . ."
-            ".      reminders .        . ."
-            ".      time      edited   . .";
-
-        &.content_edit_mode {
-            grid-template-columns:
-                var(--message-box-avatar-column-width) minmax(0, 1fr)
-                0 0 0;
-        }
-
-        .message-time {
-            justify-self: start;
-            padding-right: 0;
-            line-height: var(--base-line-height-unitless);
-            /* 12px at 14px/1em */
-            font-size: 0.8571em;
-            font-weight: normal;
-            letter-spacing: normal;
-            opacity: 1;
-            color: var(--nosa-color-bubble-meta);
-        }
-
-        > .message_edit_notice {
-            justify-self: start;
-            margin-left: 0.5em;
-            padding-right: 0;
-        }
-    }
-
-    .messagebox-includes-sender .messagebox-content:not(.is-me-message) {
-        grid-template-areas:
-            "avatar sender    controls . ."
-            "avatar message   .        . ."
-            ".      more      .        . ."
-            ".      reactions .        . ."
-            ".      reminders .        . ."
-            ".      time      edited   . .";
-    }
-
-    /* 12px between one sender's messages and the next sender's:
-       15px + 7px - 10px at 16px/1em. */
-    .messagebox-includes-sender .messagebox-content {
-        margin-top: 0.9375em;
     }
 
     /* Zulip's "EDITED" and "MOVED" are written in capitals, which
@@ -342,7 +264,7 @@ body,
         /* 12px at 14px/1em */
         font-size: 0.8571em;
         opacity: 1;
-        color: var(--nosa-color-bubble-meta);
+        color: var(--nosa-color-muted-text);
         text-transform: lowercase;
 
         &::first-letter {
@@ -350,135 +272,32 @@ body,
         }
     }
 
-    .direct_mention .messagebox-content::before {
-        background-color: var(--color-background-direct-mention);
-    }
-
-    .group_mention .messagebox-content::before {
-        background-color: var(--color-background-group-mention);
-    }
-
-    .sent-by-me {
-        .messagebox-content {
-            margin-left: auto;
-
-            &::before {
-                background-color: var(--nosa-color-bubble-sent-by-me);
-                border-color: var(--nosa-color-bubble-sent-by-me-border);
-            }
-        }
-
-        /* Your own avatar and name add nothing next to your messages,
-           so the first message of a group is laid out like the ones
-           after it: what is left of the sender line (the edited
-           notice) goes on the last line, where the edited notice of
-           the following messages goes. */
-        &.messagebox-includes-sender .messagebox-content:not(.is-me-message) {
-            grid-template-areas:
-                ".      message   controls . ."
-                ".      more      .        . ."
-                ".      reactions .        . ."
-                ".      reminders .        . ."
-                ".      time      sender   . .";
-
-            .message_sender {
-                justify-self: start;
-                margin-left: 0.5em;
-            }
-        }
-
-        /* Zulip pulls the content up toward the sender name, which is
-           hidden here. */
-        &.messagebox-includes-sender .message_content {
-            margin-top: 0;
-        }
-
-        /* Your own avatar and name add nothing next to your messages. */
-        .message-avatar,
-        .message_sender .sender_name {
-            display: none;
-        }
-    }
-
     /* Notification Bot's messages, such as "This topic was moved
-       here", are notices about the conversation rather than part of
-       it, so they are shown as a small centered line without sender
-       or time. */
-    .notification-bot-message {
-        /* The equal side columns center the line; the message actions
-           go in the right one, which never gets narrower than they
-           are. */
-        .messagebox-content:not(.is-me-message) {
-            grid-template-columns: 1fr fit-content(40em) 1fr;
-            grid-template-areas:
-                ". message   controls"
-                ". more      .       "
-                ". reactions .       "
-                ". reminders .       ";
-            width: auto;
-            max-width: none;
-            margin-inline: 0;
-            padding-inline: 0.75em;
-
-            &::before {
-                grid-column: 2 / 3;
-                background-color: var(--nosa-color-system-message);
-                border-color: transparent;
-            }
-        }
-
-        .message_controls {
-            justify-self: start;
-            margin-left: 0.75em;
-        }
-
-        .message_content {
-            margin-top: 0;
-            /* 13px at 14px/1em */
-            font-size: 0.9286em;
-            color: var(--nosa-color-system-message-text);
-        }
-
-        .message-avatar,
-        .message_sender,
-        .message-time,
-        .message_edit_notice,
-        .edit-notifications {
-            display: none;
-        }
-    }
-
-    /* The selected message's outline follows its bubble. */
-    .selected_message .messagebox-content {
-        outline: none;
-
-        &::before {
-            border-color: var(--color-selected-message-outline);
-            box-shadow: 0 0 0 1px var(--color-selected-message-outline);
-        }
+       here", are quiet lines in the conversation. */
+    .notification-bot-message .message_content {
+        color: var(--nosa-color-muted-text);
     }
 }
 
-/* The compose box, like Zalo's: a row of buttons above an input
-   without a frame, across the bottom of the message list. */
+/* Reactions are rounded chips. */
+.message_reactions .message_reaction,
+.message_reactions .emoji-message-control-button-container {
+    border-radius: 1em;
+}
+
+/* The compose box is a rounded card with a margin around it, the
+   formatting buttons in a row below the text. */
 #compose-content {
-    border-width: 1px 0 0;
-    border-radius: 0;
-    background-color: var(--nosa-color-bubble);
-}
-
-#send_message_form .messagebox {
-    grid-template:
-        var(--compose-formatting-buttons-row-height) minmax(0, 1fr) /
-        minmax(0, 1fr) var(--compose-send-controls-width);
-    grid-template-areas:
-        "message-formatting-controls-container message-formatting-controls-container"
-        "message-content-container message-send-controls-container";
+    /* Zulip's side margins line the box up with the message list. */
+    margin-bottom: 0.75em;
+    padding: 6px 8px;
+    border: 1px solid var(--nosa-color-border);
+    border-radius: 10px;
+    background-color: var(--nosa-color-surface);
+    box-shadow: var(--nosa-shadow-card);
 }
 
 #message-formatting-controls-container {
-    margin: 0;
-    border-radius: 0;
     background-color: transparent;
 }
 
@@ -550,7 +369,7 @@ body,
 /* Popover menus (personal, gear, help, message actions, ...) as
    rounded cards with rounded rows and gray icons. */
 .tippy-box[data-theme="popover-menu"] {
-    border-color: var(--nosa-color-bubble-border);
+    border-color: var(--nosa-color-border);
     /* 12px at 15px/1em */
     border-radius: 0.8em;
 }
@@ -558,7 +377,7 @@ body,
 .popover-menu {
     --color-icon-purple: light-dark(hsl(210deg 8% 42%), hsl(0deg 0% 72%));
     --color-background-hover-popover-menu: var(--nosa-color-sidebar-hover);
-    --color-background-active-popover-menu: var(--nosa-color-brand-subtle);
+    --color-background-active-popover-menu: var(--nosa-color-sidebar-active);
     --color-outline-tab-picker-tab-option: light-dark(
         transparent,
         hsl(0deg 0% 100% / 12%)
@@ -602,7 +421,7 @@ body,
 
     .info-density-controls .button-group {
         overflow: hidden;
-        border-color: var(--nosa-color-bubble-border);
+        border-color: var(--nosa-color-border);
         /* 8px at 15px/1em */
         border-radius: 0.5333em;
     }
@@ -611,43 +430,6 @@ body,
 /* Round, like avatars in the message list. */
 .personal-menu-header .avatar-image {
     border-radius: 50%;
-}
-
-/* On phones, the text gets as much of the narrow screen as it can:
-   smaller avatars, and the message actions float over the bubble's
-   top corner instead of keeping a column free beside the text. */
-@media (width < $sm_min) {
-    :root {
-        /* 32px avatars in a 40px column at 16px/1em. */
-        --message-box-avatar-width: 2em;
-        --message-box-avatar-column-width: 2.5em;
-    }
-
-    .message-feed {
-        .messagebox-content:not(.is-me-message) {
-            grid-template-columns:
-                var(--message-box-avatar-column-width) minmax(0, 1fr)
-                0 0 0;
-        }
-
-        .message_controls {
-            position: absolute;
-            /* Placed by top and right in the message box rather than
-               in the grid's controls column. */
-            grid-area: auto;
-            top: -1em;
-            right: 0.5em;
-            z-index: 1;
-            border: 1px solid transparent;
-            border-radius: 0.5em;
-        }
-
-        .message_row:hover .message_controls {
-            background-color: var(--nosa-color-bubble);
-            border-color: var(--nosa-color-bubble-border);
-            box-shadow: var(--nosa-bubble-shadow);
-        }
-    }
 }
 
 /* Softer corners on Zulip's shared inputs, buttons and dialogs. */
@@ -693,7 +475,7 @@ input.settings_text_input,
 /* The user list sits at the bottom of the left sidebar, below the
    channels, and the right sidebar shows tasks instead. */
 #left-sidebar-users-section {
-    border-top: 1px solid var(--nosa-color-bubble-border);
+    border-top: 1px solid var(--nosa-color-border);
     padding-top: 4px;
 
     &.collapsed #user-list {
@@ -752,9 +534,9 @@ input.settings_text_input,
 .nosa-task-card {
     display: block;
     padding: 10px 12px;
-    border: 1px solid var(--nosa-color-bubble-border);
+    border: 1px solid var(--nosa-color-border);
     border-radius: 10px;
-    background-color: var(--nosa-color-bubble);
+    background-color: var(--nosa-color-surface);
     color: inherit;
     text-decoration: none;
 

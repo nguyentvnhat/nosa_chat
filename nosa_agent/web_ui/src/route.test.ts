@@ -24,6 +24,7 @@ function task(overrides: Partial<Task> = {}): Task {
         home_stream_id: 10,
         topic_name: "#12 Gửi báo giá cho Đông Á",
         done_at: null,
+        recurrence_rule: null,
         version: 1,
         ...overrides,
     };
@@ -110,5 +111,15 @@ describe("with_emoji", () => {
             ),
         ).toBe('<span aria-label="check" class="emoji emoji-2705" role="img">✅</span>');
         expect(with_emoji("<p>không có emoji</p>")).toBe("<p>không có emoji</p>");
+    });
+});
+
+describe("AI settings route", () => {
+    it("round-trips", () => {
+        const route = parse_route("#/settings/ai");
+        expect(route.ai_settings).toBe(true);
+        expect(route.board_id).toBeNull();
+        expect(route_hash(route)).toBe("#/settings/ai");
+        expect(parse_route("#/").ai_settings).toBeUndefined();
     });
 });

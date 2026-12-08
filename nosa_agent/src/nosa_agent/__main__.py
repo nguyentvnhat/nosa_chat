@@ -3,21 +3,27 @@
 python -m nosa_agent migrate   # apply database migrations
 python -m nosa_agent run       # listen for chat events (default)
 python -m nosa_agent web       # serve the Việc web app's API
+python -m nosa_agent summarize [--today]
+                               # post yesterday's (or today's) summaries now
 """
 
 import argparse
 import logging
 import sys
 import threading
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import uvicorn
+from sqlalchemy import Engine
 
 from nosa_agent.access import ZulipAccessChecker
+from nosa_agent.ai import AIService, SecretBox
 from nosa_agent.bot import Bot
 from nosa_agent.chat_sync import ChatSync, RealmLanguage
+from nosa_agent.commands import TIMEZONE
 from nosa_agent.config import Config, ConfigError, load_config
+from nosa_agent.daily_summary import DailySummarySender
 from nosa_agent.events import TaskChangeHub, listen_forever
 from nosa_agent.listener import EventListener
 from nosa_agent.notifications import DigestSender
@@ -33,6 +39,34 @@ logger = logging.getLogger("nosa_agent")
 
 # Built by `pnpm build` in nosa_agent/web_ui.
 UI_DIR = Path(__file__).resolve().parents[2] / "web_ui" / "dist"
+
+
+def ai_service(config: Config, engine: Engine) -> AIService:
+    return AIService(engine.begin, SecretBox(config.secret_key) if config.secret_key else None)
+
+
+def summary_sender(config: Config, engine: Engine) -> DailySummarySender:
+    client = ZulipClient(config.zulip)
+    return DailySummarySender(
+        client,
+        transaction=engine.begin,
+        access=ZulipAccessChecker(client),
+        ai=ai_service(config, engine),
+        language=RealmLanguage(client),
+    )
+
+
+def summarize(config: Config, today: bool) -> None:
+    """Posts the morning summaries without waiting for 8:00, as for a demo.
+
+    A channel that already has its summary for the day gets no second one.
+    """
+    engine = db.make_engine(db.database_url(config.database))
+    day = datetime.now(TIMEZONE).date()
+    if not today:
+        day -= timedelta(days=1)
+    sent = summary_sender(config, engine).send_day(day)
+    logger.info("Posted %d summaries of %s", sent, day.strftime("%d/%m/%Y"))
 
 
 def run(config: Config) -> None:
@@ -64,6 +98,8 @@ def run(config: Config) -> None:
         due_soon_lead=timedelta(hours=config.remind_before_due_hours),
     )
     threading.Thread(target=reminders.run_forever, daemon=True).start()
+    summaries = summary_sender(config, engine)
+    threading.Thread(target=summaries.run_forever, daemon=True).start()
     logger.info("Listening for events as %s", config.zulip.bot_email)
     listener.run_forever()
 
@@ -87,6 +123,7 @@ def serve_web(config: Config) -> None:
         ),
         ui_dir=UI_DIR,
         due_soon_lead=timedelta(hours=config.remind_before_due_hours),
+        ai=ai_service(config, engine),
     )
     logger.info("Serving the Việc web app on %s:%d", config.viec_host, config.viec_port)
     uvicorn.run(
@@ -101,7 +138,12 @@ def serve_web(config: Config) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="nosa_agent")
-    parser.add_argument("command", nargs="?", choices=["run", "migrate", "web"], default="run")
+    parser.add_argument(
+        "command", nargs="?", choices=["run", "migrate", "web", "summarize"], default="run"
+    )
+    parser.add_argument(
+        "--today", action="store_true", help="summarize: today so far, instead of yesterday"
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -126,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "web":
             serve_web(config)
+        elif args.command == "summarize":
+            summarize(config, args.today)
         else:
             run(config)
     except KeyboardInterrupt:

@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from nosa_agent.store.models import TaskPriority
+from nosa_agent.store.models import Recurrence, TaskPriority
 
 TIMEZONE = ZoneInfo("Asia/Ho_Chi_Minh")
 DEFAULT_DUE_TIME = time(17, 0)
@@ -116,6 +116,7 @@ class AssignCommand:
     start_at: datetime | None
     due_at: datetime | None
     priority: TaskPriority
+    recurrence: Recurrence | None = None
 
 
 @dataclass(frozen=True)
@@ -129,13 +130,15 @@ class CommandError:
 SYNTAX_HELP = {
     "vi": (
         "Cú pháp: `@Trợ lý giao @người <nội dung> [từ <thời điểm>] [hạn <thời điểm>]"
-        " [!khẩn|!cao]`\n"
+        " [hằng ngày|hằng tuần|hằng tháng] [!khẩn|!cao]`\n"
         "Thời điểm: `hôm nay`, `mai`, `thứ 2`…`chủ nhật`, `dd/mm`, kèm giờ như `17h`"
         " hoặc `dd/mm 9:30`.\n"
-        "Ví dụ: `@Trợ lý giao @**Lan** gửi báo giá cho khách hạn mai 17h !cao`"
+        "Ví dụ: `@Trợ lý giao @**Lan** gửi báo giá cho khách hạn mai 17h !cao`,"
+        " `@Trợ lý giao @**Lan** gửi báo cáo tuần hạn thứ 2 hằng tuần`"
     ),
     "en": (
-        "Syntax: `@Trợ lý giao @person <task> [từ <when>] [hạn <when>] [!khẩn|!cao]`\n"
+        "Syntax: `@Trợ lý giao @person <task> [từ <when>] [hạn <when>]"
+        " [hằng ngày|hằng tuần|hằng tháng] [!khẩn|!cao]`\n"
         "When: `hôm nay` (today), `mai` (tomorrow), `thứ 2`…`chủ nhật` (Monday…Sunday),"
         " `dd/mm`, with a time like `17h` or `dd/mm 9:30`.\n"
         "Example: `@Trợ lý giao @**Lan** send the quote hạn mai 17h !cao`"
@@ -222,6 +225,13 @@ def _resolve(text: str, now: datetime, default_time: time) -> datetime:
     return result
 
 
+# "hằng tuần", "hàng tuần", "mỗi tuần"... at the end makes the task recur (E3-T05).
+_RECURRENCE = re.compile(r"(?:^|\s)(?:hang|moi)\s+(?P<unit>ngay|tuan|thang)$")
+_RECURRENCE_UNITS = {
+    "ngay": Recurrence.DAILY,
+    "tuan": Recurrence.WEEKLY,
+    "thang": Recurrence.MONTHLY,
+}
 _CLAUSE = re.compile(rf"(?:^|\s)(?P<keyword>tu|han|deadline)\s+(?P<when>{_EXPR})\s*$")
 # "hạn" followed by something date-like that is not a valid time
 # expression.  Not applied to "từ", which is common in task titles.
@@ -249,6 +259,7 @@ def parse_assign(content: str, now: datetime) -> AssignCommand | CommandError | 
     body = rest[mention.end() :].strip()
 
     priority = TaskPriority.MEDIUM
+    recurrence: Recurrence | None = None
     start_at: datetime | None = None
     due_at: datetime | None = None
     while body:
@@ -257,6 +268,11 @@ def parse_assign(content: str, now: datetime) -> AssignCommand | CommandError | 
         if last_token in _PRIORITY_TOKENS:
             priority = _PRIORITY_TOKENS[last_token]
             body = body[: folded_body.rfind(last_token)].rstrip()
+            continue
+        repeat = _RECURRENCE.search(folded_body)
+        if repeat is not None and recurrence is None:
+            recurrence = _RECURRENCE_UNITS[repeat.group("unit")]
+            body = body[: repeat.start()].rstrip()
             continue
         clause = _CLAUSE.search(folded_body)
         if clause is None:
@@ -285,7 +301,7 @@ def parse_assign(content: str, now: datetime) -> AssignCommand | CommandError | 
         return CommandError("missing_title")
     if start_at is not None and due_at is not None and start_at > due_at:
         return CommandError("start_after_due")
-    return AssignCommand(assignee, title, start_at, due_at, priority)
+    return AssignCommand(assignee, title, start_at, due_at, priority, recurrence)
 
 
 _MY_TASKS = re.compile(r"(?:viec cua toi|viec toi)(?:\s+(?:trang\s+)?(?P<page>\d+))?\s*[.!?]?")

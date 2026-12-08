@@ -70,6 +70,12 @@ describe("history", () => {
             ["đã đổi ưu tiên: Trung bình → Cao", "đã sửa mô tả"],
         ]);
     });
+
+    it("names recurrence rules", () => {
+        expect(sentences([entry("recurrence_rule", null, "weekly")])).toEqual([
+            ["đã đổi lặp lại: trống → Hằng tuần"],
+        ]);
+    });
 });
 
 describe("can_complete", () => {

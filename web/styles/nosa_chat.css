@@ -533,6 +533,20 @@ body,
     }
 }
 
+/* "AI settings" in the organization settings menu opens the Việc
+   app's AI settings (E3-T01); it is a link, not a settings section. */
+#settings_page .sidebar .sidebar-item.nosa-ai-settings-link {
+    display: block;
+
+    a {
+        display: grid;
+        grid-template: inherit;
+        align-items: center;
+        color: inherit;
+        text-decoration: none;
+    }
+}
+
 /* Popover menus (personal, gear, help, message actions, ...) as
    rounded cards with rounded rows and gray icons. */
 .tippy-box[data-theme="popover-menu"] {

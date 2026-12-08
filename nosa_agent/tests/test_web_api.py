@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection
 
+from nosa_agent.ai import AIService, SecretBox
 from nosa_agent.domain import TaskService, TaskSnapshot
 from nosa_agent.events import TaskChange, TaskChangeHub
 from nosa_agent.web_api.app import API_PREFIX, PersonOut, create_app, server_sent_events
@@ -21,9 +22,12 @@ STREAM = 10
 SECRET_STREAM = 20
 ALICE = 1
 BOB = 2
+ADMIN = 3
 MODERATOR = 5
-SESSIONS = {"alice-session": ALICE, "bob-session": BOB}
+SESSIONS = {"alice-session": ALICE, "bob-session": BOB, "admin-session": ADMIN}
+ROLES = {ADMIN: 200}
 CSRF = "csrf-secret"
+AI_KEY = "sk-test-0123456789abcd"
 PEOPLE = [
     PersonOut(user_id=ALICE, full_name="Nguyễn Lan", avatar_url=None),
     PersonOut(user_id=BOB, full_name="Trần Minh", avatar_url="/avatar/2"),
@@ -48,8 +52,21 @@ def fake_zulip(request: httpx.Request) -> httpx.Response:
     if user_id is None:
         return httpx.Response(401, json={"result": "error", "code": "UNAUTHORIZED"})
     return httpx.Response(
-        200, json={"result": "success", "user_id": user_id, "full_name": "Alice", "role": 400}
+        200,
+        json={
+            "result": "success",
+            "user_id": user_id,
+            "full_name": "Alice",
+            "role": ROLES.get(user_id, 400),
+        },
     )
+
+
+def fake_ai_provider(request: httpx.Request) -> httpx.Response:
+    """An OpenAI-compatible provider that only accepts AI_KEY."""
+    if request.headers.get("authorization") != f"Bearer {AI_KEY}":
+        return httpx.Response(401, json={"error": {"message": "Incorrect API key"}})
+    return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
 
 
 @pytest.fixture
@@ -78,6 +95,11 @@ def client(connection: Connection, hub: TaskChangeHub) -> TestClient:
         access=FakeAccess(),
         hub=hub,
         people=lambda: PEOPLE,
+        ai=AIService(
+            transaction,
+            SecretBox("test-secret"),
+            httpx.Client(transport=httpx.MockTransport(fake_ai_provider)),
+        ),
     )
     return TestClient(app, base_url="http://chat.test")
 
@@ -553,3 +575,130 @@ def test_notification_settings(client: TestClient) -> None:
     assert client.get(path).json() == {"notification_level": "all"}
     response = client.put(path, json={"notification_level": "loud"}, headers=headers)
     assert response.status_code == 400
+
+
+AI_SETTINGS = {
+    "mode": "cloud",
+    "provider": "openai",
+    "base_url": "https://api.openai.test/v1",
+    "model": "gpt-test",
+    "api_key": AI_KEY,
+    "cloud_consent": True,
+}
+
+
+def test_ai_settings_are_shared_by_the_organization(client: TestClient) -> None:
+    path = f"{API_PREFIX}/settings/ai"
+    headers = {"X-CSRFToken": CSRF}
+    log_in(client, "admin-session")
+    assert client.get(path).json() == {
+        "mode": "off",
+        "provider": "openai",
+        "model": "",
+        "base_url": "",
+        "api_key_hint": None,
+        "cloud_consent": False,
+        "can_edit": True,
+        "can_save_api_key": True,
+    }
+    response = client.put(path, json=AI_SETTINGS, headers=headers)
+    assert response.status_code == 200
+    assert AI_KEY not in response.text
+    assert response.json()["api_key_hint"] == "••••abcd"
+
+    # Leaving out the key keeps it.
+    response = client.put(path, json={**AI_SETTINGS, "api_key": None}, headers=headers)
+    assert response.json()["api_key_hint"] == "••••abcd"
+
+    # Members see that AI is on, but not where it runs, nor the key.
+    log_in(client)
+    response = client.get(path)
+    assert AI_KEY not in response.text
+    assert response.json() == {
+        "mode": "cloud",
+        "provider": "openai",
+        "model": "gpt-test",
+        "base_url": None,
+        "api_key_hint": None,
+        "cloud_consent": True,
+        "can_edit": False,
+        "can_save_api_key": True,
+    }
+
+
+def test_members_cannot_change_ai_settings(client: TestClient) -> None:
+    """AT-E3-03b."""
+    log_in(client)
+    headers = {"X-CSRFToken": CSRF}
+    for path in (f"{API_PREFIX}/settings/ai", f"{API_PREFIX}/settings/ai/test"):
+        response = client.request(
+            "PUT" if path.endswith("/ai") else "POST", path, json=AI_SETTINGS, headers=headers
+        )
+        assert response.status_code == 403
+        assert response.json()["code"] == "FORBIDDEN"
+    assert client.get(f"{API_PREFIX}/settings/ai").json()["mode"] == "off"
+
+
+def test_cloud_ai_needs_consent(client: TestClient) -> None:
+    """AT-E3-03."""
+    log_in(client, "admin-session")
+    response = client.put(
+        f"{API_PREFIX}/settings/ai",
+        json={**AI_SETTINGS, "cloud_consent": False},
+        headers={"X-CSRFToken": CSRF},
+    )
+    assert response.status_code == 400
+    assert "consent" in response.json()["msg"]
+
+
+def test_ai_connection_test(client: TestClient) -> None:
+    log_in(client, "admin-session")
+    path = f"{API_PREFIX}/settings/ai/test"
+    headers = {"X-CSRFToken": CSRF}
+    assert client.post(path, json=AI_SETTINGS, headers=headers).json() == {
+        "ok": True,
+        "msg": "OK",
+    }
+    response = client.post(path, json={**AI_SETTINGS, "api_key": "wrong"}, headers=headers)
+    assert response.json()["ok"] is False
+    assert response.json()["msg"] == "HTTP 401: Incorrect API key"
+    response = client.post(path, json={**AI_SETTINGS, "mode": "off"}, headers=headers)
+    assert response.json() == {"ok": False, "msg": "AI is off"}
+
+
+def test_recurring_task(client: TestClient, service: TaskService) -> None:
+    """E3-T05."""
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    task = post(
+        client,
+        f"/boards/{board_id}/tasks",
+        {"title": "Báo cáo tuần", "assignee_zulip_id": ALICE, "recurrence_rule": "weekly"},
+    ).json()
+    assert task["recurrence_rule"] == "weekly"
+    path = f"{API_PREFIX}/tasks/{task['id']}"
+    headers = {"X-CSRFToken": CSRF}
+
+    response = client.patch(
+        path, json={"expected_version": 1, "recurrence_rule": "yearly"}, headers=headers
+    )
+    assert response.status_code == 400
+    task = client.patch(
+        path, json={"expected_version": 1, "recurrence_rule": "monthly"}, headers=headers
+    ).json()
+    assert task["recurrence_rule"] == "monthly"
+
+    post(client, f"/tasks/{task['id']}/complete", {"expected_version": task["version"]})
+    titles = [t["title"] for t in client.get(f"{API_PREFIX}/my-tasks").json()]
+    assert titles == ["Báo cáo tuần"]
+    [following] = client.get(f"{API_PREFIX}/my-tasks").json()
+    assert following["id"] != task["id"]
+    assert following["recurrence_rule"] == "monthly"
+
+    # null stops it from recurring.
+    stopped = client.patch(
+        f"{API_PREFIX}/tasks/{following['id']}",
+        json={"expected_version": following["version"], "recurrence_rule": None},
+        headers=headers,
+    ).json()
+    assert stopped["recurrence_rule"] is None

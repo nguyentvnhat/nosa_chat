@@ -592,3 +592,31 @@ def test_messages_in_task_topics_are_queued_for_digests(
     ).all()
     # Iago assigned the task, so follows it; the bot's own posts are not comments.
     assert [tuple(row) for row in queued] == [(IAGO["user_id"], LAN["user_id"], "comment")]
+
+
+def test_completing_a_recurring_task_posts_the_next_card(
+    connection: Connection, zulip: FakeZulip
+) -> None:
+    """E3-T05."""
+    bot = make_bot(connection, zulip)
+    bot.handle(stream_event("@**Trợ lý** giao @**Lan** gửi báo cáo hạn thứ 2 hằng tuần"))
+    first = connection.execute(select(Task.id, Task.card_message_id)).one()
+    [card] = [content for _, _, content in zulip.sent if content.startswith("**#")]
+    assert "Lặp lại: Hằng tuần" in card
+    zulip.sent.clear()
+
+    bot.handle(reaction(first.card_message_id, LAN))
+    following = connection.execute(
+        select(Task.id, Task.topic_name, Task.card_message_id).where(
+            Task.parent_task_id == first.id
+        )
+    ).one()
+    assert following.card_message_id is not None
+    places = [where for _, where, _ in zulip.sent]
+    assert (STREAM_ID, following.topic_name) in places
+
+    # Completing the first task again after reopening posts no second card.
+    zulip.sent.clear()
+    bot.handle(reaction(first.card_message_id, LAN, op="remove"))
+    bot.handle(reaction(first.card_message_id, LAN))
+    assert (STREAM_ID, following.topic_name) not in [where for _, where, _ in zulip.sent]

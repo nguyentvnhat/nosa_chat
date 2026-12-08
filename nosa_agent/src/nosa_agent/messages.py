@@ -7,7 +7,7 @@ bot writes in the organization's default language.
 from datetime import datetime
 
 from nosa_agent.commands import TIMEZONE
-from nosa_agent.store.models import TaskPriority
+from nosa_agent.store.models import Recurrence, TaskPriority
 
 TEXTS = {
     "vi": {
@@ -22,6 +22,10 @@ TEXTS = {
         "unassigned": "Chưa giao",
         "start": "Bắt đầu: {value}\n",
         "due": "Hạn: {value}\n",
+        "repeats": "Lặp lại: {value}\n",
+        "daily": "Hằng ngày",
+        "weekly": "Hằng tuần",
+        "monthly": "Hằng tháng",
         "created": "Đã tạo việc {link} cho {assignee}.",
         "assigned_to_you": "{creator} giao cho bạn việc {link}.\n{dates}",
         "assign_in_channel": (
@@ -88,6 +92,22 @@ TEXTS = {
             "Gõ `xong` trong chủ đề của việc khi hoàn thành, hoặc đổi hạn ở "
             "[ứng dụng Việc](/viec/)."
         ),
+        "summary_topic": "Tóm tắt hằng ngày",
+        "summary_header": "**Tóm tắt ngày {day}**",
+        "summary_chat": "**Trao đổi trong nhóm** ({count} tin)",
+        "summary_ai_off": (
+            "*Tóm tắt nội dung trao đổi cần bật AI ở "
+            "[Cài đặt AI](/viec/#/settings/ai); hôm nay chỉ có thống kê.*"
+        ),
+        "summary_ai_failed": "*AI không trả lời được nên hôm nay chỉ có thống kê.*",
+        "summary_created": "**Việc mới** ({count})",
+        "summary_done": "**Việc xong** ({count})",
+        "summary_overdue": "**Đang quá hạn** ({count})",
+        "summary_ai_system": (
+            "Bạn tóm tắt trao đổi trong một nhóm chat công việc. Viết bằng tiếng Việt, "
+            "tối đa 5 gạch đầu dòng ngắn: chủ đề chính, quyết định, việc ai cần làm. "
+            "Chỉ dùng thông tin có trong tin nhắn, không suy đoán."
+        ),
         "urgent": "Khẩn",
         "high": "Cao",
         "medium": "Trung bình",
@@ -104,6 +124,10 @@ TEXTS = {
         ),
         "start": "Starts: {value}\n",
         "due": "Due: {value}\n",
+        "repeats": "Repeats: {value}\n",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
         "created": "Created task {link} for {assignee}.",
         "unassigned": "Unassigned",
         "assigned_to_you": "{creator} assigned you {link}.\n{dates}",
@@ -171,6 +195,22 @@ TEXTS = {
             "Type `xong` in the task's topic when it is done, or change the deadline in the "
             "[Việc app](/viec/)."
         ),
+        "summary_topic": "Daily summary",
+        "summary_header": "**Summary of {day}**",
+        "summary_chat": "**Conversation** ({count} messages)",
+        "summary_ai_off": (
+            "*Summarizing the conversation needs AI, set up in "
+            "[AI settings](/viec/#/settings/ai); today there are only counts.*"
+        ),
+        "summary_ai_failed": "*The AI did not answer, so today there are only counts.*",
+        "summary_created": "**New tasks** ({count})",
+        "summary_done": "**Done** ({count})",
+        "summary_overdue": "**Overdue** ({count})",
+        "summary_ai_system": (
+            "You summarize a work chat channel. Write in English, at most 5 short bullet "
+            "points: main topics, decisions, and who needs to do what. Use only what the "
+            "messages say; do not guess."
+        ),
         "urgent": "Urgent",
         "high": "High",
         "medium": "Medium",
@@ -199,6 +239,12 @@ def format_dates(language: str, start_at: datetime | None, due_at: datetime | No
     if due_at is not None:
         dates += text(language, "due", value=format_when(due_at))
     return dates
+
+
+def format_recurrence(language: str, recurrence_rule: str | None) -> str:
+    if recurrence_rule is None:
+        return ""
+    return text(language, "repeats", value=text(language, Recurrence(recurrence_rule).value))
 
 
 def priority_label(language: str, priority: str) -> str:

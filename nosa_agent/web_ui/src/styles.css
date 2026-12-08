@@ -839,7 +839,8 @@ textarea {
     align-items: center;
 }
 
-.reminders-field .hint {
+.reminders-field .hint,
+.recurrence-field .hint {
     margin: 4px 0 0;
     color: var(--text-muted);
     font-size: 0.875rem;
@@ -1251,6 +1252,118 @@ textarea {
         background: none;
         border: none;
         color: inherit;
+    }
+}
+
+/* AI settings */
+
+.ai-settings {
+    padding: 16px;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    h1 {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    p {
+        margin: 0;
+    }
+
+    .hint {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+
+    fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        border: none;
+    }
+
+    legend,
+    .field > span {
+        font-weight: 500;
+        margin-bottom: 4px;
+        padding: 0;
+    }
+
+    .choice {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px;
+        border-radius: var(--radius);
+        cursor: pointer;
+
+        &:hover {
+            background: var(--surface);
+        }
+
+        input {
+            margin-top: 3px;
+            min-height: 0;
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+    }
+
+    .consent {
+        border: 1px solid var(--warning);
+    }
+
+    .field {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+.ai-settings fieldset.ai-settings-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    border: none;
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
+.ai-settings-problem,
+.ai-settings-warning {
+    color: var(--warning);
+}
+
+.ai-settings-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    button:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+}
+
+.ai-settings-status {
+    color: var(--success);
+    overflow-wrap: anywhere;
+
+    &.error {
+        color: var(--danger);
     }
 }
 

@@ -6,7 +6,8 @@ for the web app, after its transaction commits:
 - a new task gets its card in its topic, and the assignee a DM; the bot
   joins the task's channel, so that "xong" there reaches it,
 - completing, reopening or moving a task to another column is
-  announced in its topic (AT-E2-12),
+  announced in its topic (AT-E2-12), and completing a recurring task
+  posts the card of its next occurrence (E3-T05),
 - a new assignee gets a DM,
 - a new title renames the task's topic, which the listener then
   records through `TaskService.sync_topic_move`.
@@ -18,7 +19,6 @@ is already saved.
 import logging
 import time
 from collections.abc import Callable
-from typing import Any
 
 from nosa_agent.bot import Bot
 from nosa_agent.domain import TaskService, TaskSnapshot, task_topic_name
@@ -31,37 +31,19 @@ class ChatSync:
     def __init__(self, bot: Bot) -> None:
         self.bot = bot
 
-    def _person(self, user_id: int) -> dict[str, Any]:
-        found = self.bot.directory.find("", user_id)
-        return found[0] if found else {"full_name": "", "user_id": user_id}
-
     def _column_name(self, actor_id: int, task: TaskSnapshot) -> str:
         with self.bot.transaction() as connection:
             _, columns = TaskService(connection, self.bot.access).get_board(actor_id, task.board_id)
         return next(column.name for column in columns if column.id == task.column_id)
 
     def task_created(self, actor_id: int, task: TaskSnapshot) -> None:
-        try:
-            language = self.bot.language()
-            assignee = (
-                self._person(task.assignee_zulip_id) if task.assignee_zulip_id is not None else None
-            )
-            creator = self._person(actor_id)
-            if not self.bot.ensure_member(task.home_stream_id):
-                logger.warning("Task #%d is in a channel the bot cannot join", task.number)
-            if not self.bot.post_card(task, creator, assignee, language):
-                logger.warning("Task #%d has no card: its channel has no topics", task.number)
-                return
-            if assignee is not None:
-                stream_name = self.bot.stream_name(task.home_stream_id)
-                self.bot.notify_assignee(task, creator, assignee, stream_name, language)
-        except ZulipError as error:
-            logger.warning("Could not announce task #%d: %s", task.number, error.code)
+        self.bot.announce_task(actor_id, task)
 
     def task_changed(self, actor_id: int, before: TaskSnapshot, after: TaskSnapshot) -> None:
         try:
             if before.status != "done" and after.status == "done":
                 self.bot.post_in_task_topic(after, "completed", actor_id)
+                self.bot.announce_next_occurrence(after)
             elif before.status == "done" and after.status != "done":
                 self.bot.post_in_task_topic(after, "reopened", actor_id)
             elif after.column_id != before.column_id:
@@ -74,8 +56,8 @@ class ChatSync:
             ):
                 self.bot.notify_assignee(
                     after,
-                    self._person(actor_id),
-                    self._person(after.assignee_zulip_id),
+                    self.bot.person(actor_id),
+                    self.bot.person(after.assignee_zulip_id),
                     self.bot.stream_name(after.home_stream_id),
                     self.bot.language(),
                 )

@@ -219,6 +219,19 @@ class Bot:
             logger.info("Could not complete task #%d: %s", task.number, type(error).__name__)
             return
         self.post_in_task_topic(task, "completed", user_id)
+        self.announce_next_occurrence(task)
+
+    def announce_next_occurrence(self, task: TaskSnapshot) -> None:
+        """Posts the card of a completed recurring task's next occurrence (E3-T05).
+
+        Once it has a card, completing the task again announces nothing.
+        """
+        if task.recurrence_rule is None:
+            return
+        with self.transaction() as connection:
+            next_task = TaskService(connection, self.access).next_occurrence_of(task.id)
+        if next_task is not None and next_task.card_message_id is None:
+            self.announce_task(next_task.creator_zulip_id, next_task)
 
     def complete_from_topic(self, message: dict[str, Any]) -> None:
         with self.transaction() as connection:
@@ -369,6 +382,7 @@ class Bot:
                     start_at=command.start_at,
                     due_at=command.due_at,
                     source_message_id=int(message["id"]),
+                    recurrence_rule=command.recurrence,
                 )
         except PermissionDeniedError:
             logger.info("Refused a task in a channel the sender cannot view")
@@ -437,6 +451,32 @@ class Bot:
         self.reply(place, created)
         self.notify_assignee(task, sender, assignee, stream_name, language)
 
+    def person(self, user_id: int) -> dict[str, Any]:
+        found = self.directory.find("", user_id)
+        return found[0] if found else {"full_name": "", "user_id": user_id}
+
+    def announce_task(self, actor_id: int, task: TaskSnapshot) -> None:
+        """Posts a task created outside a chat command, and tells its assignee.
+
+        Failures are logged: the task itself is already saved.
+        """
+        try:
+            language = self.language()
+            assignee = (
+                self.person(task.assignee_zulip_id) if task.assignee_zulip_id is not None else None
+            )
+            creator = self.person(actor_id)
+            if not self.ensure_member(task.home_stream_id):
+                logger.warning("Task #%d is in a channel the bot cannot join", task.number)
+            if not self.post_card(task, creator, assignee, language):
+                logger.warning("Task #%d has no card: its channel has no topics", task.number)
+                return
+            if assignee is not None:
+                stream_name = self.stream_name(task.home_stream_id)
+                self.notify_assignee(task, creator, assignee, stream_name, language)
+        except ZulipError as error:
+            logger.warning("Could not announce task #%d: %s", task.number, error.code)
+
     def post_card(
         self,
         task: TaskSnapshot,
@@ -455,7 +495,8 @@ class Bot:
                 mention(assignee) if assignee is not None else messages.text(language, "unassigned")
             ),
             creator=mention(creator),
-            dates=messages.format_dates(language, task.start_at, task.due_at),
+            dates=messages.format_dates(language, task.start_at, task.due_at)
+            + messages.format_recurrence(language, task.recurrence_rule),
             priority=messages.priority_label(language, task.priority),
         )
         card_id = self.client.send_stream_message(task.home_stream_id, task.topic_name, card)

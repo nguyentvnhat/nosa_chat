@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState} from "react";
 
 import type {Board, Me, Person} from "./api";
+import {AISettingsPage} from "./AISettingsPage";
 import {ApiError, get_boards, get_me, get_people} from "./api";
 import {BoardPage} from "./BoardPage";
 import {MyTasks} from "./MyTasks";
@@ -72,7 +73,7 @@ export function App() {
 
     useEffect(() => {
         set_menu_open(false);
-    }, [route.board_id]);
+    }, [route.board_id, route.ai_settings]);
 
     if (error) return <p className="page-error">{error}</p>;
     if (me === null) return <p className="loading">Đang tải…</p>;
@@ -139,7 +140,11 @@ export function App() {
                         set_menu_open(!menu_open);
                     }}
                 >
-                    {current_board ? `# ${current_board.name}` : "Việc của tôi"}{" "}
+                    {current_board
+                        ? `# ${current_board.name}`
+                        : route.ai_settings
+                          ? "Cài đặt AI"
+                          : "Việc của tôi"}{" "}
                     ▾
                 </button>
                 <span className="me">{me.full_name}</span>
@@ -157,7 +162,10 @@ export function App() {
                                 href="#/"
                                 className="my-tasks-link"
                                 aria-current={
-                                    route.board_id === null ? "page" : undefined
+                                    route.board_id === null &&
+                                    !route.ai_settings
+                                        ? "page"
+                                        : undefined
                                 }
                                 onClick={(event) => {
                                     event.preventDefault();
@@ -187,9 +195,34 @@ export function App() {
                             <ul>{archived_boards.map(board_link)}</ul>
                         </>
                     )}
+                    <h2>Tổ chức</h2>
+                    <ul>
+                        <li>
+                            <a
+                                href="#/settings/ai"
+                                aria-current={
+                                    route.ai_settings ? "page" : undefined
+                                }
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    navigate({
+                                        board_id: null,
+                                        view: "kanban",
+                                        filters: EMPTY_FILTERS,
+                                        task_id: null,
+                                        ai_settings: true,
+                                    });
+                                }}
+                            >
+                                Cài đặt AI
+                            </a>
+                        </li>
+                    </ul>
                 </nav>
                 <main className="content">
-                    {route.board_id === null ? (
+                    {route.ai_settings ? (
+                        <AISettingsPage />
+                    ) : route.board_id === null ? (
                         <MyTasks
                             boards={boards}
                             people={people}

@@ -6,13 +6,14 @@ Only the domain layer writes to `tasks` (AT-E1-07).
 """
 
 import enum
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -50,6 +51,14 @@ class TaskPriority(enum.Enum):
     HIGH = "high"
     MEDIUM = "medium"
     LOW = "low"
+
+
+class Recurrence(enum.Enum):
+    """How often a recurring task comes back once done (E3-T05)."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
 
 
 def _in_values(column: str, values: type[enum.Enum]) -> str:
@@ -95,12 +104,14 @@ class Task(Base):
     __table_args__ = (
         CheckConstraint(_in_values("status", TaskStatus), name="status_valid"),
         CheckConstraint(_in_values("priority", TaskPriority), name="priority_valid"),
+        CheckConstraint(_in_values("recurrence_rule", Recurrence), name="recurrence_rule_valid"),
         CheckConstraint(
             "start_at IS NULL OR due_at IS NULL OR start_at <= due_at", name="start_before_due"
         ),
         CheckConstraint("version > 0", name="version_positive"),
         Index("ix_tasks_board_id_column_id_position", "board_id", "column_id", "position"),
         Index("ix_tasks_assignee_zulip_id_status", "assignee_zulip_id", "status"),
+        Index("ix_tasks_parent_task_id", "parent_task_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -124,6 +135,7 @@ class Task(Base):
     source_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     # The bot's task card in the topic; reacting to it completes the task.
     card_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # For a recurring task, the occurrence it was created from (E3-T05).
     parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"))
     recurrence_rule: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -260,3 +272,39 @@ class AgentSetting(Base):
     value: Mapped[Any] = mapped_column(JSONB)
     updated_by: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DailySummary(Base):
+    """A morning summary the bot posted, so each channel gets one a day (E3-T06)."""
+
+    __tablename__ = "daily_summaries"
+    __table_args__ = (Index("uq_daily_summaries_once", "stream_id", "day", unique=True),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    stream_id: Mapped[int] = mapped_column(BigInteger)
+    # The day summarized, in Asia/Ho_Chi_Minh.
+    day: Mapped[date] = mapped_column(Date)
+    # Whether the AI wrote a summary of the conversation.
+    used_ai: Mapped[bool] = mapped_column(Boolean)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AIUsage(Base):
+    """One call to the organization's AI provider (E3-T01).
+
+    Only counts are kept, never the prompt or the answer.
+    """
+
+    __tablename__ = "ai_usage"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    feature: Mapped[str] = mapped_column(Text)
+    # The user the call was made for, if any.
+    user_zulip_id: Mapped[int | None] = mapped_column(BigInteger)
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(Text)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    ok: Mapped[bool] = mapped_column(Boolean)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

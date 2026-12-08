@@ -101,6 +101,10 @@ class DailySummarySender:
         day = self.due_day(self.now())
         if day is None:
             return 0
+        return self.send_day(day)
+
+    def send_day(self, day: date) -> int:
+        """Posts the summaries of `day` not posted yet, at any time of day."""
         with self.transaction() as connection:
             stream_ids = TaskService(connection, self.access).board_stream_ids()
         sent = 0

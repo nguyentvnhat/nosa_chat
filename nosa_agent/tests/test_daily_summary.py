@@ -302,3 +302,16 @@ def test_channel_the_bot_left_is_skipped(
     )
     assert sender.send_due() == 1
     assert [stream_id for stream_id, _, _ in zulip.posted] == [STREAM]
+
+
+def test_summarize_now_posts_at_any_time_but_once(
+    connection: Connection, service: TaskService, zulip: FakeZulip, day: date
+) -> None:
+    """`python -m nosa_agent summarize`, as for a demo."""
+    add_day_activity(service, zulip, day)
+    ai = make_ai(connection, no_ai_call, None)
+    evening = morning_after(day, 20, 0)
+    assert make_sender(connection, zulip, ai, evening).send_day(day) == 1
+    # The next morning's run finds it already posted.
+    assert make_sender(connection, zulip, ai, morning_after(day)).send_due() == 0
+    assert len(zulip.posted) == 1

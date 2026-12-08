@@ -202,6 +202,35 @@ export const get_settings = async (): Promise<Settings> => request("GET", "/sett
 export const put_settings = async (settings: Settings): Promise<Settings> =>
     request("PUT", "/settings", settings);
 
+export type AIMode = "off" | "local" | "cloud";
+export type AIProvider = "openai" | "anthropic";
+export type AISettings = {
+    mode: AIMode;
+    provider: AIProvider;
+    model: string;
+    base_url: string | null;
+    api_key_hint: string | null;
+    cloud_consent: boolean;
+    can_edit: boolean;
+    can_save_api_key: boolean;
+};
+export type AISettingsChanges = {
+    mode: AIMode;
+    provider: AIProvider;
+    base_url: string;
+    model: string;
+    // null keeps the saved key; "" removes it.
+    api_key: string | null;
+    cloud_consent: boolean;
+};
+
+export const get_ai_settings = async (): Promise<AISettings> => request("GET", "/settings/ai");
+export const put_ai_settings = async (changes: AISettingsChanges): Promise<AISettings> =>
+    request("PUT", "/settings/ai", changes);
+export const test_ai_settings = async (
+    changes: AISettingsChanges,
+): Promise<{ok: boolean; msg: string}> => request("POST", "/settings/ai/test", changes);
+
 export type TaskEvent = {task_id: number; board_id: number; version: number};
 
 export function watch_board(

@@ -112,3 +112,13 @@ describe("with_emoji", () => {
         expect(with_emoji("<p>không có emoji</p>")).toBe("<p>không có emoji</p>");
     });
 });
+
+describe("AI settings route", () => {
+    it("round-trips", () => {
+        const route = parse_route("#/settings/ai");
+        expect(route.ai_settings).toBe(true);
+        expect(route.board_id).toBeNull();
+        expect(route_hash(route)).toBe("#/settings/ai");
+        expect(parse_route("#/").ai_settings).toBeUndefined();
+    });
+});

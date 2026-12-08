@@ -437,6 +437,32 @@ class Bot:
         self.reply(place, created)
         self.notify_assignee(task, sender, assignee, stream_name, language)
 
+    def person(self, user_id: int) -> dict[str, Any]:
+        found = self.directory.find("", user_id)
+        return found[0] if found else {"full_name": "", "user_id": user_id}
+
+    def announce_task(self, actor_id: int, task: TaskSnapshot) -> None:
+        """Posts a task created outside a chat command, and tells its assignee.
+
+        Failures are logged: the task itself is already saved.
+        """
+        try:
+            language = self.language()
+            assignee = (
+                self.person(task.assignee_zulip_id) if task.assignee_zulip_id is not None else None
+            )
+            creator = self.person(actor_id)
+            if not self.ensure_member(task.home_stream_id):
+                logger.warning("Task #%d is in a channel the bot cannot join", task.number)
+            if not self.post_card(task, creator, assignee, language):
+                logger.warning("Task #%d has no card: its channel has no topics", task.number)
+                return
+            if assignee is not None:
+                stream_name = self.stream_name(task.home_stream_id)
+                self.notify_assignee(task, creator, assignee, stream_name, language)
+        except ZulipError as error:
+            logger.warning("Could not announce task #%d: %s", task.number, error.code)
+
     def post_card(
         self,
         task: TaskSnapshot,

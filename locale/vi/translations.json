@@ -70,6 +70,7 @@
   "A topic move is already in progress.": "Đang có một thao tác di chuyển chủ đề khác đang thực hiện.",
   "A user group with this name already exists.": "Đã có tổ với tên này.",
   "A wide logo for the upper left corner of the app (at least 800×80 pixels recommended).": "Logo rộng cho góc trên bên trái của ứng dụng (khuyến nghị tối thiểu 800×80 pixel).",
+  "AI settings": "Cài đặt AI",
   "AI summaries are not available on Zulip Cloud yet.": "Tóm tắt bằng AI chưa có trên Uway Chat Cloud.",
   "AI summaries are not enabled on this server.": "Tóm tắt bằng AI chưa được bật trên máy chủ này.",
   "AI summaries may have errors.": "Tóm tắt bằng AI có thể có lỗi.",

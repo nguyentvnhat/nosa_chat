@@ -12,12 +12,13 @@ from nosa_agent.commands import (
     render_error,
     strip_bot_mention,
 )
-from nosa_agent.store.models import TaskPriority
+from nosa_agent.store.models import Recurrence, TaskPriority
 
 # Friday 4 December 2026, 10:00 in Vietnam.
 NOW = datetime(2026, 12, 4, 10, 0, tzinfo=TIMEZONE)
 LAN = Mention("Lan", None)
 URGENT, HIGH, MEDIUM = TaskPriority.URGENT, TaskPriority.HIGH, TaskPriority.MEDIUM
+DAILY, WEEKLY, MONTHLY = Recurrence.DAILY, Recurrence.WEEKLY, Recurrence.MONTHLY
 
 
 def at(day: int, hour: int, minute: int = 0, month: int = 12, year: int = 2026) -> datetime:
@@ -207,3 +208,23 @@ def test_strip_bot_mention(content: str, expected: str | None) -> None:
 )
 def test_parse_my_tasks(message: str, page: int | None) -> None:
     assert parse_my_tasks(message) == page
+
+
+@pytest.mark.parametrize(
+    ("message", "title", "due_at", "recurrence"),
+    [
+        ("giao @**Lan** gửi báo cáo hạn thứ 2 hằng tuần", "gửi báo cáo", at(7, 17), WEEKLY),
+        ("giao @**Lan** gửi báo cáo hằng tuần hạn thứ 2", "gửi báo cáo", at(7, 17), WEEKLY),
+        ("giao @**Lan** kiểm tra email hàng ngày", "kiểm tra email", None, DAILY),
+        ("giao @**Lan** chốt sổ hạn 10/12 mỗi tháng !cao", "chốt sổ", at(10, 17), MONTHLY),
+        ("giao @**Lan** chot so moi thang", "chot so", None, MONTHLY),
+        # Only at the end of the command.
+        ("giao @**Lan** họp hằng tuần với khách", "họp hằng tuần với khách", None, None),
+    ],
+)
+def test_recurrence(
+    message: str, title: str, due_at: datetime | None, recurrence: Recurrence | None
+) -> None:
+    command = parse_assign(message, NOW)
+    assert isinstance(command, AssignCommand)
+    assert (command.title, command.due_at, command.recurrence) == (title, due_at, recurrence)

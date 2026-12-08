@@ -664,3 +664,41 @@ def test_ai_connection_test(client: TestClient) -> None:
     assert response.json()["msg"] == "HTTP 401: Incorrect API key"
     response = client.post(path, json={**AI_SETTINGS, "mode": "off"}, headers=headers)
     assert response.json() == {"ok": False, "msg": "AI is off"}
+
+
+def test_recurring_task(client: TestClient, service: TaskService) -> None:
+    """E3-T05."""
+    board_id = service.get_or_create_stream_board(BOB, STREAM, "Bảng")
+    log_in(client)
+    task = post(
+        client,
+        f"/boards/{board_id}/tasks",
+        {"title": "Báo cáo tuần", "assignee_zulip_id": ALICE, "recurrence_rule": "weekly"},
+    ).json()
+    assert task["recurrence_rule"] == "weekly"
+    path = f"{API_PREFIX}/tasks/{task['id']}"
+    headers = {"X-CSRFToken": CSRF}
+
+    response = client.patch(
+        path, json={"expected_version": 1, "recurrence_rule": "yearly"}, headers=headers
+    )
+    assert response.status_code == 400
+    task = client.patch(
+        path, json={"expected_version": 1, "recurrence_rule": "monthly"}, headers=headers
+    ).json()
+    assert task["recurrence_rule"] == "monthly"
+
+    post(client, f"/tasks/{task['id']}/complete", {"expected_version": task["version"]})
+    titles = [t["title"] for t in client.get(f"{API_PREFIX}/my-tasks").json()]
+    assert titles == ["Báo cáo tuần"]
+    [following] = client.get(f"{API_PREFIX}/my-tasks").json()
+    assert following["id"] != task["id"]
+    assert following["recurrence_rule"] == "monthly"
+
+    # null stops it from recurring.
+    stopped = client.patch(
+        f"{API_PREFIX}/tasks/{following['id']}",
+        json={"expected_version": following["version"], "recurrence_rule": None},
+        headers=headers,
+    ).json()
+    assert stopped["recurrence_rule"] is None

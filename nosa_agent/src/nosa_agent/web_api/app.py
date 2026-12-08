@@ -48,7 +48,7 @@ from nosa_agent.domain import (
 from nosa_agent.events import TaskChange, TaskChangeHub
 from nosa_agent.notifications import notification_level, set_notification_level
 from nosa_agent.reminders import DEFAULT_DUE_SOON_LEAD, task_reminders
-from nosa_agent.store.models import NotificationLevel, ReminderKind, TaskPriority
+from nosa_agent.store.models import NotificationLevel, Recurrence, ReminderKind, TaskPriority
 from nosa_agent.web_api.auth import (
     CsrfError,
     NotAuthenticatedError,
@@ -112,6 +112,7 @@ class TaskOut(BaseModel):
     home_stream_id: int
     topic_name: str
     done_at: datetime | None
+    recurrence_rule: Recurrence | None
     version: int
 
     @classmethod
@@ -166,6 +167,7 @@ class TaskIn(BaseModel):
     priority: TaskPriority = TaskPriority.MEDIUM
     start_at: datetime | None = None
     due_at: datetime | None = None
+    recurrence_rule: Recurrence | None = None
 
 
 class TaskChangesIn(VersionIn):
@@ -176,6 +178,8 @@ class TaskChangesIn(VersionIn):
     priority: TaskPriority | None = None
     start_at: datetime | None = None
     due_at: datetime | None = None
+    # null stops the task from recurring.
+    recurrence_rule: Recurrence | None = None
 
 
 class MoveIn(VersionIn):
@@ -333,6 +337,7 @@ def create_task(
         priority=body.priority,
         start_at=body.start_at,
         due_at=body.due_at,
+        recurrence_rule=body.recurrence_rule,
     )
     return TaskOut.of(tell_chat(request, background, user.user_id, None)(task))
 
@@ -421,8 +426,9 @@ def update_task(
         for field in body.model_fields_set
         if field != "expected_version"
     }
-    if changes.get("priority") is not None:
-        changes["priority"] = changes["priority"].value
+    for field in ("priority", "recurrence_rule"):
+        if changes.get(field) is not None:
+            changes[field] = changes[field].value
     for field in ("title", "priority"):
         if field in changes and changes[field] is None:
             raise ApiError(400, "BAD_REQUEST", f"{field}: cannot be null")

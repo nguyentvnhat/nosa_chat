@@ -12,9 +12,10 @@ This is the only module that writes to `tasks` and `task_events`
   (E2-T04).
 """
 
+import calendar
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
 from sqlalchemy import (
@@ -31,11 +32,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from nosa_agent.commands import DEFAULT_DUE_TIME, TIMEZONE
 from nosa_agent.events import TaskChange, notify_task_changed
 from nosa_agent.store.models import (
     Board,
     BoardColumn,
     Notification,
+    Recurrence,
     Task,
     TaskEvent,
     TaskPriority,
@@ -74,13 +77,36 @@ class HistoryEntry:
 
 
 # Fields that the Việc web app edits directly (E2-T11).
-EDITABLE_FIELDS = ("title", "description", "priority", "start_at", "due_at")
+EDITABLE_FIELDS = ("title", "description", "priority", "start_at", "due_at", "recurrence_rule")
 # Changes that the task's people hear about in their digest (E2-T18).
 NOTIFIED_FIELDS = ("assignee_zulip_id", "due_at", "column_id")
 
 DEFAULT_COLUMNS = ("Cần làm", "Đang làm", "Chờ duyệt", "Xong")
 # Zulip's default max_topic_length.
 MAX_TOPIC_LENGTH = 60
+
+
+def next_occurrence(rule: Recurrence, after: datetime, now: datetime) -> datetime:
+    """The first date later than `now` that `rule` steps to from `after`.
+
+    Months step by calendar month in Vietnam's time zone, keeping the
+    day of the month where it exists (31/1 → 28/2 → 31/3).
+    """
+    local = after.astimezone(TIMEZONE)
+    steps = 0
+    while True:
+        steps += 1
+        if rule is Recurrence.DAILY:
+            candidate = local + timedelta(days=steps)
+        elif rule is Recurrence.WEEKLY:
+            candidate = local + timedelta(weeks=steps)
+        else:
+            month_index = local.month - 1 + steps
+            year, month = local.year + month_index // 12, month_index % 12 + 1
+            day = min(local.day, calendar.monthrange(year, month)[1])
+            candidate = local.replace(year=year, month=month, day=day)
+        if candidate > now:
+            return candidate
 
 
 def task_topic_name(number: int, title: str) -> str:
@@ -148,6 +174,7 @@ class TaskSnapshot:
     topic_name: str
     done_at: datetime | None
     card_message_id: int | None
+    recurrence_rule: str | None
     version: int
 
 
@@ -229,6 +256,7 @@ _SNAPSHOT_COLUMNS = (
     Task.topic_name,
     Task.done_at,
     Task.card_message_id,
+    Task.recurrence_rule,
     Task.version,
 )
 
@@ -500,6 +528,9 @@ class TaskService:
         start_at: datetime | None = None,
         due_at: datetime | None = None,
         source_message_id: int | None = None,
+        description: str = "",
+        recurrence_rule: Recurrence | None = None,
+        parent_task_id: int | None = None,
     ) -> tuple[TaskSnapshot, bool]:
         """Creates a task in the board's first column.
 
@@ -533,6 +564,7 @@ class TaskService:
                 "column_id": first_column_id,
                 "position": self._next_position(first_column_id),
                 "title": clean_title,
+                "description": description,
                 "assignee_zulip_id": assignee_zulip_id,
                 "creator_zulip_id": actor_id,
                 "priority": priority.value,
@@ -543,6 +575,8 @@ class TaskService:
                 # Replaced below, once the task number is known.
                 "topic_name": "",
                 "source_message_id": source_message_id,
+                "recurrence_rule": None if recurrence_rule is None else recurrence_rule.value,
+                "parent_task_id": parent_task_id,
             }
             task_id, number = self.connection.execute(
                 insert(Task).values(**values).returning(Task.id, Task.number)
@@ -766,6 +800,13 @@ class TaskService:
                     values["priority"] = TaskPriority(values["priority"]).value
                 except ValueError as error:
                     raise InvalidChangeError(f"Unknown priority {values['priority']!r}") from error
+            if values.get("recurrence_rule") is not None:
+                try:
+                    values["recurrence_rule"] = Recurrence(values["recurrence_rule"]).value
+                except ValueError as error:
+                    raise InvalidChangeError(
+                        f"Unknown recurrence {values['recurrence_rule']!r}"
+                    ) from error
             start_at = values.get("start_at", task.start_at)
             due_at = values.get("due_at", task.due_at)
             if start_at is not None and due_at is not None and start_at > due_at:
@@ -922,7 +963,62 @@ class TaskService:
             done_columns = [cid for cid, is_done in self._columns(task.board_id) if is_done]
             if not done_columns:
                 raise InvalidChangeError(f"Board {task.board_id} has no done column")
-            return self._complete(actor_id, task, expected_version, done_columns[0])
+            completed = self._complete(actor_id, task, expected_version, done_columns[0])
+            if task.recurrence_rule is not None and task.status != TaskStatus.DONE.value:
+                self._repeat(actor_id, completed)
+            return completed
+
+    def next_occurrence_of(self, task_id: int) -> TaskSnapshot | None:
+        """The task created when this recurring task was completed, if any."""
+        next_id = self.connection.execute(
+            select(Task.id).where(Task.parent_task_id == task_id)
+        ).scalar_one_or_none()
+        return None if next_id is None else _snapshot(self.connection, next_id)
+
+    def _repeat(self, actor_id: int, task: TaskSnapshot) -> None:
+        """Creates the next occurrence of a completed recurring task, once (AT-E3-07).
+
+        Its dates move by the same amount, to the first step of the rule
+        later than now; a task without dates is due at the next step
+        from today, at the usual deadline time.
+        """
+        if self.next_occurrence_of(task.id) is not None:
+            return
+        rule = Recurrence(task.recurrence_rule)
+        now = datetime.now(timezone.utc)
+        anchor = task.due_at or task.start_at
+        start_at: datetime | None
+        due_at: datetime | None
+        if anchor is None:
+            today = now.astimezone(TIMEZONE).date()
+            anchor = datetime.combine(today, DEFAULT_DUE_TIME, TIMEZONE)
+            shift = next_occurrence(rule, anchor, now) - anchor
+            start_at, due_at = None, anchor + shift
+        else:
+            shift = next_occurrence(rule, anchor, now) - anchor
+            start_at = None if task.start_at is None else task.start_at + shift
+            due_at = None if task.due_at is None else task.due_at + shift
+        # The creator keeps following the task, unless they lost access
+        # to its channel; then whoever completed it creates the next one.
+        creator = task.creator_zulip_id
+        if not self.access.can_view_stream(creator, task.home_stream_id):
+            creator = actor_id
+        assignee = task.assignee_zulip_id
+        if assignee is not None and not self.access.can_view_stream(assignee, task.home_stream_id):
+            assignee = None
+        self.create_task(
+            creator,
+            board_id=task.board_id,
+            title=task.title,
+            home_stream_id=task.home_stream_id,
+            assignee_zulip_id=assignee,
+            priority=TaskPriority(task.priority),
+            start_at=start_at,
+            due_at=due_at,
+            description=task.description,
+            recurrence_rule=rule,
+            parent_task_id=task.id,
+        )
 
     def reopen_task(self, actor_id: int, task_id: int, *, expected_version: int) -> TaskSnapshot:
         """Moves a done task back to the column it was completed from."""

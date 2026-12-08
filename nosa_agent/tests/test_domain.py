@@ -16,10 +16,11 @@ from nosa_agent.domain import (
     TaskService,
     TaskSnapshot,
     VersionConflictError,
+    next_occurrence,
     task_topic_name,
 )
 from nosa_agent.events import TaskChange
-from nosa_agent.store.models import BoardColumn, Task, TaskEvent, TaskPriority
+from nosa_agent.store.models import BoardColumn, Recurrence, Task, TaskEvent, TaskPriority
 
 STREAM = 10
 OTHER_STREAM = 20
@@ -542,3 +543,146 @@ def test_following_is_not_a_task_change(
     service.set_watching(BOB, task.id, CAROL, watching=True)
     assert service.get_task(BOB, task.id).version == task.version
     assert [event.kind for event in events(connection, task.id)] == ["created"]
+
+
+@pytest.mark.parametrize(
+    ("rule", "after", "now", "expected"),
+    [
+        (
+            Recurrence.DAILY,
+            datetime(2026, 12, 7, 17, tzinfo=VN),
+            datetime(2026, 12, 7, 18, tzinfo=VN),
+            datetime(2026, 12, 8, 17, tzinfo=VN),
+        ),
+        # Done late: skips to the first step still ahead.
+        (
+            Recurrence.DAILY,
+            datetime(2026, 12, 1, 17, tzinfo=VN),
+            datetime(2026, 12, 7, 18, tzinfo=VN),
+            datetime(2026, 12, 8, 17, tzinfo=VN),
+        ),
+        # Done early: still the next step, not the same deadline.
+        (
+            Recurrence.WEEKLY,
+            datetime(2026, 12, 14, 17, tzinfo=VN),
+            datetime(2026, 12, 9, 9, tzinfo=VN),
+            datetime(2026, 12, 21, 17, tzinfo=VN),
+        ),
+        (
+            Recurrence.MONTHLY,
+            datetime(2027, 1, 31, 17, tzinfo=VN),
+            datetime(2027, 1, 31, 18, tzinfo=VN),
+            datetime(2027, 2, 28, 17, tzinfo=VN),
+        ),
+        (
+            Recurrence.MONTHLY,
+            datetime(2027, 1, 31, 17, tzinfo=VN),
+            datetime(2027, 3, 1, 9, tzinfo=VN),
+            datetime(2027, 3, 31, 17, tzinfo=VN),
+        ),
+        (
+            Recurrence.MONTHLY,
+            datetime(2026, 12, 15, 17, tzinfo=VN),
+            datetime(2026, 12, 16, 9, tzinfo=VN),
+            datetime(2027, 1, 15, 17, tzinfo=VN),
+        ),
+    ],
+)
+def test_next_occurrence(
+    rule: Recurrence, after: datetime, now: datetime, expected: datetime
+) -> None:
+    assert next_occurrence(rule, after, now) == expected
+
+
+def make_recurring(
+    service: TaskService, board_id: int, rule: Recurrence = Recurrence.WEEKLY, **dates: Any
+) -> TaskSnapshot:
+    task, _ = service.create_task(
+        ALICE,
+        board_id=board_id,
+        title="Gửi báo cáo tuần",
+        home_stream_id=STREAM,
+        assignee_zulip_id=BOB,
+        priority=TaskPriority.HIGH,
+        description="Theo mẫu chung",
+        recurrence_rule=rule,
+        **dates,
+    )
+    return task
+
+
+def test_completing_a_recurring_task_creates_the_next_once(
+    service: TaskService, board_id: int
+) -> None:
+    """AT-E3-07."""
+    due = datetime.now(VN).replace(microsecond=0) + timedelta(days=2)
+    task = make_recurring(service, board_id, start_at=due - timedelta(days=1), due_at=due)
+    done = service.complete_task(BOB, task.id, expected_version=task.version)
+    after = service.next_occurrence_of(task.id)
+    assert after is not None
+    assert after.id != task.id
+    assert after.status == "active"
+    assert after.column_id == column_ids(service.connection, board_id)[0]
+    assert after.due_at == due + timedelta(weeks=1)
+    assert after.start_at == due + timedelta(weeks=1) - timedelta(days=1)
+    assert (after.title, after.description, after.priority) == (
+        "Gửi báo cáo tuần",
+        "Theo mẫu chung",
+        "high",
+    )
+    assert (after.assignee_zulip_id, after.creator_zulip_id) == (BOB, ALICE)
+    assert after.recurrence_rule == "weekly"
+    assert after.card_message_id is None
+
+    # Reopening and completing again does not create another.
+    reopened = service.reopen_task(BOB, task.id, expected_version=done.version)
+    service.complete_task(BOB, task.id, expected_version=reopened.version)
+    count = service.connection.execute(
+        select(func.count()).select_from(Task).where(Task.parent_task_id == task.id)
+    ).scalar_one()
+    assert count == 1
+
+
+def test_recurring_task_without_dates_is_due_next_step(service: TaskService, board_id: int) -> None:
+    task = make_recurring(service, board_id, Recurrence.DAILY)
+    service.complete_task(BOB, task.id, expected_version=task.version)
+    after = service.next_occurrence_of(task.id)
+    assert after is not None
+    assert after.start_at is None
+    assert after.due_at is not None
+    local_due = after.due_at.astimezone(VN)
+    assert local_due.date() == datetime.now(VN).date() + timedelta(days=1)
+    assert (local_due.hour, local_due.minute) == (17, 0)
+
+
+def test_next_occurrence_drops_an_assignee_who_left(connection: Connection, board_id: int) -> None:
+    access = FakeAccess({(ALICE, STREAM), (BOB, STREAM)})
+    service = TaskService(connection, access)
+    task = make_recurring(service, board_id)
+    access.visible.discard((BOB, STREAM))
+    service.complete_task(ALICE, task.id, expected_version=task.version)
+    after = service.next_occurrence_of(task.id)
+    assert after is not None
+    assert after.assignee_zulip_id is None
+
+
+def test_one_off_task_does_not_repeat(service: TaskService, board_id: int) -> None:
+    task, _ = service.create_task(ALICE, board_id=board_id, title="Một lần", home_stream_id=STREAM)
+    service.complete_task(ALICE, task.id, expected_version=task.version)
+    assert service.next_occurrence_of(task.id) is None
+
+
+def test_edit_recurrence(service: TaskService, board_id: int) -> None:
+    task, _ = service.create_task(ALICE, board_id=board_id, title="Chốt sổ", home_stream_id=STREAM)
+    task = service.update_task(
+        ALICE, task.id, expected_version=task.version, changes={"recurrence_rule": "monthly"}
+    )
+    assert task.recurrence_rule == "monthly"
+    with pytest.raises(InvalidChangeError):
+        service.update_task(
+            ALICE, task.id, expected_version=task.version, changes={"recurrence_rule": "yearly"}
+        )
+    task = service.update_task(
+        ALICE, task.id, expected_version=task.version, changes={"recurrence_rule": None}
+    )
+    assert task.recurrence_rule is None

@@ -7,7 +7,7 @@ bot writes in the organization's default language.
 from datetime import datetime
 
 from nosa_agent.commands import TIMEZONE
-from nosa_agent.store.models import TaskPriority
+from nosa_agent.store.models import Recurrence, TaskPriority
 
 TEXTS = {
     "vi": {
@@ -22,6 +22,10 @@ TEXTS = {
         "unassigned": "Chưa giao",
         "start": "Bắt đầu: {value}\n",
         "due": "Hạn: {value}\n",
+        "repeats": "Lặp lại: {value}\n",
+        "daily": "Hằng ngày",
+        "weekly": "Hằng tuần",
+        "monthly": "Hằng tháng",
         "created": "Đã tạo việc {link} cho {assignee}.",
         "assigned_to_you": "{creator} giao cho bạn việc {link}.\n{dates}",
         "assign_in_channel": (
@@ -120,6 +124,10 @@ TEXTS = {
         ),
         "start": "Starts: {value}\n",
         "due": "Due: {value}\n",
+        "repeats": "Repeats: {value}\n",
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly",
         "created": "Created task {link} for {assignee}.",
         "unassigned": "Unassigned",
         "assigned_to_you": "{creator} assigned you {link}.\n{dates}",
@@ -231,6 +239,12 @@ def format_dates(language: str, start_at: datetime | None, due_at: datetime | No
     if due_at is not None:
         dates += text(language, "due", value=format_when(due_at))
     return dates
+
+
+def format_recurrence(language: str, recurrence_rule: str | None) -> str:
+    if recurrence_rule is None:
+        return ""
+    return text(language, "repeats", value=text(language, Recurrence(recurrence_rule).value))
 
 
 def priority_label(language: str, priority: str) -> str:

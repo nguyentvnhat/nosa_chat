@@ -6,7 +6,8 @@ for the web app, after its transaction commits:
 - a new task gets its card in its topic, and the assignee a DM; the bot
   joins the task's channel, so that "xong" there reaches it,
 - completing, reopening or moving a task to another column is
-  announced in its topic (AT-E2-12),
+  announced in its topic (AT-E2-12), and completing a recurring task
+  posts the card of its next occurrence (E3-T05),
 - a new assignee gets a DM,
 - a new title renames the task's topic, which the listener then
   records through `TaskService.sync_topic_move`.
@@ -42,6 +43,7 @@ class ChatSync:
         try:
             if before.status != "done" and after.status == "done":
                 self.bot.post_in_task_topic(after, "completed", actor_id)
+                self.bot.announce_next_occurrence(after)
             elif before.status == "done" and after.status != "done":
                 self.bot.post_in_task_topic(after, "reopened", actor_id)
             elif after.column_id != before.column_id:

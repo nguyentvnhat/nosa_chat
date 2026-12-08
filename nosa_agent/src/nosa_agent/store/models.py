@@ -53,6 +53,14 @@ class TaskPriority(enum.Enum):
     LOW = "low"
 
 
+class Recurrence(enum.Enum):
+    """How often a recurring task comes back once done (E3-T05)."""
+
+    DAILY = "daily"
+    WEEKLY = "weekly"
+    MONTHLY = "monthly"
+
+
 def _in_values(column: str, values: type[enum.Enum]) -> str:
     quoted = ", ".join(f"'{member.value}'" for member in values)
     return f"{column} IN ({quoted})"
@@ -96,12 +104,14 @@ class Task(Base):
     __table_args__ = (
         CheckConstraint(_in_values("status", TaskStatus), name="status_valid"),
         CheckConstraint(_in_values("priority", TaskPriority), name="priority_valid"),
+        CheckConstraint(_in_values("recurrence_rule", Recurrence), name="recurrence_rule_valid"),
         CheckConstraint(
             "start_at IS NULL OR due_at IS NULL OR start_at <= due_at", name="start_before_due"
         ),
         CheckConstraint("version > 0", name="version_positive"),
         Index("ix_tasks_board_id_column_id_position", "board_id", "column_id", "position"),
         Index("ix_tasks_assignee_zulip_id_status", "assignee_zulip_id", "status"),
+        Index("ix_tasks_parent_task_id", "parent_task_id"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
@@ -125,6 +135,7 @@ class Task(Base):
     source_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     # The bot's task card in the topic; reacting to it completes the task.
     card_message_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
+    # For a recurring task, the occurrence it was created from (E3-T05).
     parent_task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"))
     recurrence_rule: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -29,8 +29,11 @@ from nosa_agent.store.models import AgentSetting, AIUsage
 logger = logging.getLogger(__name__)
 
 SETTINGS_KEY = "ai"
-TIMEOUT_SECONDS = 30.0
-MAX_OUTPUT_TOKENS = 1024
+# Reasoning models think before answering, which takes time and counts
+# toward the output tokens: DeepSeek spends 2,000-4,000 tokens on a daily
+# summary before writing its answer.
+TIMEOUT_SECONDS = 60.0
+MAX_OUTPUT_TOKENS = 8192
 ANTHROPIC_VERSION = "2023-06-01"
 # Provider error bodies can be long; keep enough to say what went wrong.
 MAX_ERROR_LENGTH = 300
@@ -119,6 +122,10 @@ class AISettings:
                 raise AISettingsError("cloud mode needs an API key")
 
 
+class AnswerCutOffError(ValueError):
+    """The answer reached MAX_OUTPUT_TOKENS, so it is incomplete or empty."""
+
+
 def _complete_openai(
     http: httpx.Client, settings: AISettings, system: str, prompt: str
 ) -> tuple[str, dict[str, Any]]:
@@ -134,6 +141,8 @@ def _complete_openai(
     response.raise_for_status()
     data = response.json()
     usage = data.get("usage") or {}
+    if data["choices"][0].get("finish_reason") == "length":
+        raise AnswerCutOffError
     return str(data["choices"][0]["message"]["content"]), {
         "input_tokens": usage.get("prompt_tokens"),
         "output_tokens": usage.get("completion_tokens"),
@@ -159,6 +168,8 @@ def _complete_anthropic(
     response.raise_for_status()
     data = response.json()
     usage = data.get("usage") or {}
+    if data.get("stop_reason") == "max_tokens":
+        raise AnswerCutOffError
     text = "".join(block["text"] for block in data["content"] if block.get("type") == "text")
     return text, {
         "input_tokens": usage.get("input_tokens"),
@@ -188,6 +199,8 @@ def _describe(error: Exception) -> str:
         return "The provider did not answer in time"
     if isinstance(error, httpx.HTTPError):
         return f"Cannot reach the provider: {type(error).__name__}"
+    if isinstance(error, AnswerCutOffError):
+        return f"The answer was cut off at {MAX_OUTPUT_TOKENS} tokens"
     return f"Unexpected answer from the provider: {type(error).__name__}"
 
 

@@ -13,10 +13,19 @@ file này theo.
 ## Quyết định đã chốt (2026-12-09)
 
 - Viết lại bằng React, không chạy song song giao diện cũ.
-- Giao diện mới thay giao diện cũ ở cùng đường dẫn. Cách deploy giữ
-  nguyên: React build chung trong webpack hiện có, không đổi nginx hay
+- React build chung trong webpack hiện có, chạy trên chính server chat
+  (không dùng Vercel). Cách deploy giữ nguyên, không đổi nginx hay
   script deploy trên VPS.
-- Không sửa backend và API của Zulip. Mọi thứ gọi qua API sẵn có.
+- Trong lúc làm, React chạy ở đường dẫn ẩn `/moi/` để xem dần trên VPS.
+  Khi đủ mục 7 thì đổi: React về `/`, web cũ sang `/cai-dat`. Việc đổi
+  chỉ là sửa khai báo đường dẫn rồi deploy như thường, không chuyển dữ
+  liệu.
+- Không sửa API và logic backend của Zulip. Chỉ thêm khai báo đường dẫn
+  trong `zproject/urls.py` cho `/moi/` và `/cai-dat`.
+- Cài đặt cá nhân và tổ chức: trước mắt dùng lại trang cài đặt cũ ở
+  `/cai-dat` (ẩn sidebar và khung chat cũ, chỉnh CSS cho giống giao diện
+  React). Viết lại bằng React hay không sẽ quyết sau.
+- Trang `/viec` viết lại bằng React, làm sau phần chat.
 - Tab "Tin nhắn" hiện mọi tin của nhóm, mỗi tin kèm nhãn chủ đề.
 - Avatar chữ cái vẽ phía giao diện; bỏ commit sửa `zerver/lib/avatar.py`.
 - Chỉ làm giao diện sáng.
@@ -107,25 +116,26 @@ trong React với hành vi y như bản cũ.
 ## 2. Phân quyền
 
 Server luôn kiểm tra quyền; giao diện mới ẩn hoặc làm mờ nút người dùng
-không có quyền, dựa trên dữ liệu trong `/register`, và có đủ màn hình
-cấu hình quyền như bản cũ.
+không có quyền, dựa trên dữ liệu trong `/register`, còn màn hình
+cấu hình quyền nằm ở `/cai-dat`.
 
-- [ ] Vai trò (Chủ sở hữu, Quản trị, Điều phối viên, Thành viên, Khách): ẩn nút theo vai trò, đổi vai trò
+- [ ] Vai trò (Chủ sở hữu, Quản trị, Điều phối viên, Thành viên, Khách): ẩn nút theo vai trò (đổi vai trò ở `/cai-dat`)
 - [ ] Nhóm hệ thống (role:owners … nobody): đọc
-- [ ] Quyền thành viên và nhắn tin (xem mọi người, thêm người vào nhóm, mời, link mời, nhắc @all, tin riêng): áp ở nút và màn hình cấu hình
-- [ ] Quyền tạo mới (emoji, bot, nhóm người dùng, nhóm công khai/riêng tư/web công khai): áp ở nút và màn hình cấu hình
-- [ ] Quyền tin nhắn và chủ đề (xóa, dời, giải quyết, chính sách chủ đề, tóm tắt): áp ở nút và màn hình cấu hình
-- [ ] Giới hạn thời gian sửa/xóa/dời, khóa đổi tên/email/avatar: ẩn nút khi hết hạn, màn hình cấu hình
-- [ ] Quyền từng nhóm chat (gửi tin, tạo chủ đề, tham gia, thêm/bớt người, quản trị, xóa, dời, giải quyết): áp ở nút, khóa ô soạn tin khi không được gửi, màn hình cấu hình
-- [ ] Kiểu riêng tư nhóm chat: biểu tượng ổ khóa, màn hình cấu hình
+- [ ] Quyền thành viên và nhắn tin (xem mọi người, thêm người vào nhóm, mời, link mời, nhắc @all, tin riêng): áp ở nút
+- [ ] Quyền tạo mới (emoji, bot, nhóm người dùng, nhóm công khai/riêng tư/web công khai): áp ở nút
+- [ ] Quyền tin nhắn và chủ đề (xóa, dời, giải quyết, chính sách chủ đề, tóm tắt): áp ở nút
+- [ ] Giới hạn thời gian sửa/xóa/dời, khóa đổi tên/email/avatar: ẩn nút khi hết hạn
+- [ ] Quyền từng nhóm chat (gửi tin, tạo chủ đề, tham gia, thêm/bớt người, quản trị, xóa, dời, giải quyết): áp ở nút, khóa ô soạn tin khi không được gửi
+- [ ] Kiểu riêng tư nhóm chat: biểu tượng ổ khóa
 - [ ] Quyền nhóm người dùng (thêm/bớt, tham gia, rời, quản lý, nhắc tên)
 - [ ] Quyền đặc biệt của server (is_staff, can_forge_sender…) [Không đổi]
 - [ ] Quyền ứng dụng Việc: xem theo quyền xem nhóm nhà; hoàn thành/mở lại chỉ người được giao, người tạo, Điều phối viên trở lên; Cài đặt AI chỉ Chủ sở hữu, Quản trị: ẩn nút tương ứng
 
 ## 3. Cài đặt cá nhân
 
-Làm lại toàn bộ trang Cài đặt cá nhân trong React, và áp các tùy
-chọn khi hiển thị.
+Dùng trang cài đặt cũ ở `/cai-dat`, chỉnh style cho giống giao diện
+React; giao diện React có link mở đúng trang và áp các tùy chọn khi
+hiển thị. Viết lại bằng React quyết sau.
 
 - [ ] Hồ sơ (tên, avatar, trường tùy chỉnh, trạng thái, múi giờ), kèm đặt trạng thái nhanh
 - [ ] Tài khoản và riêng tư (email, mật khẩu, API key, xóa tài khoản, thông báo đang gõ, xác nhận đã xem, hiện online, ai thấy email, xuất dữ liệu)
@@ -142,8 +152,8 @@ chọn khi hiển thị.
 
 ## 4. Cài đặt tổ chức và quản trị
 
-Làm lại toàn bộ trang Cài đặt tổ chức trong React, chỉ hiện cho
-người có quyền.
+Dùng trang cài đặt cũ ở `/cai-dat`, chỉnh style như mục 3; link chỉ
+hiện cho người có quyền. Viết lại bằng React quyết sau.
 
 - [ ] Hồ sơ tổ chức (tên, mô tả, loại, biểu tượng, logo, ngừng hoạt động)
 - [ ] Cài đặt tổ chức (ngôn ngữ, email tổng hợp, lời chào, sửa/xóa/dời tin, chính sách chủ đề, lưu tin, xác nhận đã xem, xem trước ảnh và link, gọi video, kênh thông báo, kênh báo cáo vi phạm)
@@ -158,27 +168,28 @@ người có quyền.
 - [ ] Trường hồ sơ tùy chỉnh
 - [ ] Người dùng (danh sách, vai trò, sửa, ngừng/kích hoạt, lời mời, bot tổ chức)
 - [ ] Xuất dữ liệu
-- [ ] Quản lý nhóm chat: tạo, thêm người, sửa, quyền, lưu trữ
+- [ ] Quản lý nhóm chat: tạo nhóm, thêm người ngay trong giao diện React; sửa, quyền, lưu trữ ở `/cai-dat`
 - [ ] Quản lý nhóm người dùng (tổ)
 - [ ] Thanh toán, nhập dữ liệu, tạo tổ chức, tên miền phụ [Không đổi]
 
 ## 5. Ứng dụng Việc và Trợ lý
 
-Trang `/viec` (Kanban, chi tiết việc, cài đặt) giữ nguyên, chỉ áp
-chung màu và font; tab "Việc" trong chat dùng API `/viec/api`.
+Viết lại toàn bộ `/viec` bằng React (làm sau phần chat), giữ y luồng,
+logic và quyền; dùng API `/viec/api` sẵn có. Trợ lý chạy phía server
+nên không đổi.
 
 - [ ] Tab "Việc" tìm bảng theo nhóm — `GET /boards`
 - [ ] Tab "Việc": danh sách + lọc (Tất cả / Của tôi / Quá hạn / Đã xong) — `GET /boards/{id}/tasks`
-- [ ] Kanban kéo thả — link mở `/viec`
+- [ ] Kanban kéo thả
 - [ ] Nút "Giao việc", "Tạo việc từ tin này" — `POST /boards/{id}/tasks`
 - [ ] Mục "Việc của tôi" ở sidebar — `GET /my-tasks`
-- [ ] Chi tiết việc (sửa tiêu đề, mô tả, ngày, ưu tiên, lặp lại) — link mở `/viec`
+- [ ] Chi tiết việc (sửa tiêu đề, mô tả, ngày, ưu tiên, lặp lại)
 - [ ] Tích hoàn thành / mở lại trong tab "Việc" — `/tasks/{id}/complete`, `/reopen`, `/assign`
-- [ ] Người theo dõi, lịch sử, lời nhắc — mở `/viec`
+- [ ] Người theo dõi, lịch sử, lời nhắc
 - [ ] Bấm thẻ việc mở trao đổi của việc (chủ đề)
 - [ ] Tab "Việc" tự cập nhật — `GET /boards/{id}/events` (SSE)
-- [ ] Cài đặt thông báo việc — giữ ở `/viec`
-- [ ] Cài đặt AI — giữ ở `/viec`, link từ menu
+- [ ] Cài đặt thông báo việc
+- [ ] Cài đặt AI (chỉ Chủ sở hữu, Quản trị)
 - [ ] Hiển thị đẹp tin của Trợ lý: thẻ việc, trả lời lệnh, tóm tắt hằng ngày, nhắc hạn
 - [ ] Trợ lý vẫn chạy: giao việc, `việc của tôi`, `xong`, thả ✅, `trợ giúp`, AI có xác nhận, đồng bộ chủ đề, việc lặp lại, nhắc hạn, tóm tắt 08:00, tin tổng hợp [Không đổi]
 
@@ -196,13 +207,14 @@ chung màu và font; tab "Việc" trong chat dùng API `/viec/api`.
 - [ ] Ô soạn luôn mở trong hội thoại; không thừa khoảng trống cuối danh sách tin
 - [ ] Nút "+" và "Aa" gom nút ô soạn tin
 - [ ] Revert commit sửa `zerver/lib/avatar.py`; avatar chữ cái do React vẽ
-- [ ] Bộ biến màu, font Be Vietnam Pro dùng chung cho chat mới và `/viec`
+- [ ] Bộ biến màu, font Be Vietnam Pro dùng chung cho React (chat, `/viec`) và `/cai-dat`
 - [ ] PWA: manifest, biểu tượng, cài lên màn hình điện thoại
 - [ ] Giao diện điện thoại kiểu app: một cột, thanh tab dưới, vuốt quay lại, bàn phím không che ô soạn
 - [ ] Tên tiếng Việt cho bot hệ thống vẫn đúng [Không đổi]
 
 ## 7. Điều kiện thay giao diện cũ
 
+- [ ] Trang `/cai-dat` chạy đủ, style khớp giao diện React
 - [ ] Mọi dòng ở mục 1–6 đã làm, có test, chạy đúng trên máy tính và điện thoại
 - [ ] So từng luồng với bản cũ: cùng kết quả, cùng quyền
 - [ ] Kiểm tra quyền với cả 5 vai trò

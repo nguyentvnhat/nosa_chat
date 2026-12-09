@@ -26,6 +26,10 @@ file này theo.
   `/cai-dat` (ẩn sidebar và khung chat cũ, chỉnh CSS cho giống giao diện
   React). Viết lại bằng React hay không sẽ quyết sau.
 - Trang `/viec` viết lại bằng React, làm sau phần chat.
+- Hai ngôn ngữ: tiếng Việt (mặc định) và tiếng Anh, cho cả React,
+  `/cai-dat` và trang đăng nhập.
+- Trang đăng nhập, đăng ký và quên mật khẩu (template Django, nằm ngoài
+  web app) giữ code cũ, chỉ chỉnh CSS cho giống giao diện React.
 - Tab "Tin nhắn" hiện mọi tin của nhóm, mỗi tin kèm nhãn chủ đề.
 - Avatar chữ cái vẽ phía giao diện; bỏ commit sửa `zerver/lib/avatar.py`.
 - Chỉ làm giao diện sáng.
@@ -196,7 +200,10 @@ nên không đổi.
 ## 6. Tính năng riêng của fork
 
 - [ ] Thương hiệu Uway Chat (logo, tiêu đề trang, link uway.asia)
-- [ ] Chuỗi tiếng Việt cho React, đúng thuật ngữ (Nhóm, Tổ, Chủ đề), "Uway Chat" thay "Zulip"
+- [ ] Đa ngôn ngữ trong React: tiếng Việt và tiếng Anh, mặc định tiếng Việt; không còn chuỗi viết cứng trong code
+- [ ] Chuỗi tiếng Việt đúng thuật ngữ (Nhóm, Tổ, Chủ đề), "Uway Chat" thay "Zulip"; chuỗi tiếng Anh tương ứng
+- [ ] Đổi ngôn ngữ trong cài đặt cá nhân thì React đổi theo ngay
+- [ ] `/cai-dat`, trang đăng nhập và `/viec` theo cùng ngôn ngữ của người dùng
 - [ ] Ngôn ngữ của tổ chức ưu tiên hơn trình duyệt, đọc từ `/register`
 - [ ] Form tạo nhóm mới mặc định chỉ có chat chung
 - [ ] Mục "Việc của tôi" thay hàng "Việc" ở sidebar
@@ -211,6 +218,24 @@ nên không đổi.
 - [ ] PWA: manifest, biểu tượng, cài lên màn hình điện thoại
 - [ ] Giao diện điện thoại kiểu app: một cột, thanh tab dưới, vuốt quay lại, bàn phím không che ô soạn
 - [ ] Tên tiếng Việt cho bot hệ thống vẫn đúng [Không đổi]
+
+## 6b. Đăng nhập và tài khoản
+
+Các trang này là template Django, không thuộc web app. Giữ nguyên code
+và luồng, chỉ chỉnh CSS cho giống giao diện React; có tiếng Việt và
+tiếng Anh. Trước khi làm, kiểm tra trên VPS (`/etc/zulip/settings.py`,
+`AUTHENTICATION_BACKENDS`) xem đang bật cách nào và chỉ test các cách đó.
+
+- [ ] Đăng nhập bằng email và mật khẩu (`EmailAuthBackend`)
+- [ ] Đăng nhập bằng Google (`GoogleAuthBackend`), khả năng cao là cách team đang dùng
+- [ ] Các cách khác nếu có bật: GitHub, GitLab, Apple, Microsoft (Azure AD), Discord, SAML, OpenID Connect, LDAP, Remote user (SSO qua nginx)
+- [ ] Đăng nhập ở máy dev (`DevAuthBackend`): vẫn chạy để test
+- [ ] Đăng ký tài khoản mới, nhận lời mời, xác nhận email, chọn tên khi đăng ký
+- [ ] Quên mật khẩu, đặt lại mật khẩu
+- [ ] Đăng xuất (từ menu React)
+- [ ] Đăng nhập trên app di động và desktop (luồng `/accounts/login/` cho app, mobile flow) [Không đổi]
+- [ ] Trang tìm tài khoản, tổ chức bị ngừng, link hết hạn
+- [ ] Sau khi đăng nhập chuyển đúng vào giao diện React (và giữ link `next=` tới tin/chủ đề)
 
 ## 7. Điều kiện thay giao diện cũ
 

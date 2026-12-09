@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
 import {Icon} from "./Icon.tsx";
@@ -7,17 +7,459 @@ import {count_unread, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
-import type {Topic} from "./store.ts";
+import type {State, Subscription, Topic} from "./store.ts";
 import * as store from "./store.ts";
 
 // The open channel lists only its newest few topics in the sidebar.
 const SIDEBAR_TOPIC_COUNT = 5;
 
-function UnreadCount({count, quiet = false}: {count: number; quiet?: boolean}) {
+function UnreadCount({
+    count,
+    quiet = false,
+    masked = false,
+}: {
+    count: number;
+    quiet?: boolean;
+    masked?: boolean;
+}) {
     if (count === 0) {
         return null;
     }
+    if (masked) {
+        return <span className="moi-dot" />;
+    }
     return <span className={`moi-count${quiet ? " quiet" : ""}`}>{count}</span>;
+}
+
+// The old web app shows the newest 8 direct message conversations,
+// then older ones with unread messages up to 15 in all; the rest are
+// behind "More conversations".
+const DM_COUNT = 8;
+const DM_COUNT_WITH_UNREAD = 15;
+
+// Values of the user's settings, as in the API.
+const DEMOTE_INACTIVE_AUTOMATIC = 1;
+const DEMOTE_INACTIVE_ALWAYS = 2;
+const UNREAD_COUNTS_UNMUTED_CHANNELS = 2;
+const UNREAD_COUNTS_NO_CHANNELS = 3;
+
+// With the "Automatic" setting, inactive channels are demoted only
+// for users in many channels.
+const DEMOTE_INACTIVE_MIN_CHANNELS = 20;
+
+type ChannelSection = {
+    id: "pinned" | "channels";
+    title: string;
+    visible: Subscription[];
+    muted: Subscription[];
+    inactive: Subscription[];
+};
+
+function channel_sections(state: State): ChannelSection[] {
+    const subscriptions = state.subscriptions
+        .filter((subscription) => !subscription.is_archived)
+        .toSorted((a, b) => a.name.localeCompare(b.name));
+    const demote_inactive =
+        state.demote_inactive_streams === DEMOTE_INACTIVE_ALWAYS ||
+        (state.demote_inactive_streams === DEMOTE_INACTIVE_AUTOMATIC &&
+            subscriptions.length >= DEMOTE_INACTIVE_MIN_CHANNELS);
+    const pinned: ChannelSection = {
+        id: "pinned",
+        title: t("pinned_channels"),
+        visible: [],
+        muted: [],
+        inactive: [],
+    };
+    const normal: ChannelSection = {
+        id: "channels",
+        title: t("channels"),
+        visible: [],
+        muted: [],
+        inactive: [],
+    };
+    for (const subscription of subscriptions) {
+        if (subscription.pin_to_top) {
+            // Pinned channels are never treated as inactive, since the
+            // user chose to put them here.
+            (subscription.is_muted ? pinned.muted : pinned.visible).push(
+                subscription,
+            );
+        } else if (demote_inactive && !subscription.is_recently_active) {
+            normal.inactive.push(subscription);
+        } else if (subscription.is_muted) {
+            normal.muted.push(subscription);
+        } else {
+            normal.visible.push(subscription);
+        }
+    }
+    return [pinned, normal].filter(
+        (section) =>
+            section.visible.length +
+                section.muted.length +
+                section.inactive.length >
+            0,
+    );
+}
+
+type ChannelUnread = {
+    count: number;
+    // Shown faded: unread messages only in muted topics.
+    faded: boolean;
+    masked: boolean;
+    mention: "none" | "unmuted" | "muted";
+};
+
+// Follows the old web app's rules for the unread count and mention
+// marker of a channel in the left sidebar.
+function channel_unread(
+    state: State,
+    subscription: Subscription,
+): ChannelUnread {
+    let unmuted_count = 0;
+    let muted_count = 0;
+    let unmuted_mention = false;
+    let muted_mention = false;
+    for (const [message_id, conversation] of state.unread) {
+        if (
+            conversation.type !== "channel" ||
+            conversation.stream_id !== subscription.stream_id
+        ) {
+            continue;
+        }
+        const is_unmuted = store.is_unmuted_conversation(state, conversation);
+        const is_mention = state.unread_mentions.has(message_id);
+        if (is_unmuted) {
+            unmuted_count += 1;
+            unmuted_mention ||= is_mention;
+        } else {
+            muted_count += 1;
+            muted_mention ||= is_mention;
+        }
+    }
+    let count = 0;
+    let faded = false;
+    if (unmuted_count > 0) {
+        count = unmuted_count;
+    } else if (muted_count > 0 && (subscription.is_muted || muted_mention)) {
+        count = muted_count;
+        faded = !subscription.is_muted;
+    }
+    const policy = state.web_stream_unreads_count_display_policy;
+    const masked =
+        policy === UNREAD_COUNTS_NO_CHANNELS ||
+        (policy === UNREAD_COUNTS_UNMUTED_CHANNELS &&
+            subscription.is_muted &&
+            unmuted_count === 0);
+    let mention: ChannelUnread["mention"] = "none";
+    if (unmuted_mention) {
+        mention = "unmuted";
+    } else if (muted_mention) {
+        mention = "muted";
+    }
+    return {count, faded, masked, mention};
+}
+
+const COLLAPSED_SECTIONS_KEY = "moi_collapsed_sidebar_sections";
+
+function load_collapsed_sections(): Set<string> {
+    try {
+        const saved: unknown = JSON.parse(
+            localStorage.getItem(COLLAPSED_SECTIONS_KEY) ?? "[]",
+        );
+        return new Set(Array.isArray(saved) ? saved.map(String) : []);
+    } catch {
+        return new Set();
+    }
+}
+
+function useCollapsedSections(): [Set<string>, (id: string) => void] {
+    const [collapsed, setCollapsed] = useState(load_collapsed_sections);
+    function toggle(id: string): void {
+        const next = new Set(collapsed);
+        if (!next.delete(id)) {
+            next.add(id);
+        }
+        setCollapsed(next);
+        try {
+            localStorage.setItem(
+                COLLAPSED_SECTIONS_KEY,
+                JSON.stringify([...next]),
+            );
+        } catch {
+            // The sidebar still works; the state is just not remembered.
+        }
+    }
+    return [collapsed, toggle];
+}
+
+function SectionHeader({
+    title,
+    collapsed,
+    onToggle,
+}: {
+    title: string;
+    collapsed: boolean;
+    onToggle: () => void;
+}) {
+    return (
+        <button
+            className={`moi-section${collapsed ? " collapsed" : ""}`}
+            type="button"
+            aria-expanded={!collapsed}
+            onClick={onToggle}
+        >
+            <Icon name="chevron" size={14} />
+            {title}
+        </button>
+    );
+}
+
+function ChannelRow({
+    subscription,
+    route,
+}: {
+    subscription: Subscription;
+    route: Route;
+}) {
+    const state = useAppState();
+    const is_open =
+        route.view === "channel" && route.stream_id === subscription.stream_id;
+    const unread = channel_unread(state, subscription);
+    const classes = [
+        "moi-srow",
+        is_open && route.topic === undefined ? "active" : "",
+        unread.count > 0 && !unread.faded ? "unread" : "",
+        subscription.is_muted ? "muted" : "",
+    ];
+    return (
+        <div>
+            <a
+                className={classes.join(" ").trim()}
+                href={route_hash({
+                    view: "channel",
+                    stream_id: subscription.stream_id,
+                })}
+            >
+                {subscription.invite_only ? (
+                    <span className="moi-hash">
+                        <Icon name="lock" size={16} />
+                    </span>
+                ) : (
+                    <span className="moi-hash">#</span>
+                )}
+                <span className="moi-srow-name">{subscription.name}</span>
+                <span className="moi-srow-end">
+                    {unread.mention !== "none" && (
+                        <span
+                            className={`moi-at${unread.mention === "muted" ? " faded" : ""}`}
+                            aria-label={t("has_mentions")}
+                        >
+                            @
+                        </span>
+                    )}
+                    <span className={unread.faded ? "faded" : undefined}>
+                        <UnreadCount
+                            count={unread.count}
+                            masked={unread.masked}
+                        />
+                    </span>
+                </span>
+            </a>
+            {is_open && (
+                <ChannelTopics
+                    stream_id={subscription.stream_id}
+                    {...(route.topic !== undefined && {
+                        active_topic: route.topic,
+                    })}
+                />
+            )}
+        </div>
+    );
+}
+
+function hidden_channels_label(section: ChannelSection): string {
+    const count = section.muted.length + section.inactive.length;
+    if (section.muted.length > 0 && section.inactive.length > 0) {
+        return t("inactive_or_muted_channels", {count});
+    }
+    if (section.muted.length > 0) {
+        return t("muted_channels", {count});
+    }
+    return t("inactive_channels", {count});
+}
+
+function ChannelSectionList({
+    section,
+    route,
+    collapsed,
+    onToggle,
+}: {
+    section: ChannelSection;
+    route: Route;
+    collapsed: boolean;
+    onToggle: () => void;
+}) {
+    const state = useAppState();
+    const [showing_hidden, setShowingHidden] = useState(false);
+    // Muted and inactive channels sit behind a toggle, except in the
+    // pinned section, and except the open channel.
+    const hidden =
+        section.id === "pinned" ? [] : [...section.muted, ...section.inactive];
+    const shown =
+        section.id === "pinned"
+            ? [...section.visible, ...section.muted]
+            : section.visible;
+    const open_hidden = hidden.filter(
+        (subscription) =>
+            route.view === "channel" &&
+            route.stream_id === subscription.stream_id,
+    );
+    const hidden_unread = hidden.reduce(
+        (total, subscription) =>
+            total + channel_unread(state, subscription).count,
+        0,
+    );
+    return (
+        <>
+            <SectionHeader
+                title={section.title}
+                collapsed={collapsed}
+                onToggle={onToggle}
+            />
+            {!collapsed && (
+                <>
+                    {shown.map((subscription) => (
+                        <ChannelRow
+                            key={subscription.stream_id}
+                            subscription={subscription}
+                            route={route}
+                        />
+                    ))}
+                    {hidden.length > 0 && (
+                        <button
+                            className="moi-more"
+                            type="button"
+                            aria-expanded={showing_hidden}
+                            onClick={() => {
+                                setShowingHidden(!showing_hidden);
+                            }}
+                        >
+                            {hidden_channels_label(section)}
+                            {!showing_hidden && (
+                                <UnreadCount count={hidden_unread} quiet />
+                            )}
+                        </button>
+                    )}
+                    {(showing_hidden ? hidden : open_hidden).map(
+                        (subscription) => (
+                            <ChannelRow
+                                key={subscription.stream_id}
+                                subscription={subscription}
+                                route={route}
+                            />
+                        ),
+                    )}
+                </>
+            )}
+        </>
+    );
+}
+
+function DirectMessageList({
+    route,
+    collapsed,
+}: {
+    route: Route;
+    collapsed: boolean;
+}) {
+    const state = useAppState();
+    const [showing_all, setShowingAll] = useState(false);
+    if (collapsed) {
+        return null;
+    }
+
+    const open_key =
+        route.view === "dm"
+            ? store.conversation_key({
+                  type: "dm",
+                  user_ids: store.dm_user_ids(route.user_ids, state.user_id),
+              })
+            : undefined;
+    const conversations = state.recent_dms
+        .entries()
+        .toArray()
+        .toSorted(([, a], [, b]) => b.max_message_id - a.max_message_id)
+        .map(([key, {user_ids}]) => ({
+            key,
+            user_ids,
+            unread: count_unread(
+                state,
+                (c) => store.conversation_key(c) === key,
+            ),
+        }));
+
+    const shown = [];
+    let hidden_unread = 0;
+    for (const conversation of conversations) {
+        if (
+            showing_all ||
+            conversation.key === open_key ||
+            shown.length < DM_COUNT ||
+            (conversation.unread > 0 && shown.length < DM_COUNT_WITH_UNREAD)
+        ) {
+            shown.push(conversation);
+        } else {
+            hidden_unread += conversation.unread;
+        }
+    }
+
+    return (
+        <>
+            {shown.map(({key, user_ids, unread}) => {
+                const first_user = state.users.get(user_ids[0] ?? 0);
+                const classes = [
+                    "moi-srow",
+                    key === open_key ? "active" : "",
+                    unread > 0 ? "unread" : "",
+                ];
+                return (
+                    <a
+                        key={key}
+                        className={classes.join(" ").trim()}
+                        href={route_hash({view: "dm", user_ids})}
+                    >
+                        {first_user && (
+                            <Avatar
+                                user_id={first_user.user_id}
+                                name={first_user.full_name}
+                                url={first_user.avatar_url}
+                                size="xs"
+                            />
+                        )}
+                        <span className="moi-srow-name">
+                            {user_names(state, user_ids)}
+                        </span>
+                        <UnreadCount count={unread} />
+                    </a>
+                );
+            })}
+            {(showing_all || shown.length < conversations.length) && (
+                <button
+                    className="moi-more"
+                    type="button"
+                    aria-expanded={showing_all}
+                    onClick={() => {
+                        setShowingAll(!showing_all);
+                    }}
+                >
+                    {showing_all
+                        ? t("fewer_conversations")
+                        : t("more_conversations")}
+                    <UnreadCount count={hidden_unread} quiet />
+                </button>
+            )}
+        </>
+    );
 }
 
 function ChannelTopics({
@@ -89,34 +531,10 @@ function ChannelTopics({
 export function Sidebar({route}: {route: Route}) {
     const state = useAppState();
     const me = state.users.get(state.user_id);
+    const [collapsed, toggle_section] = useCollapsedSections();
 
-    const channels = useMemo(
-        () =>
-            state.subscriptions.toSorted(
-                (a, b) =>
-                    Number(b.pin_to_top) - Number(a.pin_to_top) ||
-                    a.name.localeCompare(b.name),
-            ),
-        [state.subscriptions],
-    );
-
-    const dm_conversations = new Map<string, number[]>();
-    for (const conversation of state.unread.values()) {
-        if (conversation.type === "dm") {
-            dm_conversations.set(
-                store.conversation_key(conversation),
-                conversation.user_ids,
-            );
-        }
-    }
-
-    function row_class(active: boolean, unread: number, extra = ""): string {
-        return [
-            "moi-srow",
-            active ? "active" : "",
-            unread > 0 ? "unread" : "",
-            extra,
-        ]
+    function row_class(active: boolean, unread: number): string {
+        return ["moi-srow", active ? "active" : "", unread > 0 ? "unread" : ""]
             .join(" ")
             .trim();
     }
@@ -186,93 +604,29 @@ export function Sidebar({route}: {route: Route}) {
                     )}
                 </a>
 
-                <div className="moi-section">
-                    <Icon name="chevron" size={14} />
-                    {t("channels")}
-                </div>
-                {channels.map((subscription) => {
-                    const is_open =
-                        route.view === "channel" &&
-                        route.stream_id === subscription.stream_id;
-                    const unread = count_unread(
-                        state,
-                        (c) =>
-                            c.type === "channel" &&
-                            c.stream_id === subscription.stream_id,
-                    );
-                    return (
-                        <div key={subscription.stream_id}>
-                            <a
-                                className={row_class(
-                                    is_open && route.topic === undefined,
-                                    unread,
-                                    subscription.is_muted ? "muted" : "",
-                                )}
-                                href={route_hash({
-                                    view: "channel",
-                                    stream_id: subscription.stream_id,
-                                })}
-                            >
-                                {subscription.invite_only ? (
-                                    <span className="moi-hash">
-                                        <Icon name="lock" size={16} />
-                                    </span>
-                                ) : (
-                                    <span className="moi-hash">#</span>
-                                )}
-                                <span className="moi-srow-name">
-                                    {subscription.name}
-                                </span>
-                                <UnreadCount count={unread} />
-                            </a>
-                            {is_open && (
-                                <ChannelTopics
-                                    stream_id={subscription.stream_id}
-                                    {...(route.topic !== undefined && {
-                                        active_topic: route.topic,
-                                    })}
-                                />
-                            )}
-                        </div>
-                    );
-                })}
+                {channel_sections(state).map((section) => (
+                    <ChannelSectionList
+                        key={section.id}
+                        section={section}
+                        route={route}
+                        collapsed={collapsed.has(section.id)}
+                        onToggle={() => {
+                            toggle_section(section.id);
+                        }}
+                    />
+                ))}
 
-                <div className="moi-section">
-                    <Icon name="chevron" size={14} />
-                    {t("direct_messages")}
-                </div>
-                {Array.from(dm_conversations, ([key, user_ids]) => {
-                    const unread = count_unread(
-                        state,
-                        (c) => store.conversation_key(c) === key,
-                    );
-                    const first_user = state.users.get(user_ids[0] ?? 0);
-                    const is_open =
-                        route.view === "dm" &&
-                        store
-                            .dm_user_ids(route.user_ids, state.user_id)
-                            .join(",") === user_ids.join(",");
-                    return (
-                        <a
-                            key={key}
-                            className={row_class(is_open, unread)}
-                            href={route_hash({view: "dm", user_ids})}
-                        >
-                            {first_user && (
-                                <Avatar
-                                    user_id={first_user.user_id}
-                                    name={first_user.full_name}
-                                    url={first_user.avatar_url}
-                                    size="xs"
-                                />
-                            )}
-                            <span className="moi-srow-name">
-                                {user_names(state, user_ids)}
-                            </span>
-                            <UnreadCount count={unread} />
-                        </a>
-                    );
-                })}
+                <SectionHeader
+                    title={t("direct_messages")}
+                    collapsed={collapsed.has("dms")}
+                    onToggle={() => {
+                        toggle_section("dms");
+                    }}
+                />
+                <DirectMessageList
+                    route={route}
+                    collapsed={collapsed.has("dms")}
+                />
             </nav>
             {me && (
                 <div className="moi-me">

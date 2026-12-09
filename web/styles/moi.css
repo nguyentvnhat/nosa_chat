@@ -251,9 +251,81 @@ body {
     gap: 6px;
     align-items: center;
     margin: 14px 10px 4px;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--moi-muted);
+    font: inherit;
     font-size: 13px;
     font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--moi-fg);
+    }
+
+    &.collapsed .moi-icon {
+        transform: rotate(-90deg);
+    }
+}
+
+.moi-srow-end {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    align-items: center;
+    margin-left: auto;
+
+    .moi-count {
+        margin-left: 0;
+    }
+}
+
+.moi-at {
+    color: var(--moi-red);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.moi-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    border-radius: 50%;
+    background-color: var(--moi-muted);
+}
+
+.moi-srow-end .moi-dot {
+    margin: 0 6px;
+}
+
+#moi-root .faded {
+    opacity: 0.55;
+}
+
+.moi-more {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    color: var(--moi-brand);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--moi-hover);
+    }
+
+    .moi-count {
+        margin-left: auto;
+    }
 }
 
 .moi-subs {

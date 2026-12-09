@@ -24,6 +24,13 @@ const vi = {
     reactions_empty: "Chưa có tin nhắn nào của bạn được thả cảm xúc.",
     starred_empty: "Bạn không có tin nhắn gắn sao nào.",
     dm_with: "Tin nhắn riêng với {names}",
+    pinned_channels: "Nhóm đã ghim",
+    has_mentions: "Có tin nhắc đến bạn",
+    muted_channels: "{count} nhóm đã tắt tiếng",
+    inactive_channels: "{count} nhóm không hoạt động",
+    inactive_or_muted_channels: "{count} nhóm không hoạt động hoặc đã tắt tiếng",
+    more_conversations: "Xem thêm hội thoại",
+    fewer_conversations: "Thu gọn",
 };
 
 type MessageKey = keyof typeof vi;
@@ -51,6 +58,13 @@ const en: Record<MessageKey, string> = {
     reactions_empty: "None of your messages have emoji reactions yet.",
     starred_empty: "You have no starred messages.",
     dm_with: "Direct message with {names}",
+    pinned_channels: "Pinned channels",
+    has_mentions: "You were mentioned",
+    muted_channels: "{count} muted channels",
+    inactive_channels: "{count} inactive channels",
+    inactive_or_muted_channels: "{count} inactive or muted channels",
+    more_conversations: "More conversations",
+    fewer_conversations: "Show fewer",
 };
 
 let current_language = "vi";

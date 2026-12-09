@@ -16,6 +16,8 @@ const subscription_schema = z.object({
     pin_to_top: z.boolean(),
     is_muted: z.boolean(),
     invite_only: z.boolean(),
+    is_archived: z.boolean(),
+    is_recently_active: z.boolean(),
 });
 
 const unread_ids_schema = z.array(z.number());
@@ -35,11 +37,16 @@ const register_schema = z.object({
         default_language: z.string(),
         emojiset: z.string(),
         starred_message_counts: z.boolean(),
+        demote_inactive_streams: z.number(),
+        web_stream_unreads_count_display_policy: z.number(),
     }),
     realm_users: z.array(user_schema),
     cross_realm_bots: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
+    recent_private_conversations: z.array(
+        z.object({max_message_id: z.number(), user_ids: z.array(z.number())}),
+    ),
     user_topics: z.array(user_topic_schema),
     unread_msgs: z.object({
         streams: z.array(
@@ -103,6 +110,23 @@ const event_schema = z.discriminatedUnion("type", [
         ),
     }),
     z.object({type: z.literal("user_topic"), id: z.number(), ...user_topic_schema.shape}),
+    z.object({
+        type: z.literal("subscription"),
+        id: z.number(),
+        op: z.string(),
+        subscriptions: z.optional(z.array(z.unknown())),
+        stream_id: z.optional(z.number()),
+        property: z.optional(z.string()),
+        value: z.optional(z.unknown()),
+    }),
+    z.object({
+        type: z.literal("stream"),
+        id: z.number(),
+        op: z.string(),
+        stream_id: z.optional(z.number()),
+        property: z.optional(z.string()),
+        value: z.optional(z.unknown()),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -129,6 +153,8 @@ export type State = {
     language: string;
     emojiset: string;
     starred_message_counts: boolean;
+    demote_inactive_streams: number;
+    web_stream_unreads_count_display_policy: number;
     users: Map<number, User>;
     subscriptions: Subscription[];
     // Unread message ids, by message id, with the conversation they belong to.
@@ -139,6 +165,9 @@ export type State = {
     starred: Set<number>;
     // Topic visibility policies, by "<stream id>:<topic>".
     user_topics: Map<string, number>;
+    // The newest message id of each direct message conversation, by
+    // conversation key.
+    recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
 };
 
 type MessageListener = (message: Message) => void;
@@ -235,8 +264,14 @@ function handle_event(event: z.infer<typeof event_schema>): void {
     }
     if (event.type === "message") {
         const message = {...event.message, flags: event.flags};
+        const conversation = message_conversation(message, state.user_id);
+        if (conversation.type === "dm") {
+            state.recent_dms.set(conversation_key(conversation), {
+                user_ids: conversation.user_ids,
+                max_message_id: message.id,
+            });
+        }
         if (!event.flags.includes("read")) {
-            const conversation = message_conversation(message, state.user_id);
             state.unread.set(message.id, conversation);
             // Wildcard mentions in muted conversations don't count.
             if (
@@ -293,6 +328,72 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             event.visibility_policy,
         );
         notify();
+    } else if (event.type === "subscription") {
+        handle_subscription_event(state, event);
+        notify();
+    } else if (event.type === "stream" && event.op === "update") {
+        const {stream_id, property, value} = event;
+        if (property === "name" && typeof value === "string") {
+            update_subscription(state, stream_id, {name: value});
+        } else if (property === "is_archived" && typeof value === "boolean") {
+            update_subscription(state, stream_id, {is_archived: value});
+        }
+        notify();
+    }
+}
+
+// Subscriptions are replaced rather than changed in place, so that
+// components can memoize on the list.
+function update_subscription(
+    state: State,
+    stream_id: number | undefined,
+    changes: Partial<Subscription>,
+): void {
+    state.subscriptions = state.subscriptions.map((subscription) =>
+        subscription.stream_id === stream_id ? {...subscription, ...changes} : subscription,
+    );
+}
+
+function handle_subscription_event(
+    state: State,
+    event: Extract<z.infer<typeof event_schema>, {type: "subscription"}>,
+): void {
+    switch (event.op) {
+        case "add": {
+            const added = z.array(subscription_schema).parse(event.subscriptions ?? []);
+            const added_ids = new Set(added.map((subscription) => subscription.stream_id));
+            state.subscriptions = [
+                ...state.subscriptions.filter(
+                    (subscription) => !added_ids.has(subscription.stream_id),
+                ),
+                ...added,
+            ];
+            break;
+        }
+        case "remove": {
+            const removed_ids = new Set(
+                z
+                    .array(z.object({stream_id: z.number()}))
+                    .parse(event.subscriptions ?? [])
+                    .map((subscription) => subscription.stream_id),
+            );
+            state.subscriptions = state.subscriptions.filter(
+                (subscription) => !removed_ids.has(subscription.stream_id),
+            );
+            break;
+        }
+        case "update": {
+            const {stream_id, property, value} = event;
+            if (
+                (property === "is_muted" || property === "pin_to_top") &&
+                typeof value === "boolean"
+            ) {
+                update_subscription(state, stream_id, {[property]: value});
+            } else if (property === "color" && typeof value === "string") {
+                update_subscription(state, stream_id, {color: value});
+            }
+            break;
+        }
     }
 }
 
@@ -330,8 +431,15 @@ export async function load(): Promise<State> {
                 "user_settings",
                 "starred_messages",
                 "user_topic",
+                "recent_private_conversations",
             ],
-            event_types: ["message", "update_message_flags", "user_topic"],
+            event_types: [
+                "message",
+                "update_message_flags",
+                "user_topic",
+                "subscription",
+                "stream",
+            ],
         }),
     );
 
@@ -359,6 +467,9 @@ export async function load(): Promise<State> {
         language: data.user_settings.default_language,
         emojiset: data.user_settings.emojiset,
         starred_message_counts: data.user_settings.starred_message_counts,
+        demote_inactive_streams: data.user_settings.demote_inactive_streams,
+        web_stream_unreads_count_display_policy:
+            data.user_settings.web_stream_unreads_count_display_policy,
         // System bots like Notification Bot send messages but are not
         // in the organization's user list.
         users: new Map(
@@ -373,6 +484,18 @@ export async function load(): Promise<State> {
                 user_topic_key(user_topic.stream_id, user_topic.topic_name),
                 user_topic.visibility_policy,
             ]),
+        ),
+        recent_dms: new Map(
+            data.recent_private_conversations.map(({user_ids, max_message_id}) => {
+                const conversation = {
+                    type: "dm" as const,
+                    user_ids: dm_user_ids(user_ids, data.user_id),
+                };
+                return [
+                    conversation_key(conversation),
+                    {user_ids: conversation.user_ids, max_message_id},
+                ];
+            }),
         ),
     };
     void poll_events(data.queue_id, data.last_event_id);

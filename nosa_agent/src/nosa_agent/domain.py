@@ -390,6 +390,15 @@ class TaskService:
         self._require_view(actor_id, task.home_stream_id)
         return task
 
+    def find_task_by_number(self, actor_id: int, number: int) -> TaskSnapshot:
+        """The task shown to users as #<number>."""
+        task_id = self.connection.execute(
+            select(Task.id).where(Task.number == number)
+        ).scalar_one_or_none()
+        if task_id is None:
+            raise NotFoundError(f"No task #{number}")
+        return self.get_task(actor_id, task_id)
+
     def _require_can_complete(self, actor_id: int, task: TaskSnapshot) -> None:
         """Completing or reopening is for the task's people and moderators."""
         if actor_id in (task.assignee_zulip_id, task.creator_zulip_id):

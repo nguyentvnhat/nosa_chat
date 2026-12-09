@@ -6,7 +6,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import Connection
 
@@ -51,6 +51,16 @@ class Place:
     stream_id: int | None
     topic: str | None
     user_ids: tuple[int, ...] = ()
+
+
+class FreeTextHandler(Protocol):
+    """Understands messages that are not commands, with AI (free_text.py)."""
+
+    def ai_enabled(self) -> bool: ...
+
+    def answer_pending(self, message: dict[str, Any], content: str, place: Place) -> bool: ...
+
+    def understand(self, message: dict[str, Any], content: str, place: Place) -> str | None: ...
 
 
 class UserDirectory:
@@ -102,6 +112,8 @@ class Bot:
         self.user_id = int(own["user_id"])
         self.name = str(own["full_name"])
         self._stream_names: dict[int, str] = {}
+        # Set once the bot exists, since the handler uses it.
+        self.free_text: FreeTextHandler | None = None
 
     def reply(self, place: Place, content: str) -> None:
         if place.stream_id is not None and place.topic is not None:
@@ -143,6 +155,8 @@ class Bot:
             place = Place(None, None, (sender_id,))
 
         language = self.language()
+        if self.free_text is not None and self.free_text.answer_pending(message, content, place):
+            return
         page = parse_my_tasks(content)
         if page is not None:
             # Always private, even when asked in a channel.
@@ -153,11 +167,18 @@ class Bot:
             return
         command = parse_assign(content, self.now())
         if command is None:
+            answer = None
+            if self.free_text is not None:
+                answer = self.free_text.understand(message, content, place)
+            if answer is not None:
+                self.reply(place, answer)
+                return
             # The message was addressed to the bot, so silence would
             # leave the sender guessing.
+            ai_enabled = self.free_text is not None and self.free_text.ai_enabled()
             self.reply(
                 place,
-                messages.text(language, "not_understood")
+                messages.text(language, "not_understood" if ai_enabled else "not_understood_ai_off")
                 + "\n\n"
                 + messages.text(language, "help", bot=self.name),
             )

@@ -213,9 +213,9 @@ pre {
 }
 
 /* Smaller text keeps long names and topics on one line more often
-   in Be Vietnam Pro. */
+   in Be Vietnam Pro: 15px at 16px/1em, as in Slack's sidebar. */
 #left-sidebar {
-    font-size: 93%;
+    font-size: 0.9375em;
 
     /* Sidebar rows have rounded highlights inset from the edges. */
     .top_left_row,
@@ -410,28 +410,43 @@ pre {
     border-color: transparent;
 }
 
-/* The formatting buttons stay behind the "Aa" button until it is
-   pressed; their keyboard shortcuts work either way. */
+/* As in Slack, the less used buttons stay behind the "+" button and
+   the formatting buttons behind the "Aa" button until pressed; their
+   keyboard shortcuts work either way. */
+.compose-scrollable-buttons:not(.insert-buttons-expanded) .insert-buttons-group,
 .compose-scrollable-buttons:not(.formatting-buttons-expanded)
     .formatting-buttons-group {
     display: none;
+}
+
+.compose-control-buttons-container .compose-buttons-toggle {
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
 }
 
 .compose-control-buttons-container .compose-formatting-toggle {
     /* 30px at 15px/1em, like the icon buttons around it. */
     width: 2em;
     height: 2em;
-    padding: 0;
-    border: none;
-    border-radius: 4px;
-    background: none;
     font-size: 1em;
     font-weight: 600;
 }
 
+.insert-buttons-expanded .compose-insert-toggle,
 .formatting-buttons-expanded .compose-formatting-toggle {
     opacity: 1;
     color: var(--nosa-color-brand);
+}
+
+/* The "+" turns into an "×" while the buttons it shows are open. */
+.compose-insert-toggle {
+    transition: transform 0.15s ease-out;
+}
+
+.insert-buttons-expanded .compose-insert-toggle {
+    transform: rotate(45deg);
 }
 
 /* The "Việc" row under Views opens the Việc app at /viec/ (E2-T03).
@@ -608,8 +623,11 @@ input.settings_text_input,
     }
 }
 
+/* The task panel uses the left sidebar's text sizes: 15px rows and
+   headings, 13px details. */
 #nosa-task-panel {
     padding: 8px 16px 16px 10px;
+    font-size: 0.9375em;
 }
 
 .nosa-task-panel-header {
@@ -622,12 +640,15 @@ input.settings_text_input,
 
 .nosa-task-panel-heading {
     margin: 0;
-    font-size: 1.1em;
+    font-size: 1em;
     font-weight: 600;
+    color: var(--color-text-sidebar-heading);
 }
 
 .nosa-task-panel-open-count {
     color: var(--color-text-sidebar-heading);
+    /* 13px at 15px/1em */
+    font-size: 0.8667em;
     white-space: nowrap;
 }
 
@@ -663,7 +684,8 @@ input.settings_text_input,
 
 .nosa-task-title {
     display: block;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.4;
     overflow-wrap: anywhere;
 }
 
@@ -673,8 +695,9 @@ input.settings_text_input,
     align-items: center;
     gap: 4px 10px;
     margin-top: 4px;
-    color: var(--color-text-sidebar-heading);
-    font-size: 0.93em;
+    color: var(--nosa-color-muted-text);
+    /* 13px at 15px/1em */
+    font-size: 0.8667em;
 }
 
 .nosa-task-overdue {
@@ -682,14 +705,15 @@ input.settings_text_input,
 }
 
 .nosa-task-status {
-    padding: 1px 8px;
-    border-radius: 4px;
-    background-color: light-dark(hsl(45deg 85% 68%), hsl(45deg 60% 35%));
-    color: light-dark(hsl(0deg 0% 10%), hsl(0deg 0% 95%));
-    font-weight: 600;
+    padding: 0.0769em 0.6154em;
+    /* 6px at 13px/1em */
+    border-radius: 0.4615em;
+    background-color: light-dark(hsl(45deg 100% 90%), hsl(45deg 60% 25%));
+    color: light-dark(hsl(35deg 80% 28%), hsl(45deg 90% 80%));
+    font-weight: 500;
 }
 
 .nosa-task-status-done {
-    background-color: light-dark(hsl(145deg 35% 35%), hsl(145deg 35% 40%));
-    color: hsl(0deg 0% 100%);
+    background-color: light-dark(hsl(145deg 50% 90%), hsl(145deg 35% 22%));
+    color: light-dark(hsl(145deg 60% 24%), hsl(145deg 50% 80%));
 }

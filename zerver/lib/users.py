@@ -699,6 +699,7 @@ def format_user_row(
             user_id=row["id"],
             realm_id=realm_id,
             email=row["delivery_email"],
+            full_name=row["full_name"],
             avatar_source=row["avatar_source"],
             avatar_version=row["avatar_version"],
             medium=False,

@@ -1037,11 +1037,11 @@ run_test("message_methods", () => {
 
     assert.equal(
         people.small_avatar_url_for_person(maria),
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA",
     );
     assert.equal(
         maria.avatar_url,
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA",
     );
     // small_avatar_url_for_user_id delegates to small_avatar_url_for_person.
     assert.equal(people.small_avatar_url_for_user_id(maria.user_id), maria.avatar_url);
@@ -1049,16 +1049,16 @@ run_test("message_methods", () => {
     // This will use the cached gravatar url
     assert.equal(
         people.medium_avatar_url_for_person(maria),
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon&s=500",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA&s=500",
     );
     // This will create a new gravatar url
     assert.equal(
         people.medium_avatar_url_for_person(cedar),
-        "https://secure.gravatar.com/avatar/2e6ed9fc1de54b7b5bc98ced46fe7a14?d=identicon&s=500",
+        "https://secure.gravatar.com/avatar/2e6ed9fc1de54b7b5bc98ced46fe7a14?d=initials&initials=CA&s=500",
     );
     assert.equal(
         cedar.avatar_url,
-        "https://secure.gravatar.com/avatar/2e6ed9fc1de54b7b5bc98ced46fe7a14?d=identicon",
+        "https://secure.gravatar.com/avatar/2e6ed9fc1de54b7b5bc98ced46fe7a14?d=initials&initials=CA",
     );
     assert.equal(people.medium_avatar_url_for_person(charles), "/avatar/301/medium?version=0");
     assert.equal(people.medium_avatar_url_for_person(ashton), "/avatar/303/medium?version=0");
@@ -1096,7 +1096,7 @@ run_test("message_methods", () => {
     };
     assert.equal(
         people.small_avatar_url(message),
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA",
     );
 
     // No gravatar url cached yet
@@ -1106,18 +1106,19 @@ run_test("message_methods", () => {
     };
     assert.equal(
         people.small_avatar_url(message),
-        "https://secure.gravatar.com/avatar/ce9581fbf1beefbad43a4233aa65954c?d=identicon",
+        "https://secure.gravatar.com/avatar/ce9581fbf1beefbad43a4233aa65954c?d=initials&initials=LA",
     );
 
     blueslip.expect("error", "Unknown user_id in maybe_get_user_by_id");
     message = {
         avatar_url: undefined,
         sender_email: "foo@example.com",
+        sender_full_name: "Foo Bar",
         sender_id: 9999999,
     };
     assert.equal(
         people.small_avatar_url(message),
-        "https://secure.gravatar.com/avatar/b48def645758b95537d4424c84d1a9ff?d=identicon",
+        "https://secure.gravatar.com/avatar/b48def645758b95537d4424c84d1a9ff?d=initials&initials=FB",
     );
 
     message = {
@@ -2206,12 +2207,12 @@ run_test("small_avatar_url_for_person", () => {
     // User with avatar_url=null computes a gravatar URL from email.
     assert.equal(
         people.small_avatar_url_for_person(maria),
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA",
     );
     // Verify the gravatar URL was cached on the person object.
     assert.equal(
         maria.avatar_url,
-        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=identicon",
+        "https://secure.gravatar.com/avatar/6dbdd7946b58d8b11351fcb27e5cdd55?d=initials&initials=MA",
     );
 });
 

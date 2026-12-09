@@ -1,0 +1,223 @@
+# Checklist tính năng giao diện chat mới
+
+Danh sách này phải phủ 100% tính năng hiện có của Uway Chat (web Zulip,
+phân quyền, cài đặt, ứng dụng Việc, tính năng riêng của fork). Giao
+diện mới viết lại bằng React (mockup: sidebar kiểu Slack, khung chat
+bong bóng, chủ đề mở dạng luồng) và thay hẳn web Zulip cũ. Chỉ đổi giao
+diện: tính năng, luồng thao tác, logic và phân quyền giữ y như cũ.
+
+Nguồn: tài liệu [Kiểm kê tính năng Uway Chat](https://claude.ai/artifact/KGDky8nqJWsQ1MS2FQdaG6)
+(kiểm kê ngày 2026-12-09 từ code trong repo). Khi tài liệu đổi, cập nhật
+file này theo.
+
+## Quyết định đã chốt (2026-12-09)
+
+- Viết lại bằng React, không chạy song song giao diện cũ.
+- React build chung trong webpack hiện có, chạy trên chính server chat
+  (không dùng Vercel). Cách deploy giữ nguyên, không đổi nginx hay
+  script deploy trên VPS.
+- Trong lúc làm, React chạy ở đường dẫn ẩn `/moi/` để xem dần trên VPS.
+  Khi đủ mục 7 thì đổi: React về `/`, web cũ sang `/cai-dat`. Việc đổi
+  chỉ là sửa khai báo đường dẫn rồi deploy như thường, không chuyển dữ
+  liệu.
+- Không sửa API và logic backend của Zulip. Chỉ thêm khai báo đường dẫn
+  trong `zproject/urls.py` cho `/moi/` và `/cai-dat`.
+- Cài đặt cá nhân và tổ chức: trước mắt dùng lại trang cài đặt cũ ở
+  `/cai-dat` (ẩn sidebar và khung chat cũ, chỉnh CSS cho giống giao diện
+  React). Viết lại bằng React hay không sẽ quyết sau.
+- Trang `/viec` viết lại bằng React, làm sau phần chat.
+- Tab "Tin nhắn" hiện mọi tin của nhóm, mỗi tin kèm nhãn chủ đề.
+- Avatar chữ cái vẽ phía giao diện; bỏ commit sửa `zerver/lib/avatar.py`.
+- Chỉ làm giao diện sáng.
+- Điện thoại: giao diện riêng kiểu app di động (một cột, thanh tab dưới,
+  vuốt quay lại), không chỉ co nhỏ bản máy tính.
+- Dùng ngay cho cả team khi đủ điều kiện ở mục 7, không có giai đoạn
+  dùng thử song song.
+- Làm theo thứ tự mục trong file này; cứ 3–4 việc xong thì dừng báo.
+
+Cách dùng: mỗi dòng là một việc, tick `[x]` khi xong và đã kiểm tra
+trên giao diện (máy tính và điện thoại). Dòng ghi **[Không đổi]** là
+server tự lo, chỉ cần kiểm tra vẫn chạy. Mọi dòng còn lại phải làm lại
+trong React với hành vi y như bản cũ.
+
+## 1. Tính năng chat của web Zulip
+
+### Điều hướng
+
+- [ ] Hộp thư, hội thoại gần đây — `/register`, `GET /messages`
+- [ ] Lượt nhắc đến, tin gắn sao — `GET /messages` (is:mentioned, is:starred)
+- [ ] Bảng tin tổng hợp, xem theo cảm xúc — `GET /messages`
+- [ ] Danh sách nhóm, tin nhắn riêng, số chưa đọc — `/register` + events
+- [ ] Thư mục nhóm (channel folders) — `/channel_folders`
+- [ ] Ghim mục vào sidebar (navigation views) — `/navigation_views`
+- [ ] Danh sách người, chấm online — `POST /users/me/presence`, `/realm/presence`
+- [ ] Tìm kiếm cơ bản — `GET /messages` (narrow)
+- [ ] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)
+- [ ] Phím tắt: bộ cơ bản
+- [ ] Đánh dấu đã đọc cả nhóm/chủ đề — `POST /messages/flags/narrow`
+
+### Soạn tin
+
+- [ ] Gửi vào nhóm, chủ đề, tin riêng, nhóm riêng — `POST /messages`
+- [ ] Gợi ý khi gõ @người, @nhóm, #nhóm, :emoji: — `/register`, `/users/me/{id}/topics`
+- [ ] Lệnh /poll, /todo — `POST /messages`
+- [ ] Lệnh gạch chéo khác (/me, /dark…)
+- [ ] Xem trước markdown, nút định dạng (Aa) — `POST /messages/render`
+- [ ] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
+- [ ] Bản nháp — `/drafts`
+- [ ] Hẹn giờ gửi, nhắc lại tin — `/scheduled_messages`, `/reminders`
+- [ ] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
+- [ ] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`
+- [ ] Giờ toàn cầu, GIF, mẫu câu lưu sẵn — `/saved_snippets`
+- [ ] Trả lời trích dẫn — `GET /messages/{id}`
+- [ ] Đang gõ… — `POST /typing`, event typing
+
+### Tin nhắn
+
+- [ ] Hiển thị (markdown, emoji, công thức, code, link xem trước) — HTML từ `GET /messages`
+- [ ] Sửa, xóa — `PATCH`/`DELETE /messages/{id}`
+- [ ] Dời sang chủ đề/nhóm khác, đánh dấu đã giải quyết — `PATCH /messages/{id}`
+- [ ] Cảm xúc — `/messages/{id}/reactions`
+- [ ] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
+- [ ] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
+- [ ] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
+- [ ] Báo cáo tin vi phạm — `POST /messages/{id}/report`
+- [ ] Tắt tiếng người dùng — `/users/me/muted_users`
+- [ ] Xem ảnh phóng to, video, spoiler, copy code
+- [ ] Từ khóa cảnh báo: hiển thị — `/users/me/alert_words`
+- [ ] Thanh thao tác nổi khi rê chuột (cảm xúc, trả lời, tạo việc, thêm)
+
+### Chủ đề và nhóm
+
+- [ ] Chủ đề dưới nhóm đang mở ở sidebar — `/users/me/{id}/topics`
+- [ ] Nhãn chủ đề và "N trả lời" trên tin, mở chủ đề ở khung phải
+- [ ] Tab "Chủ đề" có lọc Mới nhất / Chưa đọc / Đang theo dõi / Đã giải quyết
+- [ ] Theo dõi / tắt tiếng chủ đề — `POST /user_topics`
+- [ ] Tham gia/rời nhóm, duyệt nhóm — `/users/me/subscriptions`, `GET /streams`
+- [ ] Ghim nhóm, tắt tiếng nhóm — `POST /users/me/subscriptions/properties`
+- [ ] Màu nhóm, thông báo riêng từng nhóm
+- [ ] Xóa chủ đề — `POST /streams/{id}/delete_topic`
+- [ ] Tab "File & link" — `GET /messages` (has:attachment, has:link)
+
+### Thông báo
+
+- [ ] Thông báo trình duyệt, âm thanh, số trên tab
+- [ ] Email, push di động vẫn gửi bình thường [Không đổi]
+
+### Khác
+
+- [ ] Trạng thái (emoji + lời), ẩn online — `POST /users/me/status`, `PATCH /settings`
+- [ ] Thẻ hồ sơ người dùng (kể cả trường tùy chỉnh) — `GET /users/{id}`, `/realm/profile_fields`
+- [ ] Avatar chữ cái cho người chưa có ảnh (vẽ phía giao diện)
+- [ ] Mời người dùng, link mời — `/invites`, `/invites/multiuse`
+- [ ] Cỡ chữ, độ rộng, giãn dòng (không làm chế độ tối)
+- [ ] Khách xem nhóm công khai không cần đăng nhập
+
+## 2. Phân quyền
+
+Server luôn kiểm tra quyền; giao diện mới ẩn hoặc làm mờ nút người dùng
+không có quyền, dựa trên dữ liệu trong `/register`, còn màn hình
+cấu hình quyền nằm ở `/cai-dat`.
+
+- [ ] Vai trò (Chủ sở hữu, Quản trị, Điều phối viên, Thành viên, Khách): ẩn nút theo vai trò (đổi vai trò ở `/cai-dat`)
+- [ ] Nhóm hệ thống (role:owners … nobody): đọc
+- [ ] Quyền thành viên và nhắn tin (xem mọi người, thêm người vào nhóm, mời, link mời, nhắc @all, tin riêng): áp ở nút
+- [ ] Quyền tạo mới (emoji, bot, nhóm người dùng, nhóm công khai/riêng tư/web công khai): áp ở nút
+- [ ] Quyền tin nhắn và chủ đề (xóa, dời, giải quyết, chính sách chủ đề, tóm tắt): áp ở nút
+- [ ] Giới hạn thời gian sửa/xóa/dời, khóa đổi tên/email/avatar: ẩn nút khi hết hạn
+- [ ] Quyền từng nhóm chat (gửi tin, tạo chủ đề, tham gia, thêm/bớt người, quản trị, xóa, dời, giải quyết): áp ở nút, khóa ô soạn tin khi không được gửi
+- [ ] Kiểu riêng tư nhóm chat: biểu tượng ổ khóa
+- [ ] Quyền nhóm người dùng (thêm/bớt, tham gia, rời, quản lý, nhắc tên)
+- [ ] Quyền đặc biệt của server (is_staff, can_forge_sender…) [Không đổi]
+- [ ] Quyền ứng dụng Việc: xem theo quyền xem nhóm nhà; hoàn thành/mở lại chỉ người được giao, người tạo, Điều phối viên trở lên; Cài đặt AI chỉ Chủ sở hữu, Quản trị: ẩn nút tương ứng
+
+## 3. Cài đặt cá nhân
+
+Dùng trang cài đặt cũ ở `/cai-dat`, chỉnh style cho giống giao diện
+React; giao diện React có link mở đúng trang và áp các tùy chọn khi
+hiển thị. Viết lại bằng React quyết sau.
+
+- [ ] Hồ sơ (tên, avatar, trường tùy chỉnh, trạng thái, múi giờ), kèm đặt trạng thái nhanh
+- [ ] Tài khoản và riêng tư (email, mật khẩu, API key, xóa tài khoản, thông báo đang gõ, xác nhận đã xem, hiện online, ai thấy email, xuất dữ liệu)
+- [ ] Tùy chọn hiển thị (ngôn ngữ, giờ 24h, tương phản cao, độ rộng, cỡ chữ, giãn dòng)
+- [ ] Tùy chọn điều hướng (màn hình mặc định, Esc, đánh dấu đã đọc khi cuộn, Enter để gửi, đồng bộ bản nháp, đi tới tin vừa gửi)
+- [ ] Tùy chọn sidebar (ẩn nhóm ít hoạt động, cách đếm chưa đọc, thứ tự chủ đề, thư mục nhóm, kiểu danh sách người)
+- [ ] Emoji (bộ emoji, đổi mặt cười, hiện tên người thả cảm xúc)
+- [ ] Thông báo (nhóm, chủ đề theo dõi, tin riêng, nhắc tên, email tổng hợp, tự theo dõi chủ đề, ghi đè từng nhóm, gửi thử push)
+- [ ] Bot của tôi
+- [ ] Từ khóa cảnh báo
+- [ ] File đã tải lên
+- [ ] Chủ đề đã tắt tiếng / theo dõi
+- [ ] Người dùng đã tắt tiếng
+
+## 4. Cài đặt tổ chức và quản trị
+
+Dùng trang cài đặt cũ ở `/cai-dat`, chỉnh style như mục 3; link chỉ
+hiện cho người có quyền. Viết lại bằng React quyết sau.
+
+- [ ] Hồ sơ tổ chức (tên, mô tả, loại, biểu tượng, logo, ngừng hoạt động)
+- [ ] Cài đặt tổ chức (ngôn ngữ, email tổng hợp, lời chào, sửa/xóa/dời tin, chính sách chủ đề, lưu tin, xác nhận đã xem, xem trước ảnh và link, gọi video, kênh thông báo, kênh báo cáo vi phạm)
+- [ ] Quyền tổ chức (bắt buộc lời mời, tên miền email, thời gian chờ, khóa đổi tên/email/avatar, `can_*_group`)
+- [ ] Mặc định cho người dùng mới
+- [ ] Cách đăng nhập
+- [ ] Nhóm mặc định
+- [ ] Thư mục nhóm 
+- [ ] Emoji tùy chỉnh
+- [ ] Linkifier
+- [ ] Code playground
+- [ ] Trường hồ sơ tùy chỉnh
+- [ ] Người dùng (danh sách, vai trò, sửa, ngừng/kích hoạt, lời mời, bot tổ chức)
+- [ ] Xuất dữ liệu
+- [ ] Quản lý nhóm chat: tạo nhóm, thêm người ngay trong giao diện React; sửa, quyền, lưu trữ ở `/cai-dat`
+- [ ] Quản lý nhóm người dùng (tổ)
+- [ ] Thanh toán, nhập dữ liệu, tạo tổ chức, tên miền phụ [Không đổi]
+
+## 5. Ứng dụng Việc và Trợ lý
+
+Viết lại toàn bộ `/viec` bằng React (làm sau phần chat), giữ y luồng,
+logic và quyền; dùng API `/viec/api` sẵn có. Trợ lý chạy phía server
+nên không đổi.
+
+- [ ] Tab "Việc" tìm bảng theo nhóm — `GET /boards`
+- [ ] Tab "Việc": danh sách + lọc (Tất cả / Của tôi / Quá hạn / Đã xong) — `GET /boards/{id}/tasks`
+- [ ] Kanban kéo thả
+- [ ] Nút "Giao việc", "Tạo việc từ tin này" — `POST /boards/{id}/tasks`
+- [ ] Mục "Việc của tôi" ở sidebar — `GET /my-tasks`
+- [ ] Chi tiết việc (sửa tiêu đề, mô tả, ngày, ưu tiên, lặp lại)
+- [ ] Tích hoàn thành / mở lại trong tab "Việc" — `/tasks/{id}/complete`, `/reopen`, `/assign`
+- [ ] Người theo dõi, lịch sử, lời nhắc
+- [ ] Bấm thẻ việc mở trao đổi của việc (chủ đề)
+- [ ] Tab "Việc" tự cập nhật — `GET /boards/{id}/events` (SSE)
+- [ ] Cài đặt thông báo việc
+- [ ] Cài đặt AI (chỉ Chủ sở hữu, Quản trị)
+- [ ] Hiển thị đẹp tin của Trợ lý: thẻ việc, trả lời lệnh, tóm tắt hằng ngày, nhắc hạn
+- [ ] Trợ lý vẫn chạy: giao việc, `việc của tôi`, `xong`, thả ✅, `trợ giúp`, AI có xác nhận, đồng bộ chủ đề, việc lặp lại, nhắc hạn, tóm tắt 08:00, tin tổng hợp [Không đổi]
+
+## 6. Tính năng riêng của fork
+
+- [ ] Thương hiệu Uway Chat (logo, tiêu đề trang, link uway.asia)
+- [ ] Chuỗi tiếng Việt cho React, đúng thuật ngữ (Nhóm, Tổ, Chủ đề), "Uway Chat" thay "Zulip"
+- [ ] Ngôn ngữ của tổ chức ưu tiên hơn trình duyệt, đọc từ `/register`
+- [ ] Form tạo nhóm mới mặc định chỉ có chat chung
+- [ ] Mục "Việc của tôi" thay hàng "Việc" ở sidebar
+- [ ] Sắp nhóm theo tin mới nhất (đọc `NOSA_SIDEBAR_RECENT_FIRST`)
+- [ ] Mục "Tin nhắn riêng" + nút mở danh bạ thay danh sách người ở sidebar
+- [ ] Tab "Việc" của nhóm thay khung "Việc của tôi" bên phải
+- [ ] Link "Cài đặt AI" trong menu
+- [ ] Ô soạn luôn mở trong hội thoại; không thừa khoảng trống cuối danh sách tin
+- [ ] Nút "+" và "Aa" gom nút ô soạn tin
+- [ ] Revert commit sửa `zerver/lib/avatar.py`; avatar chữ cái do React vẽ
+- [ ] Bộ biến màu, font Be Vietnam Pro dùng chung cho React (chat, `/viec`) và `/cai-dat`
+- [ ] PWA: manifest, biểu tượng, cài lên màn hình điện thoại
+- [ ] Giao diện điện thoại kiểu app: một cột, thanh tab dưới, vuốt quay lại, bàn phím không che ô soạn
+- [ ] Tên tiếng Việt cho bot hệ thống vẫn đúng [Không đổi]
+
+## 7. Điều kiện thay giao diện cũ
+
+- [ ] Trang `/cai-dat` chạy đủ, style khớp giao diện React
+- [ ] Mọi dòng ở mục 1–6 đã làm, có test, chạy đúng trên máy tính và điện thoại
+- [ ] So từng luồng với bản cũ: cùng kết quả, cùng quyền
+- [ ] Kiểm tra quyền với cả 5 vai trò
+- [ ] Deploy lên VPS bằng đúng cách cũ, không sửa gì trên server
+- [ ] Thử cập nhật Zulip mới nhất một lần, giao diện mới vẫn chạy
+- [ ] Rà 259 trang help center (`starlight_help/`), bổ sung tính năng nhỏ còn thiếu vào checklist này

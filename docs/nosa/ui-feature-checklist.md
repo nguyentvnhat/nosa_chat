@@ -12,6 +12,19 @@ file này theo.
 
 ## Quyết định đã chốt (2026-12-09)
 
+- **Giao diện phải theo đúng mockup đã thống nhất:**
+  [Uway Chat Mashup](https://claude.ai/artifact/R9ShCTBnnVLYu7Tnsy22d1).
+  Đây là lý do chính để viết lại bằng React, nên là điều kiện bắt buộc
+  của mọi dòng trong checklist: bộ màu, font, sidebar (logo tổ chức, nút
+  "Tin nhắn mới", ô tìm kiếm, hàng có biểu tượng, chủ đề lồng dưới nhóm
+  đang mở, avatar tin nhắn riêng, ô người dùng ở cuối), đầu khung chat
+  có các tab dạng viên thuốc, nền chat xanh xám với bong bóng (tin của
+  mình bên phải màu xanh, tin người khác nền trắng có viền, tên và nhãn
+  chủ đề nằm trong bong bóng, giờ ở góc dưới), nút "N trả lời", khung
+  chủ đề bên phải, ô soạn có thanh công cụ và nút "Giao việc". Mockup
+  chỉ là bố cục và style; tính năng vẫn theo các mục bên dưới. Chỗ nào
+  mockup chưa vẽ thì làm cùng phong cách, và hỏi trước nếu phải tự
+  quyết thiết kế.
 - Viết lại bằng React, không chạy song song giao diện cũ.
 - React build chung trong webpack hiện có, chạy trên chính server chat
   (không dùng Vercel). Cách deploy giữ nguyên, không đổi nginx hay
@@ -259,6 +272,7 @@ biến, module, API giữ nguyên.
 
 ## 7. Điều kiện thay giao diện cũ
 
+- [ ] Mọi màn hình React khớp mockup đã thống nhất (so ảnh chụp từng màn hình với mockup)
 - [ ] Trang `/cai-dat` chạy đủ, style khớp giao diện React
 - [ ] Mọi dòng ở mục 1–6 đã làm, có test, chạy đúng trên máy tính và điện thoại
 - [ ] So từng luồng với bản cũ: cùng kết quả, cùng quyền

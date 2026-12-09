@@ -15,6 +15,8 @@
     --moi-mine-border: hsl(210deg 80% 82%);
     --moi-theirs: hsl(0deg 0% 100%);
     --moi-mention: hsl(48deg 100% 90%);
+    --moi-online: hsl(145deg 60% 40%);
+    --moi-idle: hsl(32deg 88% 68%);
     --moi-red: hsl(4deg 85% 52%);
     --moi-shadow: 0 1px 2px hsl(220deg 40% 20% / 8%);
     --moi-shadow-lg: 0 8px 24px hsl(220deg 40% 20% / 12%);
@@ -92,6 +94,35 @@ body {
         width: 48px;
         height: 48px;
         font-size: 16px;
+    }
+}
+
+.moi-av-wrap {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+}
+
+/* The dot sits on the avatar's bottom right, like in the mockup. */
+.moi-presence {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--moi-surface);
+    border-radius: 50%;
+
+    &.active {
+        background-color: var(--moi-online);
+    }
+
+    &.idle {
+        background-color: var(--moi-idle);
+    }
+
+    .moi-side & {
+        border-color: var(--moi-bg);
     }
 }
 
@@ -177,6 +208,23 @@ body {
     background-color: var(--moi-brand);
     color: hsl(0deg 0% 100%);
     font-size: 14px;
+}
+
+.moi-ws-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+#moi-root .moi-ws-sub {
+    color: var(--moi-muted);
+    font-size: 12px;
+    font-weight: 500;
+
+    &:hover,
+    &.active {
+        color: var(--moi-brand);
+    }
 }
 
 .moi-ws-name {
@@ -487,6 +535,17 @@ body {
     font-size: 14px;
 }
 
+.moi-me-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    & small {
+        color: var(--moi-muted);
+        font-size: 12px;
+    }
+}
+
 .moi-me-name {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -597,7 +656,8 @@ body {
         background-color: var(--moi-hover);
     }
 
-    .moi-av {
+    > .moi-av,
+    > .moi-av-wrap {
         grid-row: span 2;
     }
 

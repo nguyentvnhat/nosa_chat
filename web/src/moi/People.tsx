@@ -1,0 +1,75 @@
+import {Avatar} from "./Avatar.tsx";
+import {ChatHeader} from "./ChatHeader.tsx";
+import {useAppState} from "./hooks.ts";
+import {t} from "./i18n.ts";
+import {route_hash} from "./route.ts";
+import type {PresenceStatus} from "./store.ts";
+import * as store from "./store.ts";
+
+const status_order: Record<PresenceStatus, number> = {
+    active: 0,
+    idle: 1,
+    offline: 2,
+};
+
+const status_label = {
+    active: "presence_active",
+    idle: "presence_idle",
+    offline: "presence_offline",
+} as const;
+
+// Everyone in the organization, sorted like the old web app's user
+// list: the current user first, then active, idle and offline users.
+export function People() {
+    const state = useAppState();
+    const people = state.users
+        .values()
+        .filter((user) => !user.is_bot)
+        .map((user) => ({
+            user,
+            status: store.presence_status(state, user.user_id),
+        }))
+        .toArray()
+        .toSorted(
+            (a, b) =>
+                Number(b.user.user_id === state.user_id) -
+                    Number(a.user.user_id === state.user_id) ||
+                status_order[a.status] - status_order[b.status] ||
+                a.user.full_name.localeCompare(b.user.full_name),
+        );
+
+    return (
+        <section className="moi-panel">
+            <ChatHeader title={t("people")} />
+            <div className="moi-convs">
+                {people.map(({user, status}) => (
+                    <a
+                        key={user.user_id}
+                        className="moi-conv"
+                        href={route_hash({
+                            view: "dm",
+                            user_ids: [user.user_id],
+                        })}
+                    >
+                        <Avatar
+                            user_id={user.user_id}
+                            name={user.full_name}
+                            url={user.avatar_url}
+                            size="md"
+                            presence={status}
+                        />
+                        <span className="moi-conv-name">
+                            {user.user_id === state.user_id
+                                ? t("name_you", {name: user.full_name})
+                                : user.full_name}
+                        </span>
+                        <span className="moi-conv-time" />
+                        <span className="moi-conv-preview">
+                            {t(status_label[status])}
+                        </span>
+                    </a>
+                ))}
+            </div>
+        </section>
+    );
+}

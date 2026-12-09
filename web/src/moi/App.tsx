@@ -4,9 +4,11 @@ import * as emojisets from "../emojisets.ts";
 
 import {Inbox} from "./Inbox.tsx";
 import {MessageView} from "./MessageView.tsx";
+import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
 import {Sidebar} from "./Sidebar.tsx";
 import {set_language, t} from "./i18n.ts";
+import * as presence from "./presence.ts";
 import {useRoute} from "./route.ts";
 import * as store from "./store.ts";
 
@@ -26,6 +28,7 @@ export function App() {
                 if (state.emojiset !== "text") {
                     emojisets.initialize(state.emojiset);
                 }
+                presence.initialize(state.presence_ping_interval_seconds);
                 document.documentElement.lang = state.language;
                 document.title = `${state.realm_name} - Uway Chat`;
                 setStatus("ready");
@@ -49,9 +52,15 @@ export function App() {
             <main className="moi-chat">
                 {route.view === "inbox" && <Inbox />}
                 {route.view === "recent" && <RecentConversations />}
-                {route.view !== "inbox" && route.view !== "recent" && (
-                    <MessageView key={JSON.stringify(route)} route={route} />
-                )}
+                {route.view === "people" && <People />}
+                {route.view !== "inbox" &&
+                    route.view !== "recent" &&
+                    route.view !== "people" && (
+                        <MessageView
+                            key={JSON.stringify(route)}
+                            route={route}
+                        />
+                    )}
             </main>
         </div>
     );

@@ -8,6 +8,7 @@ const message_feed_views = ["feed", "mentions", "reactions", "starred"] as const
 export type Route =
     | {view: "inbox"}
     | {view: "recent"}
+    | {view: "people"}
     | {view: "feed"}
     | {view: "mentions"}
     | {view: "reactions"}
@@ -31,6 +32,9 @@ export function parse_hash(hash: string): Route {
     const [view, first, second] = hash.replace(/^#/, "").split("/", 3);
     if (view === "recent") {
         return {view: "recent"};
+    }
+    if (view === "people") {
+        return {view: "people"};
     }
     const feed_view = message_feed_views.find((name) => name === view);
     if (feed_view !== undefined) {

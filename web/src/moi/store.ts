@@ -36,11 +36,23 @@ const user_topic_schema = z.object({
     visibility_policy: z.number(),
 });
 
+const presence_schema = z.object({
+    active_timestamp: z.optional(z.number()),
+    idle_timestamp: z.optional(z.number()),
+});
+
+const presences_schema = z.record(z.string(), presence_schema);
+
 const register_schema = z.object({
     queue_id: z.string(),
     last_event_id: z.number(),
     user_id: z.number(),
     realm_name: z.string(),
+    presences: presences_schema,
+    presence_last_update_id: z.number(),
+    server_timestamp: z.number(),
+    server_presence_ping_interval_seconds: z.number(),
+    server_presence_offline_threshold_seconds: z.number(),
     user_settings: z.object({
         default_language: z.string(),
         emojiset: z.string(),
@@ -48,6 +60,7 @@ const register_schema = z.object({
         demote_inactive_streams: z.number(),
         web_stream_unreads_count_display_policy: z.number(),
         web_left_sidebar_show_channel_folders: z.boolean(),
+        presence_enabled: z.boolean(),
     }),
     realm_users: z.array(user_schema),
     cross_realm_bots: z.array(user_schema),
@@ -149,6 +162,11 @@ const event_schema = z.discriminatedUnion("type", [
         ),
         order: z.optional(z.array(z.number())),
     }),
+    z.object({
+        type: z.literal("presence"),
+        id: z.number(),
+        presences: presences_schema,
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -189,6 +207,13 @@ export type State = {
     starred: Set<number>;
     // Topic visibility policies, by "<stream id>:<topic>".
     user_topics: Map<string, number>;
+    presence_enabled: boolean;
+    presences: Map<number, z.infer<typeof presence_schema>>;
+    presence_last_update_id: number;
+    // Seconds to add to the local clock to get the server's clock.
+    server_time_offset: number;
+    presence_ping_interval_seconds: number;
+    presence_offline_threshold_seconds: number;
     // The newest message id of each direct message conversation, by
     // conversation key.
     recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
@@ -365,10 +390,76 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             update_subscription(state, stream_id, {folder_id: value});
         }
         notify();
+    } else if (event.type === "presence") {
+        merge_presences(state, event.presences);
+        notify();
     } else if (event.type === "channel_folder") {
         handle_channel_folder_event(state, event);
         notify();
     }
+}
+
+function merge_presences(state: State, presences: z.infer<typeof presences_schema>): void {
+    for (const [user_id, presence] of Object.entries(presences)) {
+        state.presences.set(Number(user_id), presence);
+    }
+}
+
+export type PresenceStatus = "active" | "idle" | "offline";
+
+// As in the old web app: users are active or idle if they reported
+// so recently enough, and the current user always sees their own
+// status from their presence_enabled setting.
+export function presence_status(state: State, user_id: number): PresenceStatus {
+    if (user_id === state.user_id) {
+        return state.presence_enabled ? "active" : "offline";
+    }
+    const presence = state.presences.get(user_id);
+    const now = Date.now() / 1000 + state.server_time_offset;
+    const is_recent = (timestamp = 0): boolean =>
+        now - timestamp < state.presence_offline_threshold_seconds;
+    if (is_recent(presence?.active_timestamp)) {
+        return "active";
+    }
+    if (is_recent(presence?.idle_timestamp)) {
+        return "idle";
+    }
+    return "offline";
+}
+
+const presence_response_schema = z.object({
+    presences: z.optional(presences_schema),
+    server_timestamp: z.optional(z.number()),
+    presence_last_update_id: z.optional(z.number()),
+});
+
+export async function send_presence(
+    status: "active" | "idle",
+    ping_only: boolean,
+    new_user_input: boolean,
+): Promise<void> {
+    if (state === undefined) {
+        return;
+    }
+    const data = presence_response_schema.parse(
+        await api_post("users/me/presence", {
+            status,
+            ping_only,
+            new_user_input,
+            last_update_id: state.presence_last_update_id,
+        }),
+    );
+    if (data.presences !== undefined) {
+        merge_presences(state, data.presences);
+    }
+    if (data.server_timestamp !== undefined) {
+        state.server_time_offset = data.server_timestamp - Date.now() / 1000;
+    }
+    if (data.presence_last_update_id !== undefined) {
+        state.presence_last_update_id = data.presence_last_update_id;
+    }
+    // Statuses also change as time passes, so redraw after every ping.
+    notify();
 }
 
 // Folders are replaced rather than changed in place, like subscriptions.
@@ -490,6 +581,10 @@ export async function load(): Promise<State> {
             apply_markdown: true,
             client_gravatar: false,
             include_subscribers: false,
+            client_capabilities: {
+                notification_settings_null: false,
+                simplified_presence_events: true,
+            },
             fetch_event_types: [
                 "realm",
                 "realm_user",
@@ -501,6 +596,7 @@ export async function load(): Promise<State> {
                 "user_topic",
                 "recent_private_conversations",
                 "channel_folders",
+                "presence",
             ],
             event_types: [
                 "message",
@@ -509,6 +605,7 @@ export async function load(): Promise<State> {
                 "subscription",
                 "stream",
                 "channel_folder",
+                "presence",
             ],
         }),
     );
@@ -542,6 +639,17 @@ export async function load(): Promise<State> {
             data.user_settings.web_stream_unreads_count_display_policy,
         web_left_sidebar_show_channel_folders:
             data.user_settings.web_left_sidebar_show_channel_folders,
+        presence_enabled: data.user_settings.presence_enabled,
+        presences: new Map(
+            Object.entries(data.presences).map(([user_id, presence]) => [
+                Number(user_id),
+                presence,
+            ]),
+        ),
+        presence_last_update_id: data.presence_last_update_id,
+        server_time_offset: data.server_timestamp - Date.now() / 1000,
+        presence_ping_interval_seconds: data.server_presence_ping_interval_seconds,
+        presence_offline_threshold_seconds: data.server_presence_offline_threshold_seconds,
         // System bots like Notification Bot send messages but are not
         // in the organization's user list.
         users: new Map(

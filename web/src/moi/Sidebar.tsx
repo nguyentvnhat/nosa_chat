@@ -482,6 +482,12 @@ function DirectMessageList({
                                 name={first_user.full_name}
                                 url={first_user.avatar_url}
                                 size="xs"
+                                {...(user_ids.length === 1 && {
+                                    presence: store.presence_status(
+                                        state,
+                                        first_user.user_id,
+                                    ),
+                                })}
                             />
                         )}
                         <span className="moi-srow-name">
@@ -806,6 +812,14 @@ export function Sidebar({route}: {route: Route}) {
     const state = useAppState();
     const me = state.users.get(state.user_id);
     const [collapsed, toggle_section] = useCollapsedSections();
+    const active_count = state.users
+        .values()
+        .filter(
+            (user) =>
+                !user.is_bot &&
+                store.presence_status(state, user.user_id) === "active",
+        )
+        .toArray().length;
 
     return (
         <aside className="moi-side">
@@ -813,7 +827,15 @@ export function Sidebar({route}: {route: Route}) {
                 <span className="moi-ws-logo">
                     {initials(state.realm_name).charAt(0)}
                 </span>
-                <span className="moi-ws-name">{state.realm_name}</span>
+                <span className="moi-ws-text">
+                    <span className="moi-ws-name">{state.realm_name}</span>
+                    <a
+                        className={`moi-ws-sub${route.view === "people" ? " active" : ""}`}
+                        href="#people"
+                    >
+                        {t("active_count", {count: active_count})}
+                    </a>
+                </span>
             </div>
             <nav className="moi-nav">
                 <NavigationViews
@@ -864,8 +886,18 @@ export function Sidebar({route}: {route: Route}) {
                         user_id={me.user_id}
                         name={me.full_name}
                         url={me.avatar_url}
+                        presence={store.presence_status(state, me.user_id)}
                     />
-                    <span className="moi-me-name">{me.full_name}</span>
+                    <span className="moi-me-text">
+                        <span className="moi-me-name">{me.full_name}</span>
+                        <small>
+                            {t(
+                                state.presence_enabled
+                                    ? "presence_active"
+                                    : "presence_offline",
+                            )}
+                        </small>
+                    </span>
                 </div>
             )}
         </aside>

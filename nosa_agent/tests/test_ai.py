@@ -2,6 +2,7 @@ import json
 import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
 import httpx
 import pytest
@@ -168,6 +169,37 @@ def test_provider_failure_means_no_ai(connection: Connection, handler: Handler) 
     [(_, _, _, ok, error)] = usage_rows(connection)
     assert not ok
     assert error
+
+
+@pytest.mark.parametrize(
+    ("settings", "answer"),
+    [
+        (
+            "openai",
+            {
+                "choices": [{"message": {"content": ""}, "finish_reason": "length"}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 8192},
+            },
+        ),
+        (
+            "anthropic",
+            {
+                "content": [{"type": "text", "text": '{"headline": "Nhat Nguyen yêu cầu'}],
+                "stop_reason": "max_tokens",
+                "usage": {"input_tokens": 10, "output_tokens": 8192},
+            },
+        ),
+    ],
+)
+def test_answer_cut_off_means_no_ai(
+    connection: Connection, settings: str, answer: dict[str, Any]
+) -> None:
+    """Reasoning models can spend every token thinking and answer nothing."""
+    ai = make_service(connection, lambda request: httpx.Response(200, json=answer))
+    ai.save(OPENAI if settings == "openai" else ANTHROPIC, updated_by=ADMIN)
+    assert ai.complete("daily_summary", "", "Tóm tắt") is None
+    [(_, _, _, ok, error)] = usage_rows(connection)
+    assert (ok, error) == (False, "The answer was cut off at 8192 tokens")
 
 
 def test_timeout_means_no_ai(connection: Connection) -> None:

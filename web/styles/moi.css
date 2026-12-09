@@ -64,6 +64,9 @@ body {
 .moi-app {
     display: grid;
     grid-template-columns: 272px minmax(0, 1fr);
+    /* The row is the window's height, so the sidebar and chat scroll
+       inside it instead of growing past it. */
+    grid-template-rows: minmax(0, 1fr);
     height: 100vh;
     background-color: var(--moi-surface);
 }

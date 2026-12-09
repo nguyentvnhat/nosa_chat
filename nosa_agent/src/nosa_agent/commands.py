@@ -14,7 +14,8 @@ The optional clauses are read from the end of the message: "từ X" and
 Time expressions, in Asia/Ho_Chi_Minh:
 
 - days: "hôm nay" (hn), "mai" / "ngày mai", "thứ 2" … "thứ 7" (t2 … t7,
-  also "thứ hai" … "thứ bảy"), "chủ nhật" (cn), "dd/mm", "dd/mm/yyyy";
+  also "thứ hai" … "thứ bảy"), "chủ nhật" (cn), each optionally followed
+  by "tuần sau" / "tuần tới", "dd/mm", "dd/mm/yyyy";
 - times: "17h", "17h30", "17:30", optionally after "lúc";
 - a day and a time in either order ("mai 17h", "17h mai").
 
@@ -25,6 +26,8 @@ Resolution rules:
 - A weekday means its next occurrence that is still in the future: on
   Friday at 18:00, "thứ 6" (due 17:00) means next Friday, while at
   10:00 it means today.
+- A weekday "tuần sau" is that day in the next Monday-to-Sunday week:
+  on Tuesday, "thứ 6 tuần sau" is the Friday ten days later.
 - "dd/mm" that has already passed this year means next year.
 - A time alone means today, or tomorrow if that time has passed.
 """
@@ -75,7 +78,10 @@ WEEKDAY_WORDS = {
     "bay": 5,
 }
 
-_WEEKDAY = r"(?:thu|t)\s*(?P<weekday>[2-7]|hai|ba|tu|nam|sau|bay)\b|(?P<sunday>chu nhat|cn)\b"
+_WEEKDAY = (
+    r"(?:(?:thu|t)\s*(?P<weekday>[2-7]|hai|ba|tu|nam|sau|bay)\b|(?P<sunday>chu nhat|cn)\b)"
+    r"(?P<next_week>\s+tuan\s+(?:sau|toi)\b)?"
+)
 _DAY = (
     r"(?P<today>hom nay|hnay|hn)\b|(?P<tomorrow>(?:ngay )?mai)\b|"
     + _WEEKDAY
@@ -131,8 +137,8 @@ SYNTAX_HELP = {
     "vi": (
         "Cú pháp: `@Trợ lý giao @người <nội dung> [từ <thời điểm>] [hạn <thời điểm>]"
         " [hằng ngày|hằng tuần|hằng tháng] [!khẩn|!cao]`\n"
-        "Thời điểm: `hôm nay`, `mai`, `thứ 2`…`chủ nhật`, `dd/mm`, kèm giờ như `17h`"
-        " hoặc `dd/mm 9:30`.\n"
+        "Thời điểm: `hôm nay`, `mai`, `thứ 2`…`chủ nhật` (thêm `tuần sau` cho tuần kế tiếp),"
+        " `dd/mm`, kèm giờ như `17h` hoặc `dd/mm 9:30`.\n"
         "Ví dụ: `@Trợ lý giao @**Lan** gửi báo giá cho khách hạn mai 17h !cao`,"
         " `@Trợ lý giao @**Lan** gửi báo cáo tuần hạn thứ 2 hằng tuần`"
     ),
@@ -140,7 +146,7 @@ SYNTAX_HELP = {
         "Syntax: `@Trợ lý giao @person <task> [từ <when>] [hạn <when>]"
         " [hằng ngày|hằng tuần|hằng tháng] [!khẩn|!cao]`\n"
         "When: `hôm nay` (today), `mai` (tomorrow), `thứ 2`…`chủ nhật` (Monday…Sunday),"
-        " `dd/mm`, with a time like `17h` or `dd/mm 9:30`.\n"
+        " `tuần sau` after a day for next week, `dd/mm`, with a time like `17h` or `dd/mm 9:30`.\n"
         "Example: `@Trợ lý giao @**Lan** send the quote hạn mai 17h !cao`"
     ),
 }
@@ -186,6 +192,8 @@ def _resolve_day(match: re.Match[str] | None, now: datetime) -> tuple[date | Non
     weekday = match.group("weekday")
     if weekday or match.group("sunday"):
         target = WEEKDAY_WORDS[weekday] if weekday else 6
+        if match.group("next_week"):
+            return today + timedelta(days=7 + target - today.weekday()), False
         return today + timedelta(days=(target - today.weekday()) % 7), True
     dmy = match.group("dmy")
     if dmy:

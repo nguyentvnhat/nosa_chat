@@ -225,8 +225,8 @@ nên không đổi.
 
 Các trang này là template Django, không thuộc web app. Giữ nguyên code
 và luồng, chỉ chỉnh CSS cho giống giao diện React; có tiếng Việt và
-tiếng Anh. Trước khi làm, kiểm tra trên VPS (`/etc/zulip/settings.py`,
-`AUTHENTICATION_BACKENDS`) xem đang bật cách nào và chỉ test các cách đó.
+tiếng Anh. Mọi cách đăng nhập đang hiện trên trang đăng nhập đều phải
+chạy đúng và không lộ chữ "Zulip" (kể cả trang trung gian của Google).
 
 - [ ] Đăng nhập bằng email và mật khẩu (`EmailAuthBackend`)
 - [ ] Đăng nhập bằng Google (`GoogleAuthBackend`), khả năng cao là cách team đang dùng
@@ -235,7 +235,7 @@ tiếng Anh. Trước khi làm, kiểm tra trên VPS (`/etc/zulip/settings.py`,
 - [ ] Đăng ký tài khoản mới, nhận lời mời, xác nhận email, chọn tên khi đăng ký
 - [ ] Quên mật khẩu, đặt lại mật khẩu
 - [ ] Đăng xuất (từ menu React)
-- [ ] Đăng nhập trên app di động và desktop (luồng `/accounts/login/` cho app, mobile flow) [Không đổi]
+- [ ] Đăng nhập trên app di động (luồng cho app) vẫn chạy [Không đổi]
 - [ ] Trang tìm tài khoản, tổ chức bị ngừng, link hết hạn
 - [ ] Sau khi đăng nhập chuyển đúng vào giao diện React (và giữ link `next=` tới tin/chủ đề)
 
@@ -251,10 +251,11 @@ biến, module, API giữ nguyên.
 - [ ] Email gửi đi: tiêu đề, nội dung, chân email, tên người gửi
 - [ ] Thông báo trình duyệt và push di động
 - [ ] Tin hệ thống của bot (Notification Bot, Welcome Bot…)
-- [ ] Link trợ giúp: không trỏ tới zulip.com/help; trỏ tới trang trợ giúp riêng hoặc ẩn
+- [ ] Ẩn mọi link trợ giúp (zulip.com/help, "?", "Trợ giúp" trong menu, link trong lỗi và email)
 - [ ] PWA manifest, meta tag, tiêu đề trang khi chia sẻ link
 - [ ] `/viec` và tin của Trợ lý
-- [ ] Không xử lý được: tên app Zulip trên App Store/Google Play và app desktop (người dùng điện thoại vẫn thấy) — ghi rõ khi báo cáo
+- [ ] Không làm app máy tính; team dùng web
+- [ ] App điện thoại: ngoài phạm vi checklist này. Sau sẽ là dự án riêng: fork app Zulip (mã nguồn mở), đổi tên và biểu tượng, đăng bằng tài khoản Apple/Google của Uway, tự cấu hình thông báo đẩy. Trước đó người dùng điện thoại dùng web/PWA
 
 ## 7. Điều kiện thay giao diện cũ
 

@@ -48,13 +48,33 @@ const UNREAD_COUNTS_NO_CHANNELS = 3;
 const DEMOTE_INACTIVE_MIN_CHANNELS = 20;
 
 type ChannelSection = {
-    id: "pinned" | "channels";
+    // "pinned", "channels" or "folder:<folder id>".
+    id: string;
     title: string;
     visible: Subscription[];
     muted: Subscription[];
     inactive: Subscription[];
 };
 
+function new_section(id: string, title: string): ChannelSection {
+    return {id, title, visible: [], muted: [], inactive: []};
+}
+
+function section_size(section: ChannelSection): number {
+    return (
+        section.visible.length + section.muted.length + section.inactive.length
+    );
+}
+
+// Sections with only muted or inactive channels start collapsed, and
+// show those channels when expanded.
+function has_only_hidden_channels(section: ChannelSection): boolean {
+    return section.id !== "pinned" && section.visible.length === 0;
+}
+
+// Follows the old web app's sections: pinned channels, then channel
+// folders that have active unmuted channels, then the channels in no
+// folder, then the remaining folders.
 function channel_sections(state: State): ChannelSection[] {
     const subscriptions = state.subscriptions
         .filter((subscription) => !subscription.is_archived)
@@ -63,20 +83,9 @@ function channel_sections(state: State): ChannelSection[] {
         state.demote_inactive_streams === DEMOTE_INACTIVE_ALWAYS ||
         (state.demote_inactive_streams === DEMOTE_INACTIVE_AUTOMATIC &&
             subscriptions.length >= DEMOTE_INACTIVE_MIN_CHANNELS);
-    const pinned: ChannelSection = {
-        id: "pinned",
-        title: t("pinned_channels"),
-        visible: [],
-        muted: [],
-        inactive: [],
-    };
-    const normal: ChannelSection = {
-        id: "channels",
-        title: t("channels"),
-        visible: [],
-        muted: [],
-        inactive: [],
-    };
+    const pinned = new_section("pinned", t("pinned_channels"));
+    const normal = new_section("channels", t("channels"));
+    const folder_sections = new Map<number, ChannelSection>();
     for (const subscription of subscriptions) {
         if (subscription.pin_to_top) {
             // Pinned channels are never treated as inactive, since the
@@ -84,21 +93,47 @@ function channel_sections(state: State): ChannelSection[] {
             (subscription.is_muted ? pinned.muted : pinned.visible).push(
                 subscription,
             );
-        } else if (demote_inactive && !subscription.is_recently_active) {
-            normal.inactive.push(subscription);
+            continue;
+        }
+        const folder =
+            state.web_left_sidebar_show_channel_folders &&
+            subscription.folder_id !== null
+                ? state.channel_folders.get(subscription.folder_id)
+                : undefined;
+        let section = normal;
+        if (folder !== undefined) {
+            section =
+                folder_sections.get(folder.id) ??
+                new_section(`folder:${folder.id}`, folder.name);
+            folder_sections.set(folder.id, section);
+        }
+        if (demote_inactive && !subscription.is_recently_active) {
+            section.inactive.push(subscription);
         } else if (subscription.is_muted) {
-            normal.muted.push(subscription);
+            section.muted.push(subscription);
         } else {
-            normal.visible.push(subscription);
+            section.visible.push(subscription);
         }
     }
-    return [pinned, normal].filter(
-        (section) =>
-            section.visible.length +
-                section.muted.length +
-                section.inactive.length >
-            0,
-    );
+
+    if (section_size(pinned) > 0 || folder_sections.size > 0) {
+        normal.title = t("other_channels");
+    }
+    const folders = folder_sections
+        .entries()
+        .toArray()
+        .toSorted(
+            ([a], [b]) =>
+                (state.channel_folders.get(a)?.order ?? 0) -
+                (state.channel_folders.get(b)?.order ?? 0),
+        )
+        .map(([, section]) => section);
+    return [
+        pinned,
+        ...folders.filter((section) => section.visible.length > 0),
+        normal,
+        ...folders.filter((section) => section.visible.length === 0),
+    ].filter((section) => section_size(section) > 0);
 }
 
 type ChannelUnread = {
@@ -300,7 +335,9 @@ function ChannelSectionList({
     onToggle: () => void;
 }) {
     const state = useAppState();
-    const [showing_hidden, setShowingHidden] = useState(false);
+    const [showing_hidden, setShowingHidden] = useState(
+        has_only_hidden_channels(section),
+    );
     // Muted and inactive channels sit behind a toggle, except in the
     // pinned section, and except the open channel.
     const hidden =
@@ -309,11 +346,10 @@ function ChannelSectionList({
         section.id === "pinned"
             ? [...section.visible, ...section.muted]
             : section.visible;
-    const open_hidden = hidden.filter(
-        (subscription) =>
-            route.view === "channel" &&
-            route.stream_id === subscription.stream_id,
-    );
+    const open_stream_id =
+        route.view === "channel" ? route.stream_id : undefined;
+    const is_open = (subscription: Subscription): boolean =>
+        subscription.stream_id === open_stream_id;
     const hidden_unread = hidden.reduce(
         (total, subscription) =>
             total + channel_unread(state, subscription).count,
@@ -326,6 +362,16 @@ function ChannelSectionList({
                 collapsed={collapsed}
                 onToggle={onToggle}
             />
+            {collapsed &&
+                [...shown, ...hidden]
+                    .filter((subscription) => is_open(subscription))
+                    .map((subscription) => (
+                        <ChannelRow
+                            key={subscription.stream_id}
+                            subscription={subscription}
+                            route={route}
+                        />
+                    ))}
             {!collapsed && (
                 <>
                     {shown.map((subscription) => (
@@ -350,15 +396,16 @@ function ChannelSectionList({
                             )}
                         </button>
                     )}
-                    {(showing_hidden ? hidden : open_hidden).map(
-                        (subscription) => (
-                            <ChannelRow
-                                key={subscription.stream_id}
-                                subscription={subscription}
-                                route={route}
-                            />
-                        ),
-                    )}
+                    {(showing_hidden
+                        ? hidden
+                        : hidden.filter((subscription) => is_open(subscription))
+                    ).map((subscription) => (
+                        <ChannelRow
+                            key={subscription.stream_id}
+                            subscription={subscription}
+                            route={route}
+                        />
+                    ))}
                 </>
             )}
         </>
@@ -604,17 +651,27 @@ export function Sidebar({route}: {route: Route}) {
                     )}
                 </a>
 
-                {channel_sections(state).map((section) => (
-                    <ChannelSectionList
-                        key={section.id}
-                        section={section}
-                        route={route}
-                        collapsed={collapsed.has(section.id)}
-                        onToggle={() => {
-                            toggle_section(section.id);
-                        }}
-                    />
-                ))}
+                {channel_sections(state).map((section) => {
+                    // Sections that start collapsed remember being
+                    // opened instead of being collapsed.
+                    const starts_collapsed = has_only_hidden_channels(section);
+                    const state_key = starts_collapsed
+                        ? `open:${section.id}`
+                        : section.id;
+                    return (
+                        <ChannelSectionList
+                            key={section.id}
+                            section={section}
+                            route={route}
+                            collapsed={
+                                collapsed.has(state_key) !== starts_collapsed
+                            }
+                            onToggle={() => {
+                                toggle_section(state_key);
+                            }}
+                        />
+                    );
+                })}
 
                 <SectionHeader
                     title={t("direct_messages")}

@@ -18,6 +18,14 @@ const subscription_schema = z.object({
     invite_only: z.boolean(),
     is_archived: z.boolean(),
     is_recently_active: z.boolean(),
+    folder_id: z.nullable(z.number()),
+});
+
+const channel_folder_schema = z.object({
+    id: z.number(),
+    name: z.string(),
+    order: z.number(),
+    is_archived: z.boolean(),
 });
 
 const unread_ids_schema = z.array(z.number());
@@ -39,11 +47,13 @@ const register_schema = z.object({
         starred_message_counts: z.boolean(),
         demote_inactive_streams: z.number(),
         web_stream_unreads_count_display_policy: z.number(),
+        web_left_sidebar_show_channel_folders: z.boolean(),
     }),
     realm_users: z.array(user_schema),
     cross_realm_bots: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
+    channel_folders: z.array(channel_folder_schema),
     recent_private_conversations: z.array(
         z.object({max_message_id: z.number(), user_ids: z.array(z.number())}),
     ),
@@ -81,6 +91,7 @@ export const message_schema = z.object({
 export type Message = z.infer<typeof message_schema>;
 export type User = z.infer<typeof user_schema>;
 export type Subscription = z.infer<typeof subscription_schema>;
+export type ChannelFolder = z.infer<typeof channel_folder_schema>;
 
 const event_schema = z.discriminatedUnion("type", [
     z.object({
@@ -127,6 +138,17 @@ const event_schema = z.discriminatedUnion("type", [
         property: z.optional(z.string()),
         value: z.optional(z.unknown()),
     }),
+    z.object({
+        type: z.literal("channel_folder"),
+        id: z.number(),
+        op: z.string(),
+        channel_folder: z.optional(channel_folder_schema),
+        channel_folder_id: z.optional(z.number()),
+        data: z.optional(
+            z.object({name: z.optional(z.string()), is_archived: z.optional(z.boolean())}),
+        ),
+        order: z.optional(z.array(z.number())),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -155,8 +177,10 @@ export type State = {
     starred_message_counts: boolean;
     demote_inactive_streams: number;
     web_stream_unreads_count_display_policy: number;
+    web_left_sidebar_show_channel_folders: boolean;
     users: Map<number, User>;
     subscriptions: Subscription[];
+    channel_folders: Map<number, ChannelFolder>;
     // Unread message ids, by message id, with the conversation they belong to.
     unread: Map<number, Conversation>;
     // Unread messages that mention the current user, as counted by the
@@ -337,9 +361,53 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             update_subscription(state, stream_id, {name: value});
         } else if (property === "is_archived" && typeof value === "boolean") {
             update_subscription(state, stream_id, {is_archived: value});
+        } else if (property === "folder_id" && (typeof value === "number" || value === null)) {
+            update_subscription(state, stream_id, {folder_id: value});
         }
         notify();
+    } else if (event.type === "channel_folder") {
+        handle_channel_folder_event(state, event);
+        notify();
     }
+}
+
+// Folders are replaced rather than changed in place, like subscriptions.
+function handle_channel_folder_event(
+    state: State,
+    event: Extract<z.infer<typeof event_schema>, {type: "channel_folder"}>,
+): void {
+    const folders = new Map(state.channel_folders);
+    switch (event.op) {
+        case "add":
+            if (event.channel_folder !== undefined) {
+                folders.set(event.channel_folder.id, event.channel_folder);
+            }
+            break;
+        case "update": {
+            const folder = folders.get(event.channel_folder_id ?? 0);
+            if (folder !== undefined) {
+                folders.set(folder.id, {
+                    ...folder,
+                    ...(event.data?.name !== undefined && {name: event.data.name}),
+                    ...(event.data?.is_archived !== undefined && {
+                        is_archived: event.data.is_archived,
+                    }),
+                });
+            }
+            break;
+        }
+        case "reorder": {
+            const folder_ids = event.order ?? [];
+            for (const [order, folder_id] of folder_ids.entries()) {
+                const folder = folders.get(folder_id);
+                if (folder !== undefined) {
+                    folders.set(folder_id, {...folder, order});
+                }
+            }
+            break;
+        }
+    }
+    state.channel_folders = folders;
 }
 
 // Subscriptions are replaced rather than changed in place, so that
@@ -432,6 +500,7 @@ export async function load(): Promise<State> {
                 "starred_messages",
                 "user_topic",
                 "recent_private_conversations",
+                "channel_folders",
             ],
             event_types: [
                 "message",
@@ -439,6 +508,7 @@ export async function load(): Promise<State> {
                 "user_topic",
                 "subscription",
                 "stream",
+                "channel_folder",
             ],
         }),
     );
@@ -470,12 +540,15 @@ export async function load(): Promise<State> {
         demote_inactive_streams: data.user_settings.demote_inactive_streams,
         web_stream_unreads_count_display_policy:
             data.user_settings.web_stream_unreads_count_display_policy,
+        web_left_sidebar_show_channel_folders:
+            data.user_settings.web_left_sidebar_show_channel_folders,
         // System bots like Notification Bot send messages but are not
         // in the organization's user list.
         users: new Map(
             [...data.realm_users, ...data.cross_realm_bots].map((user) => [user.user_id, user]),
         ),
         subscriptions: data.subscriptions,
+        channel_folders: new Map(data.channel_folders.map((folder) => [folder.id, folder])),
         unread,
         unread_mentions: new Set(data.unread_msgs.mentions),
         starred: new Set(data.starred_messages),

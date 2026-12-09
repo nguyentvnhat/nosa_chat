@@ -213,6 +213,48 @@ body {
     font-size: 14px;
 }
 
+.moi-search {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    margin: 0 12px 8px;
+    padding: 0 10px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    background-color: var(--moi-surface);
+    color: var(--moi-muted);
+
+    &:focus-within {
+        border-color: var(--moi-brand);
+    }
+
+    .moi-search-input {
+        flex: 1;
+        min-width: 0;
+        padding: 7px 0;
+        border: 0;
+        outline: none;
+        background: none;
+        color: var(--moi-fg);
+        font: inherit;
+        font-size: 14px;
+
+        &::placeholder {
+            color: var(--moi-muted);
+        }
+
+        &::-webkit-search-cancel-button {
+            display: none;
+        }
+    }
+
+    .moi-search-key {
+        color: var(--moi-muted);
+        font: 12px var(--moi-font);
+    }
+}
+
 .moi-ws-text {
     display: flex;
     flex-direction: column;

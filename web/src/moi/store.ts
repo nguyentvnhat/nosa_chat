@@ -99,6 +99,8 @@ export const message_schema = z.object({
     subject: z.string(),
     display_recipient: z.union([z.string(), z.array(z.object({id: z.number()}))]),
     flags: z.optional(z.array(z.string())),
+    // In search results, the content with the matching words highlighted.
+    match_content: z.optional(z.string()),
 });
 
 export type Message = z.infer<typeof message_schema>;

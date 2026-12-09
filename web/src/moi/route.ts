@@ -9,6 +9,7 @@ export type Route =
     | {view: "inbox"}
     | {view: "recent"}
     | {view: "people"}
+    | {view: "search"; query: string}
     | {view: "feed"}
     | {view: "mentions"}
     | {view: "reactions"}
@@ -25,6 +26,9 @@ export function route_hash(route: Route): string {
     if (route.view === "dm") {
         return `#dm/${route.user_ids.join(",")}`;
     }
+    if (route.view === "search") {
+        return `#search/${encodeURIComponent(route.query)}`;
+    }
     return `#${route.view}`;
 }
 
@@ -35,6 +39,9 @@ export function parse_hash(hash: string): Route {
     }
     if (view === "people") {
         return {view: "people"};
+    }
+    if (view === "search" && first !== undefined && first !== "") {
+        return {view: "search", query: decodeURIComponent(first)};
     }
     const feed_view = message_feed_views.find((name) => name === view);
     if (feed_view !== undefined) {

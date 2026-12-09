@@ -3,6 +3,7 @@ import {useEffect, useRef, useState} from "react";
 import {Avatar, initials} from "./Avatar.tsx";
 import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
+import {SearchBox} from "./SearchBox.tsx";
 import {topic_name} from "./conversation.ts";
 import {count_unread, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
@@ -837,6 +838,7 @@ export function Sidebar({route}: {route: Route}) {
                     </a>
                 </span>
             </div>
+            <SearchBox route={route} />
             <nav className="moi-nav">
                 <NavigationViews
                     route={route}

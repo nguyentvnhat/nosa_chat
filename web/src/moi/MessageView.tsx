@@ -34,6 +34,8 @@ function api_narrow(route: MessageListRoute, my_user_id: number): object[] {
             ];
         case "dm":
             return [{operator: "dm", operand: route.user_ids}];
+        case "search":
+            return [{operator: "search", operand: route.query}];
     }
     const narrow: object[] = [{operator: "channel", operand: route.stream_id}];
     if (route.topic !== undefined) {
@@ -56,7 +58,12 @@ function matches_route(
     if (route.view === "mentions") {
         return store.is_mention(message.flags ?? []);
     }
-    if (route.view === "starred" || route.view === "reactions") {
+    // Like the old web app, search results are not updated live.
+    if (
+        route.view === "starred" ||
+        route.view === "reactions" ||
+        route.view === "search"
+    ) {
         return false;
     }
     const my_user_id = state.user_id;
@@ -150,7 +157,16 @@ export function MessageView({route}: {route: MessageListRoute}) {
     let title;
     let subtitle;
     let empty_text = t("no_messages");
-    if (route.view !== "dm" && route.view !== "channel") {
+    if (route.view === "search") {
+        avatar = (
+            <span className="moi-av sm moi-av-group">
+                <Icon name="search" size={18} />
+            </span>
+        );
+        title = route.query;
+        subtitle = t("search_results");
+        empty_text = t("no_search_results");
+    } else if (route.view !== "dm" && route.view !== "channel") {
         const header = feed_view_headers[route.view];
         avatar = (
             <span className="moi-av sm moi-av-group">
@@ -261,7 +277,9 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                     <div
                                         className="rendered_markdown"
                                         dangerouslySetInnerHTML={{
-                                            __html: message.content,
+                                            __html:
+                                                message.match_content ??
+                                                message.content,
                                         }}
                                     />
                                     <div className="moi-foot">

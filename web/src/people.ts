@@ -693,9 +693,24 @@ export function user_can_direct_message(recipient_ids_string: string): boolean {
     return !other_human_recipients_exist;
 }
 
-export function gravatar_url_for_email(email: string): string {
+// Matches gravatar_initials in zerver/lib/avatar.py.
+export function gravatar_initials(full_name: string, email: string): string {
+    const words = full_name.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+        return email.slice(0, 1).toUpperCase();
+    }
+    if (words.length === 1) {
+        return words[0]!.slice(0, 1).toUpperCase();
+    }
+    return (words[0]!.slice(0, 1) + words.at(-1)!.slice(0, 1)).toUpperCase();
+}
+
+export function gravatar_url_for_email(email: string, full_name: string): string {
     const hash = md5(email.toLowerCase());
-    return "https://secure.gravatar.com/avatar/" + hash + "?d=identicon";
+    // Users without a Gravatar image get their initials on a colored
+    // square; only the initials, not the name, are sent.
+    const initials = encodeURIComponent(gravatar_initials(full_name, email));
+    return "https://secure.gravatar.com/avatar/" + hash + "?d=initials&initials=" + initials;
 }
 
 export function small_avatar_url_for_person(person: User | CurrentUser): string {
@@ -704,7 +719,7 @@ export function small_avatar_url_for_person(person: User | CurrentUser): string 
     }
 
     if (person.avatar_url === null) {
-        person.avatar_url = gravatar_url_for_email(person.email);
+        person.avatar_url = gravatar_url_for_email(person.email, person.full_name);
         return person.avatar_url;
     }
 
@@ -721,7 +736,7 @@ export function medium_avatar_url_for_person(person: User): string {
      * gravatar and server endpoints here. */
 
     if (person.avatar_url === null) {
-        person.avatar_url = gravatar_url_for_email(person.email);
+        person.avatar_url = gravatar_url_for_email(person.email, person.full_name);
     }
 
     if (person.avatar_url !== undefined) {
@@ -800,13 +815,16 @@ export function small_avatar_url(message: Message): string {
     // object since that is updated via our real-time sync system, but
     // if unavailable, we use the sender email.
     let email;
+    let full_name;
     if (person) {
         email = person.email;
+        full_name = person.full_name;
     } else {
         email = message.sender_email;
+        full_name = message.sender_full_name;
     }
 
-    return gravatar_url_for_email(email);
+    return gravatar_url_for_email(email, full_name);
 }
 
 export function get_muted_user_avatar_url(): string {

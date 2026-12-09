@@ -54,6 +54,12 @@ CASES = [
     ("giao @**Lan** họp khách hạn thứ bảy", "họp khách", None, at(5, 17), MEDIUM),
     ("giao @**Lan** họp khách hạn chủ nhật", "họp khách", None, at(6, 17), MEDIUM),
     ("giao @**Lan** họp khách hạn cn", "họp khách", None, at(6, 17), MEDIUM),
+    # Weeks run from Monday to Sunday.
+    ("giao @**Lan** họp khách hạn thứ 6 tuần sau 9h", "họp khách", None, at(11, 9), MEDIUM),
+    ("giao @**Lan** họp khách hạn 9h thứ sáu tuần tới", "họp khách", None, at(11, 9), MEDIUM),
+    ("giao @**Lan** họp khách hạn t2 tuần sau", "họp khách", None, at(7, 17), MEDIUM),
+    ("giao @**Lan** họp khách hạn chủ nhật tuần sau", "họp khách", None, at(13, 17), MEDIUM),
+    ("giao @**Lan** họp khách từ thứ 2 tuần sau", "họp khách", at(7, 8), None, MEDIUM),
     ("giao @**Lan** nộp hồ sơ hạn 10/12", "nộp hồ sơ", None, at(10, 17), MEDIUM),
     ("giao @**Lan** nộp hồ sơ hạn 10/12 9:30", "nộp hồ sơ", None, at(10, 9, 30), MEDIUM),
     ("giao @**Lan** nộp hồ sơ hạn 5/1", "nộp hồ sơ", None, at(5, 17, month=1, year=2027), MEDIUM),

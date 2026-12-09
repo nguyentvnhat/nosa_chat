@@ -185,6 +185,8 @@ class ChannelDay:
     created: list[TaskSnapshot]
     done: list[TaskSnapshot]
     overdue: list[TaskSnapshot]
+    # Open tasks due or starting the day after, when the summary is read.
+    next_day: list[TaskSnapshot]
 
 
 @dataclass(frozen=True)
@@ -472,7 +474,8 @@ class TaskService:
         return [DatedTask(**row._asdict()) for row in rows]
 
     def channel_day(self, stream_id: int, since: datetime, until: datetime) -> ChannelDay:
-        """Tasks of a channel created or done in [since, until), and those overdue at `until`."""
+        """Tasks of a channel created or done in [since, until), those overdue at
+        `until`, and those due or starting in the day after `until`."""
 
         def tasks(*conditions: ColumnElement[bool]) -> list[TaskSnapshot]:
             rows = self.connection.execute(
@@ -488,6 +491,13 @@ class TaskService:
                 Task.status == TaskStatus.DONE.value, Task.done_at >= since, Task.done_at < until
             ),
             overdue=tasks(Task.status == TaskStatus.ACTIVE.value, Task.due_at < until),
+            next_day=tasks(
+                Task.status == TaskStatus.ACTIVE.value,
+                or_(
+                    and_(Task.due_at >= until, Task.due_at < until + timedelta(days=1)),
+                    and_(Task.start_at >= until, Task.start_at < until + timedelta(days=1)),
+                ),
+            ),
         )
 
     def open_dated_task(self, task_id: int) -> DatedTask | None:

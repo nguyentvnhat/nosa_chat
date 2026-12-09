@@ -83,8 +83,11 @@ Trong kênh có Trợ lý:
   lên mới làm được.
 
 Mỗi sáng từ 8h, Trợ lý đăng tóm tắt ngày hôm trước vào chủ đề "Tóm tắt hằng
-ngày" của mỗi nhóm có bảng việc: việc mới, việc xong, việc quá hạn, và tóm tắt
-trao đổi khi đã bật AI ([Cài đặt AI](../docs/nosa/ai-settings.md)).
+ngày" của mỗi nhóm có bảng việc, việc gấp trước: quá hạn, cần làm hôm nay, mới
+giao (kèm người phụ trách và hạn), các tin trao đổi đáng chú ý (báo cáo, cần
+quyết định, vướng mắc), và việc đã xong. Khi đã bật AI
+([Cài đặt AI](../docs/nosa/ai-settings.md)), AI viết câu tóm tắt đầu bản tin và
+chọn tin đáng chú ý; lệnh gửi Trợ lý và tin xã giao ("ok", "cảm ơn") bị bỏ qua.
 
 Nhắn riêng cho Trợ lý `việc của tôi` (hoặc `việc của tôi 2` cho trang sau) để
 xem việc đang mở của mình.

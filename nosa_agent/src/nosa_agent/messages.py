@@ -126,20 +126,40 @@ TEXTS = {
             "[ứng dụng Việc](/viec/)."
         ),
         "summary_topic": "Tóm tắt hằng ngày",
-        "summary_header": "**Tóm tắt ngày {day}**",
-        "summary_chat": "**Trao đổi trong nhóm** ({count} tin)",
-        "summary_ai_off": (
-            "*Tóm tắt nội dung trao đổi cần bật AI ở "
-            "[Cài đặt AI](/viec/#/settings/ai); hôm nay chỉ có thống kê.*"
-        ),
-        "summary_ai_failed": "*AI không trả lời được nên hôm nay chỉ có thống kê.*",
-        "summary_created": "**Việc mới** ({count})",
-        "summary_done": "**Việc xong** ({count})",
-        "summary_overdue": "**Đang quá hạn** ({count})",
+        "summary_header": "📋 **Tóm tắt ngày {day}**",
+        "summary_overdue": "🔴 **Quá hạn** ({count})",
+        "summary_next_day": "📌 **Hôm nay cần làm** ({count})",
+        "summary_created": "🆕 **Việc mới giao** ({count})",
+        "summary_chat": "💬 **Cập nhật từ nhóm** *(lọc từ {count} tin)*",
+        "summary_done": "✅ Đã xong ({count})",
+        "summary_no_highlights": "Không có trao đổi cần chú ý.",
+        "summary_ai_off": ("*Lọc trao đổi cần bật AI ở [Cài đặt AI](/viec/#/settings/ai).*"),
+        "summary_ai_failed": "*AI không trả lời được nên hôm nay chưa lọc được trao đổi.*",
+        "summary_report": "📣 Báo cáo",
+        "summary_request": "❓ Cần quyết định",
+        "summary_risk": "⚠️ Vướng mắc",
+        "summary_unassigned": "chưa giao",
+        "summary_late": "⏰ trễ {days} ngày",
+        "summary_due": "⏰ hạn {value}",
+        "summary_no_due": "⏰ chưa có hạn",
+        "summary_starts": "▶️ bắt đầu {value}",
+        "summary_count_overdue": "{count} việc quá hạn cần xử lý ngay",
+        "summary_count_next_day": "{count} việc cần làm hôm nay",
+        "summary_count_created": "{count} việc mới",
+        "summary_count_done": "{count} việc xong",
         "summary_ai_system": (
-            "Bạn tóm tắt trao đổi trong một nhóm chat công việc. Viết bằng tiếng Việt, "
-            "tối đa 5 gạch đầu dòng ngắn: chủ đề chính, quyết định, việc ai cần làm. "
-            "Chỉ dùng thông tin có trong tin nhắn, không suy đoán."
+            "Bạn lọc trao đổi hôm qua của một nhóm chat công việc cho bản tin sáng. "
+            "Chỉ trả lời JSON, không thêm chữ nào khác: "
+            '{{"headline": "...", "highlights": [{{"type": "report" | "request" | "risk", '
+            '"text": "...", "message_id": N}}]}}\n'
+            "- headline: tối đa 2 câu tiếng Việt cho biết tình hình chung, đọc trong 5 giây; "
+            "nêu việc quá hạn và rủi ro trước; dùng đúng các con số được cho, bỏ qua số 0.\n"
+            "- highlights: tối đa 5 tin đáng chú ý, mỗi mục tối đa 20 từ tiếng Việt, "
+            "nêu tên người. report: báo cáo kết quả; request: yêu cầu hoặc quyết định; "
+            "risk: rủi ro hoặc vướng mắc. message_id là số trong ngoặc vuông của tin đó.\n"
+            "- Bỏ qua tin xã giao và tin không cần ai làm gì. Không có tin nào đáng chú ý "
+            "thì để highlights rỗng.\n"
+            "- Chỉ dùng thông tin có trong tin nhắn, không suy đoán."
         ),
         "urgent": "Khẩn",
         "high": "Cao",
@@ -260,20 +280,43 @@ TEXTS = {
             "[Việc app](/viec/)."
         ),
         "summary_topic": "Daily summary",
-        "summary_header": "**Summary of {day}**",
-        "summary_chat": "**Conversation** ({count} messages)",
+        "summary_header": "📋 **Summary of {day}**",
+        "summary_overdue": "🔴 **Overdue** ({count})",
+        "summary_next_day": "📌 **Due today** ({count})",
+        "summary_created": "🆕 **New tasks** ({count})",
+        "summary_chat": "💬 **Team updates** *(filtered from {count} messages)*",
+        "summary_done": "✅ Done ({count})",
+        "summary_no_highlights": "Nothing that needs attention.",
         "summary_ai_off": (
-            "*Summarizing the conversation needs AI, set up in "
-            "[AI settings](/viec/#/settings/ai); today there are only counts.*"
+            "*Filtering the conversation needs AI, set up in [AI settings](/viec/#/settings/ai).*"
         ),
-        "summary_ai_failed": "*The AI did not answer, so today there are only counts.*",
-        "summary_created": "**New tasks** ({count})",
-        "summary_done": "**Done** ({count})",
-        "summary_overdue": "**Overdue** ({count})",
+        "summary_ai_failed": "*The AI did not answer, so the conversation is not filtered today.*",
+        "summary_report": "📣 Report",
+        "summary_request": "❓ Decision needed",
+        "summary_risk": "⚠️ Blocker",
+        "summary_unassigned": "unassigned",
+        "summary_late": "⏰ {days} days late",
+        "summary_due": "⏰ due {value}",
+        "summary_no_due": "⏰ no deadline",
+        "summary_starts": "▶️ starts {value}",
+        "summary_count_overdue": "{count} overdue to handle now",
+        "summary_count_next_day": "{count} due today",
+        "summary_count_created": "{count} new",
+        "summary_count_done": "{count} done",
         "summary_ai_system": (
-            "You summarize a work chat channel. Write in English, at most 5 short bullet "
-            "points: main topics, decisions, and who needs to do what. Use only what the "
-            "messages say; do not guess."
+            "You filter yesterday's conversation in a work chat channel for a morning "
+            "summary. Answer with JSON only, no other text: "
+            '{{"headline": "...", "highlights": [{{"type": "report" | "request" | "risk", '
+            '"text": "...", "message_id": N}}]}}\n'
+            "- headline: at most 2 sentences in English giving the overall picture in 5 "
+            "seconds; overdue tasks and risks first; use the numbers given as they are, "
+            "leaving out zeros.\n"
+            "- highlights: at most 5 messages worth attention, each at most 20 words naming "
+            "the person. report: a result; request: a request or decision; risk: a risk or "
+            "blocker. message_id is the number in square brackets of that message.\n"
+            "- Skip small talk and messages that need nobody to act. If nothing is worth "
+            "attention, leave highlights empty.\n"
+            "- Use only what the messages say; do not guess."
         ),
         "urgent": "Urgent",
         "high": "High",

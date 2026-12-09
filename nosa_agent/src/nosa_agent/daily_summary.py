@@ -2,10 +2,14 @@
 
 From 8:00 each morning, every channel with an unarchived board whose
 previous day had messages or task changes gets one message in its
-"Tóm tắt hằng ngày" topic: the tasks created, done and overdue, and,
-when the organization's AI is on, a summary of the conversation.
-Without AI, or when the provider fails, the counts still go out with a
-note saying why there is no summary (G4).
+"Tóm tắt hằng ngày" topic, most urgent first: the tasks overdue, due
+or starting that day, created, and done, each with its assignee and
+deadline.  When the organization's AI is on, it opens with a short
+overview and lists the few messages worth attention: results, requests
+or decisions, and risks.  Commands to the bot and small talk are
+dropped before the AI sees the conversation.  Without AI, or when the
+provider fails, the counts still go out with a note saying why the
+conversation is not filtered (G4).
 
 The bot reads only channels it belongs to (G5), which are the channels
 with a board.  Claiming the day inserts a row in `daily_summaries` in
@@ -13,10 +17,13 @@ the same transaction as posting, so a restart or a second Agent process
 never posts twice (AT-E3-09).
 """
 
+import json
 import logging
+import re
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from datetime import time as clock_time
 from typing import Any
@@ -27,7 +34,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from nosa_agent import messages
 from nosa_agent.ai import AIMode, AIService
 from nosa_agent.bot import topic_link
-from nosa_agent.commands import TIMEZONE
+from nosa_agent.commands import TIMEZONE, fold, is_done_message, strip_bot_mention
 from nosa_agent.domain import AccessChecker, ChannelDay, TaskService, TaskSnapshot
 from nosa_agent.store.models import DailySummary
 from nosa_agent.zulip_api import ZulipClient, ZulipError
@@ -42,6 +49,53 @@ MAX_MESSAGES = 500
 # Keeps the prompt within what small local models accept.
 MAX_PROMPT_CHARACTERS = 24_000
 MAX_LISTED_TASKS = 10
+MAX_HIGHLIGHTS = 5
+# In the order listed, most urgent first.
+HIGHLIGHT_KINDS = ("risk", "request", "report")
+# Short messages made only of these words are small talk: "ok", "cảm ơn
+# chị", "chào cả nhà"...
+SMALL_TALK_WORDS = frozenset(
+    {
+        "ok",
+        "oke",
+        "oki",
+        "okie",
+        "okay",
+        "uk",
+        "um",
+        "u",
+        "uh",
+        "vang",
+        "da",
+        "cam",
+        "on",
+        "thanks",
+        "thank",
+        "you",
+        "tks",
+        "thx",
+        "chao",
+        "hi",
+        "hello",
+        "nhe",
+        "nha",
+        "a",
+        "anh",
+        "chi",
+        "em",
+        "ca",
+        "sep",
+        "moi",
+        "nguoi",
+        "roi",
+        "duoc",
+        "dc",
+        "good",
+        "tot",
+    }
+)
+SMALL_TALK_MAX_WORDS = 5
+_MENTION_OR_EMOJI = re.compile(r"@_?\*\*[^*]+\*\*|:[a-z0-9_+-]+:")
 
 
 def day_bounds(day: date) -> tuple[datetime, datetime]:
@@ -49,10 +103,25 @@ def day_bounds(day: date) -> tuple[datetime, datetime]:
     return start, start + timedelta(days=1)
 
 
+def is_noise(content: str, bot_name: str, bot_user_id: int) -> bool:
+    """Whether a message needs no place in the summary.
+
+    Commands to the bot and "xong" already show as task changes; small
+    talk and emoji alone need nobody to act.
+    """
+    if strip_bot_mention(content, bot_name, bot_user_id) is not None:
+        return True
+    if is_done_message(content):
+        return True
+    words = re.findall(r"[a-z0-9]+", fold(_MENTION_OR_EMOJI.sub(" ", content)))
+    return len(words) <= SMALL_TALK_MAX_WORDS and all(word in SMALL_TALK_WORDS for word in words)
+
+
 def conversation_prompt(chat: list[dict[str, Any]]) -> str:
-    """The day's messages as "HH:MM Name (topic): text", keeping the latest if too long."""
+    """The day's messages as "[id] HH:MM Name (topic): text", keeping the latest if too long."""
     lines = [
-        "{at} {name}{topic}: {text}".format(
+        "[{id}] {at} {name}{topic}: {text}".format(
+            id=message["id"],
             at=datetime.fromtimestamp(message["timestamp"], TIMEZONE).strftime("%H:%M"),
             name=message["sender_full_name"],
             topic=f" ({message['subject']})" if message.get("subject") else "",
@@ -68,6 +137,78 @@ def conversation_prompt(chat: list[dict[str, Any]]) -> str:
             break
         kept.append(line)
     return "\n".join(reversed(kept))
+
+
+@dataclass(frozen=True)
+class Highlight:
+    kind: str
+    text: str
+    message: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Filtered:
+    """The AI's reading of the conversation."""
+
+    headline: str | None
+    highlights: list[Highlight]
+
+
+def parse_filtered(answer: str, chat: list[dict[str, Any]]) -> Filtered | None:
+    """Reads the AI's answer; None if it is not the JSON asked for, such as when cut off."""
+    # Models often wrap JSON in a Markdown code block.
+    answer = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+    try:
+        data = json.loads(answer)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("highlights"), list):
+        return None
+    by_id = {message["id"]: message for message in chat}
+    highlights = []
+    for raw in data["highlights"]:
+        if not isinstance(raw, dict):
+            continue
+        kind, text, message_id = raw.get("type"), raw.get("text"), raw.get("message_id")
+        # Each highlight links to its message, so it cannot be made up.
+        if (
+            kind in HIGHLIGHT_KINDS
+            and isinstance(text, str)
+            and text.strip()
+            and type(message_id) is int
+            and message_id in by_id
+        ):
+            highlights.append(Highlight(kind, " ".join(text.split()), by_id[message_id]))
+    highlights = sorted(highlights[:MAX_HIGHLIGHTS], key=lambda h: HIGHLIGHT_KINDS.index(h.kind))
+    headline = data.get("headline")
+    return Filtered(
+        " ".join(headline.split()) if isinstance(headline, str) and headline.strip() else None,
+        highlights,
+    )
+
+
+@dataclass(frozen=True)
+class Sections:
+    """The tasks listed in each section, each task in the most urgent one only."""
+
+    overdue: list[TaskSnapshot]
+    next_day: list[TaskSnapshot]
+    created: list[TaskSnapshot]
+    done: list[TaskSnapshot]
+
+    @classmethod
+    def of(cls, tasks: ChannelDay) -> "Sections":
+        overdue_ids = {task.id for task in tasks.overdue}
+        next_day = [task for task in tasks.next_day if task.id not in overdue_ids]
+        listed = overdue_ids | {task.id for task in next_day} | {task.id for task in tasks.done}
+        created = [task for task in tasks.created if task.id not in listed]
+        return cls(tasks.overdue, next_day, created, tasks.done)
+
+    def counts_prompt(self) -> str:
+        return (
+            f"Tasks: {len(self.overdue)} overdue, {len(self.next_day)} due or starting today, "
+            f"{len(self.created)} new, {len(self.done)} done"
+        )
 
 
 class DailySummarySender:
@@ -88,6 +229,12 @@ class DailySummarySender:
         self.now = now
         # Channels found quiet, so they are not asked again every minute.
         self._quiet: set[tuple[int, date]] = set()
+        self._own_user: dict[str, Any] | None = None
+
+    def own_user(self) -> dict[str, Any]:
+        if self._own_user is None:
+            self._own_user = self.client.get_own_user()
+        return self._own_user
 
     def due_day(self, now: datetime) -> date | None:
         """Yesterday, while it is time to summarize it."""
@@ -140,25 +287,36 @@ class DailySummarySender:
             # The bot left the channel, or it was deleted (G5).
             self._quiet.add((stream_id, day))
             return False
-        if not chat and not tasks.created and not tasks.done:
-            # AT-E3-08: a quiet day gets no summary.
+        bot = self.own_user()
+        signal = [
+            message
+            for message in chat
+            if not is_noise(message["content"], str(bot["full_name"]), int(bot["user_id"]))
+        ]
+        if not signal and not tasks.created and not tasks.done:
+            # AT-E3-08: a quiet day gets no summary; small talk is not activity.
             self._quiet.add((stream_id, day))
             return False
 
         language = self.language()
-        summary = None
-        if chat:
-            summary = self.ai.complete(
+        sections = Sections.of(tasks)
+        filtered = None
+        if signal:
+            answer = self.ai.complete(
                 "daily_summary",
                 messages.text(language, "summary_ai_system"),
-                conversation_prompt(chat),
+                sections.counts_prompt() + "\n\nMessages:\n" + conversation_prompt(signal),
             )
-        content = self.render(language, stream_id, day, chat, tasks, summary)
+            if answer is not None:
+                filtered = parse_filtered(answer, signal)
+                if filtered is None:
+                    logger.warning("Could not read the AI's daily summary")
+        content = self.render(language, stream_id, day, chat, signal, sections, filtered)
 
         with self.transaction() as connection:
             claimed = connection.execute(
                 pg_insert(DailySummary)
-                .values(stream_id=stream_id, day=day, used_ai=summary is not None)
+                .values(stream_id=stream_id, day=day, used_ai=filtered is not None)
                 .on_conflict_do_nothing()
                 .returning(DailySummary.id)
             ).scalar_one_or_none()
@@ -175,39 +333,112 @@ class DailySummarySender:
         stream_id: int,
         day: date,
         chat: list[dict[str, Any]],
-        tasks: ChannelDay,
-        summary: str | None,
+        signal: list[dict[str, Any]],
+        sections: Sections,
+        filtered: Filtered | None,
     ) -> str:
         stream_name = str(self.client.get_stream(stream_id)["name"])
-        parts = [messages.text(language, "summary_header", day=day.strftime("%d/%m/%Y"))]
-        if chat:
-            section = messages.text(language, "summary_chat", count=len(chat))
-            if summary is not None:
-                section += "\n" + summary.strip()
-            elif self.ai.settings().mode is AIMode.OFF:
-                section += "\n" + messages.text(language, "summary_ai_off")
-            else:
-                section += "\n" + messages.text(language, "summary_ai_failed")
-            parts.append(section)
+        names = {int(user["user_id"]): str(user["full_name"]) for user in self.client.get_users()}
+        header = messages.text(language, "summary_header", day=day.strftime("%d/%m/%Y"))
+        headline = filtered.headline if filtered is not None else None
+        headline = headline or self._counts(language, sections)
+        parts = [header + (f"\n> {headline}" if headline else "")]
+        today = day + timedelta(days=1)
         for key, listed in (
-            ("summary_created", tasks.created),
-            ("summary_done", tasks.done),
-            ("summary_overdue", tasks.overdue),
+            ("summary_overdue", sections.overdue),
+            ("summary_next_day", sections.next_day),
+            ("summary_created", sections.created),
         ):
             if listed:
-                parts.append(self._task_section(language, key, stream_name, listed))
+                lines = [messages.text(language, key, count=len(listed))]
+                lines += self._task_lines(language, key, stream_name, listed, names, today)
+                parts.append("\n".join(lines))
+        if chat:
+            parts.append(self._chat_section(language, stream_name, chat, signal, filtered))
+        if sections.done:
+            lines = self._task_lines(
+                language, "summary_done", stream_name, sections.done, names, today
+            )
+            title = messages.text(language, "summary_done", count=len(sections.done))
+            parts.append(f"```spoiler {title}\n" + "\n".join(lines) + "\n```")
         return "\n\n".join(parts)
 
-    def _task_section(
-        self, language: str, key: str, stream_name: str, tasks: list[TaskSnapshot]
-    ) -> str:
-        lines = [messages.text(language, key, count=len(tasks))]
-        lines += [
-            f"- {topic_link(stream_name, task.topic_name)}" for task in tasks[:MAX_LISTED_TASKS]
+    def _counts(self, language: str, sections: Sections) -> str | None:
+        """The overview without AI: how many tasks are in each section."""
+        counts = [
+            messages.text(language, key, count=len(listed))
+            for key, listed in (
+                ("summary_count_overdue", sections.overdue),
+                ("summary_count_next_day", sections.next_day),
+                ("summary_count_created", sections.created),
+                ("summary_count_done", sections.done),
+            )
+            if listed
         ]
+        return " · ".join(counts) + "." if counts else None
+
+    def _chat_section(
+        self,
+        language: str,
+        stream_name: str,
+        chat: list[dict[str, Any]],
+        signal: list[dict[str, Any]],
+        filtered: Filtered | None,
+    ) -> str:
+        lines = [messages.text(language, "summary_chat", count=len(chat))]
+        if not signal or (filtered is not None and not filtered.highlights):
+            lines.append("- " + messages.text(language, "summary_no_highlights"))
+        elif filtered is not None:
+            for highlight in filtered.highlights:
+                message = highlight.message
+                link = f"#**{stream_name}>{message['subject']}@{message['id']}**"
+                kind = messages.text(language, f"summary_{highlight.kind}")
+                lines.append(f"- {kind}: {highlight.text} {link}")
+        elif self.ai.settings().mode is AIMode.OFF:
+            lines.append(messages.text(language, "summary_ai_off"))
+        else:
+            lines.append(messages.text(language, "summary_ai_failed"))
+        return "\n".join(lines)
+
+    def _task_lines(
+        self,
+        language: str,
+        key: str,
+        stream_name: str,
+        tasks: list[TaskSnapshot],
+        names: dict[int, str],
+        today: date,
+    ) -> list[str]:
+        lines = []
+        for task in tasks[:MAX_LISTED_TASKS]:
+            parts = [topic_link(stream_name, task.topic_name)]
+            if task.assignee_zulip_id is None:
+                parts.append("👤 " + messages.text(language, "summary_unassigned"))
+            else:
+                name = names.get(task.assignee_zulip_id, "")
+                parts.append(f"👤 @_**{name}|{task.assignee_zulip_id}**")
+            if key != "summary_done":
+                parts.append(self._when(language, key, task, today))
+            if task.priority in ("urgent", "high"):
+                parts.append("🔥 " + messages.priority_label(language, task.priority))
+            lines.append("- " + " · ".join(parts))
         if len(tasks) > MAX_LISTED_TASKS:
             lines.append(f"- … (+{len(tasks) - MAX_LISTED_TASKS})")
-        return "\n".join(lines)
+        return lines
+
+    def _when(self, language: str, key: str, task: TaskSnapshot, today: date) -> str:
+        due = task.due_at.astimezone(TIMEZONE) if task.due_at is not None else None
+        if key == "summary_overdue" and due is not None:
+            return messages.text(language, "summary_late", days=(today - due.date()).days)
+        if key == "summary_next_day":
+            if due is not None and due.date() == today:
+                return messages.text(language, "summary_due", value=due.strftime("%H:%M"))
+            start = task.start_at.astimezone(TIMEZONE) if task.start_at is not None else None
+            if start is not None:
+                return messages.text(language, "summary_starts", value=start.strftime("%H:%M"))
+        if due is None:
+            return messages.text(language, "summary_no_due")
+        return messages.text(language, "summary_due", value=due.strftime("%d/%m %H:%M"))
 
     def run_forever(self, sleep: Callable[[float], None] = time.sleep) -> None:
         while True:

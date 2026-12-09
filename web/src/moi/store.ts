@@ -33,9 +33,11 @@ const register_schema = z.object({
     realm_name: z.string(),
     user_settings: z.object({
         default_language: z.string(),
+        emojiset: z.string(),
         starred_message_counts: z.boolean(),
     }),
     realm_users: z.array(user_schema),
+    cross_realm_bots: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
     user_topics: z.array(user_topic_schema),
@@ -125,6 +127,7 @@ export type State = {
     user_id: number;
     realm_name: string;
     language: string;
+    emojiset: string;
     starred_message_counts: boolean;
     users: Map<number, User>;
     subscriptions: Subscription[];
@@ -354,8 +357,13 @@ export async function load(): Promise<State> {
         user_id: data.user_id,
         realm_name: data.realm_name,
         language: data.user_settings.default_language,
+        emojiset: data.user_settings.emojiset,
         starred_message_counts: data.user_settings.starred_message_counts,
-        users: new Map(data.realm_users.map((user) => [user.user_id, user])),
+        // System bots like Notification Bot send messages but are not
+        // in the organization's user list.
+        users: new Map(
+            [...data.realm_users, ...data.cross_realm_bots].map((user) => [user.user_id, user]),
+        ),
         subscriptions: data.subscriptions,
         unread,
         unread_mentions: new Set(data.unread_msgs.mentions),

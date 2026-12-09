@@ -1,5 +1,7 @@
 import {useEffect, useState} from "react";
 
+import * as emojisets from "../emojisets.ts";
+
 import {Inbox} from "./Inbox.tsx";
 import {MessageView} from "./MessageView.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
@@ -19,6 +21,11 @@ export function App() {
             try {
                 const state = await store.load();
                 set_language(state.language);
+                // Without the sprite sheet, emoji show as their
+                // ":name:" text, which is what the "text" emoji set asks for.
+                if (state.emojiset !== "text") {
+                    emojisets.initialize(state.emojiset);
+                }
                 document.documentElement.lang = state.language;
                 document.title = `${state.realm_name} - Uway Chat`;
                 setStatus("ready");

@@ -16,6 +16,7 @@ from nosa_agent.store.models import Task, TaskPriority
 from test_bot import (
     IAGO,
     LAN,
+    NOW,
     STREAM_ID,
     FakeZulip,
     direct_event,
@@ -177,6 +178,42 @@ def test_new_changes_replace_the_question(connection: Connection, zulip: FakeZul
 
     row = connection.execute(select(Task.status, Task.priority).where(Task.id == task.id)).one()
     assert tuple(row) == ("active", "urgent")
+
+
+def test_ai_reads_the_recent_conversation(connection: Connection, zulip: FakeZulip) -> None:
+    model = FakeModel([])
+    bot = with_ai(connection, zulip, model)
+    now = NOW.timestamp()
+    zulip.history = [
+        {
+            "id": 150,
+            "sender_full_name": "Iago",
+            "content": "chuyện hôm qua",
+            "timestamp": now - 7200,
+        },
+        {
+            "id": 160,
+            "sender_full_name": "Iago",
+            "content": "nhờ Lan gửi\n báo giá mai nhé",
+            "timestamp": now - 120,
+        },
+        {
+            "id": 170,
+            "sender_full_name": "Trợ lý",
+            "content": "Mình chưa hiểu",
+            "timestamp": now - 60,
+        },
+    ]
+
+    bot.handle(direct_event("đy"))
+
+    assert (
+        "Recent conversation, oldest first:\n"
+        "Iago: nhờ Lan gửi báo giá mai nhé\n"
+        "Trợ lý: Mình chưa hiểu\n\n"
+        "Message:\nđy"
+    ) in model.prompts[0]
+    assert "chuyện hôm qua" not in model.prompts[0]
 
 
 def test_without_ai_the_bot_says_how_to_turn_it_on(

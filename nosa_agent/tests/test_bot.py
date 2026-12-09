@@ -34,6 +34,8 @@ class FakeZulip:
         # Channels the bot is in, and whether it may join the others.
         self.member_of = {STREAM_ID}
         self.can_join = True
+        # Earlier messages of every conversation.
+        self.history: list[dict[str, Any]] = []
 
     def get_own_user(self) -> dict[str, Any]:
         return BOT
@@ -62,6 +64,11 @@ class FakeZulip:
         if not self.can_change_policy:
             raise ZulipError("UNAUTHORIZED_PRINCIPAL", "Insufficient permission")
         self.topics_policy = topics_policy
+
+    def get_messages_before(
+        self, anchor: int, narrow: list[dict[str, Any]], limit: int
+    ) -> list[dict[str, Any]]:
+        return [message for message in self.history if message["id"] < anchor][-limit:]
 
     def send_stream_message(self, stream_id: int, topic: str, content: str) -> int:
         self.sent.append(("stream", (stream_id, topic), content))

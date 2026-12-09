@@ -245,7 +245,7 @@ def test_help_lists_the_commands(connection: Connection, zulip: FakeZulip, conte
     assert "[ứng dụng Việc](/viec/)" in reply
 
 
-def test_messages_the_bot_does_not_understand_get_help(
+def test_messages_the_bot_does_not_understand_point_to_help(
     connection: Connection, zulip: FakeZulip
 ) -> None:
     bot = make_bot(connection, zulip)
@@ -253,17 +253,18 @@ def test_messages_the_bot_does_not_understand_get_help(
     bot.handle(direct_event("giúp"))
     bot.handle(direct_event("hôm nay tôi có những việc gì?"))
     replies = [(kind, reply.split("\n")[0]) for kind, _, reply in zulip.sent]
+    not_understood = (
+        "Mình chưa hiểu tin này: mình chỉ hiểu các lệnh, chưa hiểu câu nói tự do. "
+        "Gõ `trợ giúp` để xem các lệnh."
+    )
     assert replies == [
-        (
-            "stream",
-            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
-        ),
+        ("stream", not_understood),
         ("direct", "Mình là **Trợ lý**, hiện hiểu các lệnh sau:"),
-        (
-            "direct",
-            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.",
-        ),
+        ("direct", not_understood),
     ]
+    # The full help is only sent when asked for, not repeated with
+    # every message the bot does not understand.
+    assert "Giao việc" not in zulip.sent[0][2]
     assert tasks(connection) == []
 
 

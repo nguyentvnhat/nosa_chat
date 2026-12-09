@@ -71,10 +71,11 @@ TEXTS = {
         ),
         "not_understood": (
             "Mình chưa hiểu tin này. Hãy nói rõ việc nào (`#mã việc`) và cần làm gì, "
-            "hoặc dùng các lệnh dưới đây."
+            "hoặc gõ `trợ giúp` để xem các lệnh."
         ),
         "not_understood_ai_off": (
-            "Mình chưa hiểu tin này. Mình chỉ hiểu các lệnh dưới đây, chưa hiểu câu nói tự do.\n"
+            "Mình chưa hiểu tin này: mình chỉ hiểu các lệnh, chưa hiểu câu nói tự do. "
+            "Gõ `trợ giúp` để xem các lệnh.\n"
             "*Hiểu câu nói tự do cần bật AI ở [Cài đặt AI](/viec/#/settings/ai).*"
         ),
         "free_text_confirm": (
@@ -207,10 +208,11 @@ TEXTS = {
         ),
         "not_understood": (
             "I didn't understand that. Say which task (`#code`) and what to do, "
-            "or use the commands below."
+            "or type `trợ giúp` to see the commands."
         ),
         "not_understood_ai_off": (
-            "I didn't understand that. I only understand the commands below, not free text.\n"
+            "I didn't understand that: I only understand commands, not free text. "
+            "Type `trợ giúp` to see the commands.\n"
             "*Understanding free text needs AI, turned on in [AI settings](/viec/#/settings/ai).*"
         ),
         "free_text_confirm": (

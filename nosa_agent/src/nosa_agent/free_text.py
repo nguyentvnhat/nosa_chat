@@ -39,7 +39,11 @@ logger = logging.getLogger(__name__)
 # How long the bot waits for the sender to confirm.
 CONFIRM_SECONDS = 600.0
 MAX_ACTIONS = 10
-_CONFIRM = re.compile(r"(?:dong y|ok|oke|okay|co|u|uh|dung|dung roi|lam di|yes|y)")
+# Includes common typos, like "đy" for "đi".
+_CONFIRM = re.compile(
+    r"(?:dong y|ok|oke|oki|okie|okay|ok di|co|u|uh|uk|dung|dung roi|duoc|dc|chot"
+    r"|di|dy|lam di|lam dy|yes|y)"
+)
 _CANCEL = re.compile(r"(?:huy|thoi|khong|ko|sai|no|cancel)")
 _WHEN_FORMAT = "%Y-%m-%d %H:%M"
 
@@ -257,9 +261,24 @@ class FreeText:
             del self._pending[sender_id]
             self.bot.reply(place, messages.text(self.bot.language(), "free_text_cancelled"))
             return True
-        # Anything else is a new request, which replaces the question.
-        del self._pending[sender_id]
+        # Anything else is a new request; the question stays open unless
+        # the request asks for other changes.
         return False
+
+    def _waiting(self, sender_id: int, place: Place) -> Pending | None:
+        pending = self._pending.get(sender_id)
+        if pending is None or pending.place != place:
+            return None
+        if self.clock() - pending.asked_at > CONFIRM_SECONDS:
+            return None
+        return pending
+
+    def _still_waiting(self, pending: Pending) -> str:
+        return messages.text(
+            self.bot.language(),
+            "free_text_still_waiting",
+            actions="\n".join(f"- {line}" for line in pending.lines),
+        )
 
     def understand(self, message: dict[str, Any], content: str, place: Place) -> str | None:
         """Asks AI about the message; the bot's reply, or None if AI cannot help."""
@@ -278,15 +297,18 @@ class FreeText:
             build_prompt(content, self.bot.now(), tasks, people),
             user_id=sender_id,
         )
+        waiting = self._waiting(sender_id, place)
         if answer is None:
-            return None
+            return None if waiting is None else self._still_waiting(waiting)
         try:
             parsed = parse_answer(answer)
         except UnreadableAnswerError as error:
             logger.warning("Could not read the AI's answer: %s", error)
-            return None
+            return None if waiting is None else self._still_waiting(waiting)
         actions = parsed.actions
         if not actions:
+            if parsed.reply is None and waiting is not None:
+                return self._still_waiting(waiting)
             return parsed.reply
         versions: dict[int, int] = {}
         try:

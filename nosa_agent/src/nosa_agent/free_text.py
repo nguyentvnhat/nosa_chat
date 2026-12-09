@@ -33,6 +33,7 @@ from nosa_agent.domain import (
     VersionConflictError,
 )
 from nosa_agent.store.models import Recurrence, TaskPriority
+from nosa_agent.zulip_api import ZulipError
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +47,11 @@ _CONFIRM = re.compile(
 )
 _CANCEL = re.compile(r"(?:huy|thoi|khong|ko|sai|no|cancel)")
 _WHEN_FORMAT = "%Y-%m-%d %H:%M"
+# The earlier messages the AI reads, to understand replies like "đi" or
+# "việc đó"; older ones are likely about something else.
+HISTORY_MESSAGES = 10
+HISTORY_SECONDS = 3600
+HISTORY_MESSAGE_CHARS = 500
 
 SYSTEM_PROMPT = """\
 You turn a chat message to a task-tracking bot into task changes, or answer
@@ -65,6 +71,8 @@ Each action is one of:
  "start": "YYYY-MM-DD HH:MM" or null, "priority": "urgent" | "high" | "medium" | "low"}
 Rules:
 - "#N" is always the code of task N, never a position in a list.
+- The recent conversation, if any, explains what the message refers to
+  ("do it", "that task", "same for Lan"); act only on what the message asks.
 - Times are local (Asia/Ho_Chi_Minh). A deadline without a time is at 17:00,
   a start without a time at 08:00.
 - "Extend by a week" moves the task's current deadline by 7 days; "until next week"
@@ -201,6 +209,7 @@ def build_prompt(
     now: datetime,
     tasks: list[TaskSnapshot],
     people: list[dict[str, Any]],
+    history: list[str] | None = None,
 ) -> str:
     lines = [f"Now: {now.strftime('%A %Y-%m-%d %H:%M')}", "", "The sender's open tasks:"]
     for task in tasks:
@@ -210,6 +219,8 @@ def build_prompt(
         )
     lines += ["", "People (user id: name):"]
     lines += [f"{person['user_id']}: {person['full_name']}" for person in people]
+    if history:
+        lines += ["", "Recent conversation, oldest first:", *history]
     lines += ["", "Message:", content]
     return "\n".join(lines)
 
@@ -294,7 +305,7 @@ class FreeText:
         answer = self.ai.complete(
             "free_text",
             SYSTEM_PROMPT,
-            build_prompt(content, self.bot.now(), tasks, people),
+            build_prompt(content, self.bot.now(), tasks, people, self._history(message, place)),
             user_id=sender_id,
         )
         waiting = self._waiting(sender_id, place)
@@ -323,6 +334,31 @@ class FreeText:
             "free_text_confirm",
             actions="\n".join(f"- {line}" for line in lines),
         )
+
+    def _history(self, message: dict[str, Any], place: Place) -> list[str]:
+        """The conversation's recent messages before this one, as "Name: text" lines."""
+        narrow: list[dict[str, Any]]
+        if place.stream_id is not None:
+            narrow = [
+                {"operator": "channel", "operand": place.stream_id},
+                {"operator": "topic", "operand": place.topic},
+            ]
+        else:
+            narrow = [{"operator": "dm", "operand": list(place.user_ids)}]
+        try:
+            earlier = self.bot.client.get_messages_before(
+                int(message["id"]), narrow, HISTORY_MESSAGES
+            )
+        except ZulipError as error:
+            logger.info("Cannot read the conversation: %s", error.code)
+            return []
+        cutoff = self.bot.now().timestamp() - HISTORY_SECONDS
+        return [
+            f"{earlier_message['sender_full_name']}: "
+            + " ".join(earlier_message["content"].split())[:HISTORY_MESSAGE_CHARS]
+            for earlier_message in earlier
+            if earlier_message["timestamp"] >= cutoff
+        ]
 
     def _task(self, sender_id: int, number: int) -> TaskSnapshot | None:
         try:

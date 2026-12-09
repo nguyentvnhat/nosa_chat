@@ -2,9 +2,16 @@ import {useSyncExternalStore} from "react";
 
 // The current view, stored in the URL hash so that reloading the page
 // or sharing the link opens the same view.
+// Views that list messages from every conversation, like the old web
+// app's views in the top of its left sidebar.
+const message_feed_views = ["feed", "mentions", "reactions", "starred"] as const;
 export type Route =
     | {view: "inbox"}
     | {view: "recent"}
+    | {view: "feed"}
+    | {view: "mentions"}
+    | {view: "reactions"}
+    | {view: "starred"}
     | {view: "channel"; stream_id: number; topic?: string}
     | {view: "dm"; user_ids: number[]};
 
@@ -24,6 +31,10 @@ export function parse_hash(hash: string): Route {
     const [view, first, second] = hash.replace(/^#/, "").split("/", 3);
     if (view === "recent") {
         return {view: "recent"};
+    }
+    const feed_view = message_feed_views.find((name) => name === view);
+    if (feed_view !== undefined) {
+        return {view: feed_view};
     }
     if (view === "channel" && first !== undefined && Number(first) > 0) {
         return second === undefined

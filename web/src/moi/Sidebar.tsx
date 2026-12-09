@@ -13,8 +13,11 @@ import * as store from "./store.ts";
 // The open channel lists only its newest few topics in the sidebar.
 const SIDEBAR_TOPIC_COUNT = 5;
 
-function UnreadCount({count}: {count: number}) {
-    return count > 0 ? <span className="moi-count">{count}</span> : null;
+function UnreadCount({count, quiet = false}: {count: number; quiet?: boolean}) {
+    if (count === 0) {
+        return null;
+    }
+    return <span className={`moi-count${quiet ? " quiet" : ""}`}>{count}</span>;
 }
 
 function ChannelTopics({
@@ -133,7 +136,11 @@ export function Sidebar({route}: {route: Route}) {
                 >
                     <Icon name="home" />
                     <span className="moi-srow-name">{t("inbox")}</span>
-                    <UnreadCount count={state.unread.size} />
+                    <UnreadCount
+                        count={count_unread(state, (c) =>
+                            store.is_unmuted_conversation(state, c),
+                        )}
+                    />
                 </a>
                 <a
                     className={row_class(route.view === "recent", 0)}
@@ -143,6 +150,40 @@ export function Sidebar({route}: {route: Route}) {
                     <span className="moi-srow-name">
                         {t("recent_conversations")}
                     </span>
+                </a>
+                <a className={row_class(route.view === "feed", 0)} href="#feed">
+                    <Icon name="feed" />
+                    <span className="moi-srow-name">{t("combined_feed")}</span>
+                </a>
+                <a
+                    className={row_class(
+                        route.view === "mentions",
+                        state.unread_mentions.size,
+                    )}
+                    href="#mentions"
+                >
+                    <Icon name="at" />
+                    <span className="moi-srow-name">{t("mentions")}</span>
+                    <UnreadCount count={state.unread_mentions.size} />
+                </a>
+                <a
+                    className={row_class(route.view === "reactions", 0)}
+                    href="#reactions"
+                >
+                    <Icon name="smile" />
+                    <span className="moi-srow-name">{t("reactions")}</span>
+                </a>
+                <a
+                    className={row_class(route.view === "starred", 0)}
+                    href="#starred"
+                >
+                    <Icon name="star" />
+                    <span className="moi-srow-name">
+                        {t("starred_messages")}
+                    </span>
+                    {state.starred_message_counts && (
+                        <UnreadCount count={state.starred.size} quiet />
+                    )}
                 </a>
 
                 <div className="moi-section">

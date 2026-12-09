@@ -14,6 +14,7 @@
     --moi-mine: hsl(210deg 100% 91%);
     --moi-mine-border: hsl(210deg 80% 82%);
     --moi-theirs: hsl(0deg 0% 100%);
+    --moi-mention: hsl(48deg 100% 90%);
     --moi-red: hsl(4deg 85% 52%);
     --moi-shadow: 0 1px 2px hsl(220deg 40% 20% / 8%);
     --moi-font:
@@ -139,6 +140,11 @@ body {
     font-weight: 600;
     line-height: 20px;
     text-align: center;
+}
+
+.moi-count.quiet {
+    background-color: var(--moi-hover);
+    color: var(--moi-muted);
 }
 
 /* Sidebar */
@@ -501,6 +507,10 @@ body {
     .mine & {
         border-color: var(--moi-mine-border);
         background-color: var(--moi-mine);
+    }
+
+    .mention & {
+        background-color: var(--moi-mention);
     }
 
     .rendered_markdown p {

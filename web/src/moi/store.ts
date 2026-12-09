@@ -20,14 +20,25 @@ const subscription_schema = z.object({
 
 const unread_ids_schema = z.array(z.number());
 
+const user_topic_schema = z.object({
+    stream_id: z.number(),
+    topic_name: z.string(),
+    visibility_policy: z.number(),
+});
+
 const register_schema = z.object({
     queue_id: z.string(),
     last_event_id: z.number(),
     user_id: z.number(),
     realm_name: z.string(),
-    user_settings: z.object({default_language: z.string()}),
+    user_settings: z.object({
+        default_language: z.string(),
+        starred_message_counts: z.boolean(),
+    }),
     realm_users: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
+    starred_messages: z.array(z.number()),
+    user_topics: z.array(user_topic_schema),
     unread_msgs: z.object({
         streams: z.array(
             z.object({
@@ -40,6 +51,7 @@ const register_schema = z.object({
         huddles: z.array(
             z.object({user_ids_string: z.string(), unread_message_ids: unread_ids_schema}),
         ),
+        mentions: unread_ids_schema,
     }),
 });
 
@@ -83,10 +95,12 @@ const event_schema = z.discriminatedUnion("type", [
                     stream_id: z.optional(z.number()),
                     topic: z.optional(z.string()),
                     user_ids: z.optional(z.array(z.number())),
+                    mentioned: z.optional(z.boolean()),
                 }),
             ),
         ),
     }),
+    z.object({type: z.literal("user_topic"), id: z.number(), ...user_topic_schema.shape}),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -111,10 +125,17 @@ export type State = {
     user_id: number;
     realm_name: string;
     language: string;
+    starred_message_counts: boolean;
     users: Map<number, User>;
     subscriptions: Subscription[];
     // Unread message ids, by message id, with the conversation they belong to.
     unread: Map<number, Conversation>;
+    // Unread messages that mention the current user, as counted by the
+    // "Mentions" view of the old web app.
+    unread_mentions: Set<number>;
+    starred: Set<number>;
+    // Topic visibility policies, by "<stream id>:<topic>".
+    user_topics: Map<string, number>;
 };
 
 type MessageListener = (message: Message) => void;
@@ -168,6 +189,43 @@ export function message_conversation(message: Message, my_user_id: number): Conv
     };
 }
 
+// Values of a topic's visibility_policy in the API.
+const TOPIC_MUTED = 1;
+const TOPIC_UNMUTED = 2;
+const TOPIC_FOLLOWED = 3;
+
+function user_topic_key(stream_id: number, topic: string): string {
+    return `${stream_id}:${topic}`;
+}
+
+// Whether the conversation's messages appear in the combined feed and
+// count as unread there: direct messages, topics that are not muted in
+// unmuted channels, and unmuted or followed topics in muted channels.
+export function is_unmuted_conversation(state: State, conversation: Conversation): boolean {
+    if (conversation.type === "dm") {
+        return true;
+    }
+    const policy = state.user_topics.get(
+        user_topic_key(conversation.stream_id, conversation.topic),
+    );
+    const channel_muted =
+        state.subscriptions.find((s) => s.stream_id === conversation.stream_id)?.is_muted ?? false;
+    if (channel_muted) {
+        return policy === TOPIC_UNMUTED || policy === TOPIC_FOLLOWED;
+    }
+    return policy !== TOPIC_MUTED;
+}
+
+const MENTION_FLAGS = new Set([
+    "mentioned",
+    "stream_wildcard_mentioned",
+    "topic_wildcard_mentioned",
+]);
+
+export function is_mention(flags: string[]): boolean {
+    return flags.some((flag) => MENTION_FLAGS.has(flag));
+}
+
 function handle_event(event: z.infer<typeof event_schema>): void {
     if (state === undefined) {
         return;
@@ -175,7 +233,15 @@ function handle_event(event: z.infer<typeof event_schema>): void {
     if (event.type === "message") {
         const message = {...event.message, flags: event.flags};
         if (!event.flags.includes("read")) {
-            state.unread.set(message.id, message_conversation(message, state.user_id));
+            const conversation = message_conversation(message, state.user_id);
+            state.unread.set(message.id, conversation);
+            // Wildcard mentions in muted conversations don't count.
+            if (
+                event.flags.includes("mentioned") ||
+                (is_mention(event.flags) && is_unmuted_conversation(state, conversation))
+            ) {
+                state.unread_mentions.add(message.id);
+            }
         }
         for (const listener of message_listeners) {
             listener(message);
@@ -185,9 +251,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
         if (event.op === "add") {
             if (event.all) {
                 state.unread.clear();
+                state.unread_mentions.clear();
             }
             for (const message_id of event.messages) {
                 state.unread.delete(message_id);
+                state.unread_mentions.delete(message_id);
             }
         } else {
             const message_details = Object.entries(event.message_details ?? {});
@@ -201,8 +269,26 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                               user_ids: dm_user_ids(details.user_ids ?? [], state.user_id),
                           },
                 );
+                if (details.mentioned) {
+                    state.unread_mentions.add(Number(message_id));
+                }
             }
         }
+        notify();
+    } else if (event.type === "update_message_flags" && event.flag === "starred") {
+        for (const message_id of event.messages) {
+            if (event.op === "add") {
+                state.starred.add(message_id);
+            } else {
+                state.starred.delete(message_id);
+            }
+        }
+        notify();
+    } else if (event.type === "user_topic") {
+        state.user_topics.set(
+            user_topic_key(event.stream_id, event.topic_name),
+            event.visibility_policy,
+        );
         notify();
     }
 }
@@ -239,8 +325,10 @@ export async function load(): Promise<State> {
                 "message",
                 "update_message_flags",
                 "user_settings",
+                "starred_messages",
+                "user_topic",
             ],
-            event_types: ["message", "update_message_flags"],
+            event_types: ["message", "update_message_flags", "user_topic"],
         }),
     );
 
@@ -266,9 +354,18 @@ export async function load(): Promise<State> {
         user_id: data.user_id,
         realm_name: data.realm_name,
         language: data.user_settings.default_language,
+        starred_message_counts: data.user_settings.starred_message_counts,
         users: new Map(data.realm_users.map((user) => [user.user_id, user])),
         subscriptions: data.subscriptions,
         unread,
+        unread_mentions: new Set(data.unread_msgs.mentions),
+        starred: new Set(data.starred_messages),
+        user_topics: new Map(
+            data.user_topics.map((user_topic) => [
+                user_topic_key(user_topic.stream_id, user_topic.topic_name),
+                user_topic.visibility_policy,
+            ]),
+        ),
     };
     void poll_events(data.queue_id, data.last_event_id);
     notify();

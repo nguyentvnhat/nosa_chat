@@ -2,22 +2,35 @@ import {Fragment, useEffect, useLayoutEffect, useRef, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
-import {channel_name, topic_name} from "./conversation.ts";
+import {Icon} from "./Icon.tsx";
+import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {day_key, format_day, format_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
-import type {Message} from "./store.ts";
+import type {Conversation, Message, State} from "./store.ts";
 import * as store from "./store.ts";
 
 const MESSAGE_COUNT = 100;
 
-type ConversationRoute = Extract<Route, {view: "channel" | "dm"}>;
+export type MessageListRoute = Exclude<Route, {view: "inbox" | "recent"}>;
 
-function api_narrow(route: ConversationRoute): object[] {
-    if (route.view === "dm") {
-        return [{operator: "dm", operand: route.user_ids}];
+function api_narrow(route: MessageListRoute, my_user_id: number): object[] {
+    switch (route.view) {
+        case "feed":
+            return [{operator: "in", operand: "home"}];
+        case "mentions":
+            return [{operator: "is", operand: "mentioned"}];
+        case "starred":
+            return [{operator: "is", operand: "starred"}];
+        case "reactions":
+            return [
+                {operator: "has", operand: "reaction"},
+                {operator: "sender", operand: my_user_id},
+            ];
+        case "dm":
+            return [{operator: "dm", operand: route.user_ids}];
     }
     const narrow: object[] = [{operator: "channel", operand: route.stream_id}];
     if (route.topic !== undefined) {
@@ -26,12 +39,24 @@ function api_narrow(route: ConversationRoute): object[] {
     return narrow;
 }
 
+// Whether a newly sent message belongs at the bottom of the view. New
+// messages have no reactions and are not starred yet.
 function matches_route(
     message: Message,
-    route: ConversationRoute,
-    my_user_id: number,
+    route: MessageListRoute,
+    state: State,
 ): boolean {
-    const conversation = store.message_conversation(message, my_user_id);
+    const conversation = store.message_conversation(message, state.user_id);
+    if (route.view === "feed") {
+        return store.is_unmuted_conversation(state, conversation);
+    }
+    if (route.view === "mentions") {
+        return store.is_mention(message.flags ?? []);
+    }
+    if (route.view === "starred" || route.view === "reactions") {
+        return false;
+    }
+    const my_user_id = state.user_id;
     if (route.view === "dm") {
         return (
             conversation.type === "dm" &&
@@ -50,7 +75,41 @@ function matches_route(
 // avatar and name, as in the old web app.
 const GROUP_SECONDS = 5 * 60;
 
-export function MessageView({route}: {route: ConversationRoute}) {
+const feed_view_headers = {
+    feed: {icon: "feed", title: "combined_feed", empty: "no_messages"},
+    mentions: {icon: "at", title: "mentions", empty: "mentions_empty"},
+    reactions: {icon: "smile", title: "reactions", empty: "reactions_empty"},
+    starred: {icon: "star", title: "starred_messages", empty: "starred_empty"},
+} as const;
+
+function ConversationLabel({
+    state,
+    conversation,
+    show_channel,
+}: {
+    state: State;
+    conversation: Conversation;
+    show_channel: boolean;
+}) {
+    let label;
+    if (conversation.type === "dm") {
+        label = t("dm_with", {names: user_names(state, conversation.user_ids)});
+    } else if (show_channel) {
+        label = `# ${channel_name(state, conversation.stream_id)} › ${topic_name(conversation.topic)}`;
+    } else {
+        label = `# ${topic_name(conversation.topic)}`;
+    }
+    return (
+        <a
+            className="moi-topic-label"
+            href={route_hash(conversation_route(conversation))}
+        >
+            {label}
+        </a>
+    );
+}
+
+export function MessageView({route}: {route: MessageListRoute}) {
     const state = useAppState();
     const [messages, setMessages] = useState<Message[] | undefined>();
     const [failed, setFailed] = useState(false);
@@ -61,7 +120,7 @@ export function MessageView({route}: {route: ConversationRoute}) {
             try {
                 setMessages(
                     await store.fetch_messages(
-                        api_narrow(route),
+                        api_narrow(route, state.user_id),
                         MESSAGE_COUNT,
                     ),
                 );
@@ -70,7 +129,7 @@ export function MessageView({route}: {route: ConversationRoute}) {
             }
         })();
         return store.on_new_message((message) => {
-            if (matches_route(message, route, state.user_id)) {
+            if (matches_route(message, route, state)) {
                 setMessages((current) => current && [...current, message]);
             }
         });
@@ -87,7 +146,17 @@ export function MessageView({route}: {route: ConversationRoute}) {
     let avatar;
     let title;
     let subtitle;
-    if (route.view === "dm") {
+    let empty_text = t("no_messages");
+    if (route.view !== "dm" && route.view !== "channel") {
+        const header = feed_view_headers[route.view];
+        avatar = (
+            <span className="moi-av sm moi-av-group">
+                <Icon name={header.icon} size={18} />
+            </span>
+        );
+        title = t(header.title);
+        empty_text = t(header.empty);
+    } else if (route.view === "dm") {
         const user = state.users.get(route.user_ids[0] ?? 0);
         avatar = user && (
             <Avatar
@@ -113,7 +182,7 @@ export function MessageView({route}: {route: ConversationRoute}) {
             <ChatHeader
                 avatar={avatar}
                 title={title}
-                show_tabs
+                show_tabs={route.view === "dm" || route.view === "channel"}
                 {...(subtitle !== undefined && {subtitle})}
             />
             <div className="moi-stream" ref={list_ref}>
@@ -122,10 +191,14 @@ export function MessageView({route}: {route: ConversationRoute}) {
                     <div className="moi-empty">{t("loading")}</div>
                 )}
                 {messages?.length === 0 && (
-                    <div className="moi-empty">{t("no_messages")}</div>
+                    <div className="moi-empty">{empty_text}</div>
                 )}
                 {messages?.map((message, index) => {
                     const previous = messages[index - 1];
+                    const conversation = store.message_conversation(
+                        message,
+                        state.user_id,
+                    );
                     const new_day =
                         previous === undefined ||
                         day_key(previous.timestamp) !==
@@ -133,14 +206,22 @@ export function MessageView({route}: {route: ConversationRoute}) {
                     const continues_group =
                         !new_day &&
                         previous.sender_id === message.sender_id &&
-                        previous.subject === message.subject &&
+                        store.conversation_key(
+                            store.message_conversation(previous, state.user_id),
+                        ) === store.conversation_key(conversation) &&
                         message.timestamp - previous.timestamp < GROUP_SECONDS;
                     const is_mine = message.sender_id === state.user_id;
-                    const show_topic =
-                        route.view === "channel" &&
-                        route.topic === undefined &&
+                    // Views of more than one conversation label each
+                    // group of messages with its conversation.
+                    const show_conversation =
                         !continues_group &&
-                        message.stream_id !== undefined;
+                        route.view !== "dm" &&
+                        (route.view !== "channel" || route.topic === undefined);
+                    const row_classes = [
+                        "moi-row",
+                        is_mine ? "mine" : "",
+                        store.is_mention(message.flags ?? []) ? "mention" : "",
+                    ];
                     return (
                         <Fragment key={message.id}>
                             {new_day && (
@@ -148,7 +229,7 @@ export function MessageView({route}: {route: ConversationRoute}) {
                                     {format_day(message.timestamp)}
                                 </span>
                             )}
-                            <div className={`moi-row${is_mine ? " mine" : ""}`}>
+                            <div className={row_classes.join(" ").trim()}>
                                 {!is_mine &&
                                     (continues_group ? (
                                         <span className="moi-row-spacer" />
@@ -165,17 +246,14 @@ export function MessageView({route}: {route: ConversationRoute}) {
                                             {message.sender_full_name}
                                         </div>
                                     )}
-                                    {show_topic && (
-                                        <a
-                                            className="moi-topic-label"
-                                            href={route_hash({
-                                                view: "channel",
-                                                stream_id: message.stream_id!,
-                                                topic: message.subject,
-                                            })}
-                                        >
-                                            # {topic_name(message.subject)}
-                                        </a>
+                                    {show_conversation && (
+                                        <ConversationLabel
+                                            state={state}
+                                            conversation={conversation}
+                                            show_channel={
+                                                route.view !== "channel"
+                                            }
+                                        />
                                     )}
                                     <div
                                         className="rendered_markdown"

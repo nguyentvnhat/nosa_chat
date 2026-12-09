@@ -42,7 +42,7 @@ export function App() {
             <main className="moi-chat">
                 {route.view === "inbox" && <Inbox />}
                 {route.view === "recent" && <RecentConversations />}
-                {(route.view === "channel" || route.view === "dm") && (
+                {route.view !== "inbox" && route.view !== "recent" && (
                     <MessageView key={JSON.stringify(route)} route={route} />
                 )}
             </main>

@@ -16,6 +16,14 @@ const vi = {
     messages_tab: "Tin nhắn",
     today: "Hôm nay",
     yesterday: "Hôm qua",
+    combined_feed: "Bảng tin tổng hợp",
+    mentions: "Lượt nhắc đến",
+    reactions: "Cảm xúc",
+    starred_messages: "Tin nhắn gắn sao",
+    mentions_empty: "Chế độ xem này sẽ hiển thị các tin nhắn có nhắc đến bạn.",
+    reactions_empty: "Chưa có tin nhắn nào của bạn được thả cảm xúc.",
+    starred_empty: "Bạn không có tin nhắn gắn sao nào.",
+    dm_with: "Tin nhắn riêng với {names}",
 };
 
 type MessageKey = keyof typeof vi;
@@ -35,6 +43,14 @@ const en: Record<MessageKey, string> = {
     messages_tab: "Messages",
     today: "Today",
     yesterday: "Yesterday",
+    combined_feed: "Combined feed",
+    mentions: "Mentions",
+    reactions: "Reactions",
+    starred_messages: "Starred messages",
+    mentions_empty: "This view will show messages where you are mentioned.",
+    reactions_empty: "None of your messages have emoji reactions yet.",
+    starred_empty: "You have no starred messages.",
+    dm_with: "Direct message with {names}",
 };
 
 let current_language = "vi";

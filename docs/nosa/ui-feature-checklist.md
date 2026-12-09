@@ -26,6 +26,8 @@ file này theo.
   `/cai-dat` (ẩn sidebar và khung chat cũ, chỉnh CSS cho giống giao diện
   React). Viết lại bằng React hay không sẽ quyết sau.
 - Trang `/viec` viết lại bằng React, làm sau phần chat.
+- Không hiện chữ "Zulip" ở bất cứ đâu người dùng thấy: thay bằng
+  "Uway Chat". Tên trong code, package, đường dẫn API giữ nguyên.
 - Hai ngôn ngữ: tiếng Việt (mặc định) và tiếng Anh, cho cả React,
   `/cai-dat` và trang đăng nhập.
 - Trang đăng nhập, đăng ký và quên mật khẩu (template Django, nằm ngoài
@@ -201,7 +203,7 @@ nên không đổi.
 
 - [ ] Thương hiệu Uway Chat (logo, tiêu đề trang, link uway.asia)
 - [ ] Đa ngôn ngữ trong React: tiếng Việt và tiếng Anh, mặc định tiếng Việt; không còn chuỗi viết cứng trong code
-- [ ] Chuỗi tiếng Việt đúng thuật ngữ (Nhóm, Tổ, Chủ đề), "Uway Chat" thay "Zulip"; chuỗi tiếng Anh tương ứng
+- [ ] Chuỗi tiếng Việt đúng thuật ngữ (Nhóm, Tổ, Chủ đề), chuỗi tiếng Anh tương ứng
 - [ ] Đổi ngôn ngữ trong cài đặt cá nhân thì React đổi theo ngay
 - [ ] `/cai-dat`, trang đăng nhập và `/viec` theo cùng ngôn ngữ của người dùng
 - [ ] Ngôn ngữ của tổ chức ưu tiên hơn trình duyệt, đọc từ `/register`
@@ -237,6 +239,23 @@ tiếng Anh. Trước khi làm, kiểm tra trên VPS (`/etc/zulip/settings.py`,
 - [ ] Trang tìm tài khoản, tổ chức bị ngừng, link hết hạn
 - [ ] Sau khi đăng nhập chuyển đúng vào giao diện React (và giữ link `next=` tới tin/chủ đề)
 
+## 6c. Bỏ chữ "Zulip" khỏi mọi chỗ người dùng thấy
+
+Thay bằng "Uway Chat" (hoặc bỏ hẳn), cả tiếng Việt và tiếng Anh. Rà
+bằng `git grep -i zulip` trên template, chuỗi dịch và file tĩnh; tên
+biến, module, API giữ nguyên.
+
+- [ ] Giao diện React: chuỗi, tiêu đề tab, logo, favicon
+- [ ] `/cai-dat`: chuỗi cài đặt, link "Zulip help", thông tin phiên bản, "Powered by Zulip"
+- [ ] Trang đăng nhập, đăng ký, quên mật khẩu, lỗi 404/500, tổ chức bị ngừng
+- [ ] Email gửi đi: tiêu đề, nội dung, chân email, tên người gửi
+- [ ] Thông báo trình duyệt và push di động
+- [ ] Tin hệ thống của bot (Notification Bot, Welcome Bot…)
+- [ ] Link trợ giúp: không trỏ tới zulip.com/help; trỏ tới trang trợ giúp riêng hoặc ẩn
+- [ ] PWA manifest, meta tag, tiêu đề trang khi chia sẻ link
+- [ ] `/viec` và tin của Trợ lý
+- [ ] Không xử lý được: tên app Zulip trên App Store/Google Play và app desktop (người dùng điện thoại vẫn thấy) — ghi rõ khi báo cáo
+
 ## 7. Điều kiện thay giao diện cũ
 
 - [ ] Trang `/cai-dat` chạy đủ, style khớp giao diện React
@@ -245,4 +264,5 @@ tiếng Anh. Trước khi làm, kiểm tra trên VPS (`/etc/zulip/settings.py`,
 - [ ] Kiểm tra quyền với cả 5 vai trò
 - [ ] Deploy lên VPS bằng đúng cách cũ, không sửa gì trên server
 - [ ] Thử cập nhật Zulip mới nhất một lần, giao diện mới vẫn chạy
+- [ ] `git grep -i zulip` trên phần hiển thị không còn kết quả nào người dùng thấy được
 - [ ] Rà 259 trang help center (`starlight_help/`), bổ sung tính năng nhỏ còn thiếu vào checklist này

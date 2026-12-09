@@ -1,0 +1,552 @@
+/* The React web app at /moi/, styled after the agreed mockup ("Uway
+   Chat Mashup"). Only the light theme is designed. */
+
+:root {
+    --moi-bg: hsl(216deg 33% 96%);
+    --moi-surface: hsl(0deg 0% 100%);
+    --moi-chat-bg: hsl(214deg 35% 92%);
+    --moi-border: hsl(216deg 20% 88%);
+    --moi-fg: hsl(222deg 25% 14%);
+    --moi-muted: hsl(220deg 10% 45%);
+    --moi-hover: hsl(216deg 30% 94%);
+    --moi-brand: hsl(212deg 92% 48%);
+    --moi-brand-subtle: hsl(212deg 100% 95%);
+    --moi-mine: hsl(210deg 100% 91%);
+    --moi-mine-border: hsl(210deg 80% 82%);
+    --moi-theirs: hsl(0deg 0% 100%);
+    --moi-red: hsl(4deg 85% 52%);
+    --moi-shadow: 0 1px 2px hsl(220deg 40% 20% / 8%);
+    --moi-font:
+        "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    color-scheme: light;
+}
+
+body {
+    margin: 0;
+    background-color: var(--moi-bg);
+    color: var(--moi-fg);
+    font: 15px/1.5 var(--moi-font);
+}
+
+#moi-root a {
+    color: inherit;
+    text-decoration: none;
+}
+
+#moi-root a:focus-visible,
+#moi-root button:focus-visible {
+    outline: 2px solid var(--moi-brand);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
+
+.moi-icon {
+    flex: none;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.moi-status {
+    display: grid;
+    place-items: center;
+    height: 100vh;
+    color: var(--moi-muted);
+}
+
+.moi-app {
+    display: grid;
+    grid-template-columns: 272px minmax(0, 1fr);
+    height: 100vh;
+    background-color: var(--moi-surface);
+}
+
+/* Avatars */
+
+.moi-av {
+    display: grid;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    font-weight: 700;
+    object-fit: cover;
+
+    &.xs {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+    }
+
+    &.sm {
+        width: 32px;
+        height: 32px;
+        font-size: 12px;
+    }
+
+    &.md {
+        width: 48px;
+        height: 48px;
+        font-size: 16px;
+    }
+}
+
+.moi-av-group {
+    background-color: var(--moi-brand-subtle);
+    color: var(--moi-brand);
+}
+
+.moi-av-color-0 {
+    background-color: hsl(330deg 80% 92%);
+    color: hsl(330deg 60% 35%);
+}
+
+.moi-av-color-1 {
+    background-color: hsl(200deg 80% 90%);
+    color: hsl(205deg 70% 30%);
+}
+
+.moi-av-color-2 {
+    background-color: hsl(30deg 90% 88%);
+    color: hsl(25deg 70% 32%);
+}
+
+.moi-av-color-3 {
+    background-color: hsl(160deg 50% 88%);
+    color: hsl(160deg 60% 25%);
+}
+
+.moi-av-color-4 {
+    background-color: hsl(45deg 90% 85%);
+    color: hsl(35deg 70% 28%);
+}
+
+.moi-av-color-5 {
+    background-color: hsl(260deg 70% 92%);
+    color: hsl(260deg 50% 40%);
+}
+
+.moi-count {
+    min-width: 20px;
+    margin-left: auto;
+    padding: 0 6px;
+    border-radius: 10px;
+    background-color: var(--moi-red);
+    color: hsl(0deg 0% 100%);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+}
+
+/* Sidebar */
+
+.moi-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background-color: var(--moi-bg);
+    border-right: 1px solid var(--moi-border);
+}
+
+.moi-ws {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 14px 16px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.moi-ws-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: var(--moi-brand);
+    color: hsl(0deg 0% 100%);
+    font-size: 14px;
+}
+
+.moi-ws-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-nav {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 8px 12px;
+}
+
+.moi-srow {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 15px;
+
+    .moi-icon {
+        color: var(--moi-muted);
+    }
+
+    &:hover {
+        background-color: var(--moi-hover);
+    }
+
+    &.unread {
+        font-weight: 600;
+    }
+
+    &.active {
+        background-color: var(--moi-brand-subtle);
+        color: var(--moi-brand);
+        font-weight: 600;
+
+        .moi-icon,
+        .moi-hash {
+            color: var(--moi-brand);
+        }
+    }
+
+    &.muted {
+        opacity: 0.55;
+    }
+}
+
+.moi-srow-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-hash {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 18px;
+    color: var(--moi-muted);
+    font-weight: 500;
+}
+
+.moi-section {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 14px 10px 4px;
+    color: var(--moi-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.moi-subs {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 0 0 4px 22px;
+    padding-left: 8px;
+    border-left: 1px solid var(--moi-border);
+}
+
+.moi-sub {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 7px;
+    color: var(--moi-muted);
+    font-size: 14px;
+
+    &:hover {
+        background-color: var(--moi-hover);
+        color: var(--moi-fg);
+    }
+
+    &.unread {
+        color: var(--moi-fg);
+        font-weight: 600;
+    }
+
+    &.on {
+        background-color: var(--moi-brand-subtle);
+        color: var(--moi-brand);
+    }
+}
+
+.moi-sub-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-me {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 16px;
+    border-top: 1px solid var(--moi-border);
+    font-size: 14px;
+}
+
+.moi-me-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Chat area */
+
+.moi-chat {
+    min-width: 0;
+    background-color: var(--moi-chat-bg);
+}
+
+.moi-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+.moi-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 16px;
+    background-color: var(--moi-surface);
+    border-bottom: 1px solid var(--moi-border);
+
+    & h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+    }
+}
+
+.moi-head-text {
+    min-width: 0;
+}
+
+.moi-head-sub {
+    overflow: hidden;
+    color: var(--moi-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 16px;
+    background-color: var(--moi-surface);
+    border-bottom: 1px solid var(--moi-border);
+}
+
+.moi-tab {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--moi-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--moi-hover);
+        color: var(--moi-fg);
+    }
+
+    &[aria-selected="true"] {
+        background-color: var(--moi-brand);
+        color: hsl(0deg 0% 100%);
+    }
+}
+
+.moi-empty {
+    padding: 32px 20px;
+    color: var(--moi-muted);
+    text-align: center;
+}
+
+/* Conversation lists (inbox, recent conversations) */
+
+.moi-convs {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+    background-color: var(--moi-surface);
+}
+
+.moi-conv {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 12px;
+
+    &:hover {
+        background-color: var(--moi-hover);
+    }
+
+    .moi-av {
+        grid-row: span 2;
+    }
+
+    .moi-count {
+        grid-column: 3;
+        justify-self: end;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    &.unread .moi-conv-name,
+    &.unread .moi-conv-preview {
+        color: var(--moi-fg);
+        font-weight: 600;
+    }
+}
+
+.moi-conv-name {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-conv-time {
+    color: var(--moi-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.moi-conv-preview {
+    grid-column: 2;
+    overflow: hidden;
+    color: var(--moi-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Messages */
+
+.moi-stream {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 20px 16px;
+}
+
+.moi-day {
+    align-self: center;
+    margin: 10px 0 6px;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background-color: hsl(220deg 20% 50% / 18%);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.moi-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    max-width: 78%;
+
+    &.mine {
+        flex-direction: row-reverse;
+        align-self: flex-end;
+    }
+}
+
+.moi-row-spacer {
+    flex: none;
+    width: 32px;
+}
+
+.moi-bubble {
+    min-width: 0;
+    padding: 8px 12px 6px;
+    border: 1px solid var(--moi-border);
+    border-radius: 14px;
+    background-color: var(--moi-theirs);
+    box-shadow: var(--moi-shadow);
+    overflow-wrap: anywhere;
+
+    .mine & {
+        border-color: var(--moi-mine-border);
+        background-color: var(--moi-mine);
+    }
+
+    .rendered_markdown p {
+        margin: 0;
+    }
+}
+
+.moi-who {
+    margin-bottom: 1px;
+    color: var(--moi-brand);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#moi-root .moi-topic-label {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--moi-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.moi-foot {
+    margin-top: 2px;
+    color: var(--moi-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+@media (width < 900px) {
+    .moi-app {
+        grid-template-columns: 236px minmax(0, 1fr);
+    }
+}
+
+@media (width < 760px) {
+    .moi-app {
+        grid-template-columns: 1fr;
+    }
+
+    .moi-side {
+        display: none;
+    }
+
+    .moi-row {
+        max-width: 92%;
+    }
+}

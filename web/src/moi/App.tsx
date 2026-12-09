@@ -1,0 +1,51 @@
+import {useEffect, useState} from "react";
+
+import {Inbox} from "./Inbox.tsx";
+import {MessageView} from "./MessageView.tsx";
+import {RecentConversations} from "./RecentConversations.tsx";
+import {Sidebar} from "./Sidebar.tsx";
+import {set_language, t} from "./i18n.ts";
+import {useRoute} from "./route.ts";
+import * as store from "./store.ts";
+
+type LoadStatus = "loading" | "ready" | "error";
+
+export function App() {
+    const [status, setStatus] = useState<LoadStatus>("loading");
+    const route = useRoute();
+
+    useEffect(() => {
+        void (async () => {
+            try {
+                const state = await store.load();
+                set_language(state.language);
+                document.documentElement.lang = state.language;
+                document.title = `${state.realm_name} - Uway Chat`;
+                setStatus("ready");
+            } catch {
+                setStatus("error");
+            }
+        })();
+    }, []);
+
+    if (status !== "ready") {
+        return (
+            <div className="moi-status">
+                {status === "loading" ? t("loading") : t("load_error")}
+            </div>
+        );
+    }
+
+    return (
+        <div className="moi-app">
+            <Sidebar route={route} />
+            <main className="moi-chat">
+                {route.view === "inbox" && <Inbox />}
+                {route.view === "recent" && <RecentConversations />}
+                {(route.view === "channel" || route.view === "dm") && (
+                    <MessageView key={JSON.stringify(route)} route={route} />
+                )}
+            </main>
+        </div>
+    );
+}

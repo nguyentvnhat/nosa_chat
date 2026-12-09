@@ -3,7 +3,7 @@ import {ConversationRow} from "./ConversationRow.tsx";
 import {useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import type {Conversation} from "./store.ts";
-import {conversation_key} from "./store.ts";
+import {conversation_key, is_unmuted_conversation} from "./store.ts";
 
 type InboxRow = {conversation: Conversation; count: number; newest_id: number};
 
@@ -12,6 +12,11 @@ export function Inbox() {
 
     const rows = new Map<string, InboxRow>();
     for (const [message_id, conversation] of state.unread) {
+        // As in the old web app's default filter, conversations that
+        // are muted (directly or through their channel) are left out.
+        if (!is_unmuted_conversation(state, conversation)) {
+            continue;
+        }
         const key = conversation_key(conversation);
         const row = rows.get(key) ?? {conversation, count: 0, newest_id: 0};
         row.count += 1;

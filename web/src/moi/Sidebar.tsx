@@ -1,7 +1,8 @@
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
 import {Icon} from "./Icon.tsx";
+import type {IconName} from "./Icon.tsx";
 import {topic_name} from "./conversation.ts";
 import {count_unread, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
@@ -244,7 +245,7 @@ function SectionHeader({
             onClick={onToggle}
         >
             <Icon name="chevron" size={14} />
-            {title}
+            <span className="moi-section-title">{title}</span>
         </button>
     );
 }
@@ -575,16 +576,236 @@ function ChannelTopics({
     );
 }
 
+type NavigationView = {
+    view: "inbox" | "recent" | "feed" | "mentions" | "reactions" | "starred";
+    icon: IconName;
+    name: string;
+    count: number;
+    quiet: boolean;
+    // The condensed views show these as icons; the rest are in the
+    // "Other views" menu, as in the old web app.
+    in_condensed: boolean;
+};
+
+function navigation_views(state: State): NavigationView[] {
+    const starred_count = state.starred_message_counts ? state.starred.size : 0;
+    return [
+        {
+            view: "inbox",
+            icon: "home",
+            name: t("inbox"),
+            count: count_unread(state, (c) =>
+                store.is_unmuted_conversation(state, c),
+            ),
+            quiet: false,
+            in_condensed: true,
+        },
+        {
+            view: "recent",
+            icon: "chat",
+            name: t("recent_conversations"),
+            count: 0,
+            quiet: false,
+            in_condensed: true,
+        },
+        {
+            view: "feed",
+            icon: "feed",
+            name: t("combined_feed"),
+            count: 0,
+            quiet: false,
+            in_condensed: true,
+        },
+        {
+            view: "mentions",
+            icon: "at",
+            name: t("mentions"),
+            count: state.unread_mentions.size,
+            quiet: false,
+            in_condensed: true,
+        },
+        {
+            view: "reactions",
+            icon: "smile",
+            name: t("reactions"),
+            count: 0,
+            quiet: false,
+            in_condensed: false,
+        },
+        {
+            view: "starred",
+            icon: "star",
+            name: t("starred_messages"),
+            count: starred_count,
+            quiet: true,
+            in_condensed: true,
+        },
+    ];
+}
+
+function NavigationViewRow({
+    item,
+    active,
+}: {
+    item: NavigationView;
+    active: boolean;
+}) {
+    const classes = [
+        "moi-srow",
+        active ? "active" : "",
+        item.count > 0 && !item.quiet ? "unread" : "",
+    ];
+    return (
+        <a className={classes.join(" ").trim()} href={`#${item.view}`}>
+            <Icon name={item.icon} />
+            <span className="moi-srow-name">{item.name}</span>
+            <UnreadCount count={item.count} quiet={item.quiet} />
+        </a>
+    );
+}
+
+function OtherViewsMenu({items}: {items: NavigationView[]}) {
+    const [open, setOpen] = useState(false);
+    const menu_ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+        function close_on_outside(event: MouseEvent): void {
+            if (
+                !(event.target instanceof Node) ||
+                !menu_ref.current?.contains(event.target)
+            ) {
+                setOpen(false);
+            }
+        }
+        function close_on_escape(event: KeyboardEvent): void {
+            if (event.key === "Escape") {
+                setOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", close_on_outside);
+        document.addEventListener("keydown", close_on_escape);
+        return () => {
+            document.removeEventListener("mousedown", close_on_outside);
+            document.removeEventListener("keydown", close_on_escape);
+        };
+    }, [open]);
+
+    return (
+        <div className="moi-views-menu" ref={menu_ref}>
+            <button
+                className="moi-iconbtn"
+                type="button"
+                aria-label={t("other_views")}
+                title={t("other_views")}
+                aria-expanded={open}
+                onClick={() => {
+                    setOpen(!open);
+                }}
+            >
+                <Icon name="more" size={18} />
+            </button>
+            {open && (
+                <div
+                    className="moi-popover"
+                    role="menu"
+                    onClick={() => {
+                        setOpen(false);
+                    }}
+                >
+                    {items.map((item) => (
+                        <NavigationViewRow
+                            key={item.view}
+                            item={item}
+                            active={false}
+                        />
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+// The views at the top of the sidebar, which can be condensed into a
+// row of icons like in the old web app.
+function NavigationViews({
+    route,
+    condensed,
+    onToggle,
+}: {
+    route: Route;
+    condensed: boolean;
+    onToggle: () => void;
+}) {
+    const state = useAppState();
+    const items = navigation_views(state);
+    if (!condensed) {
+        return (
+            <>
+                <SectionHeader
+                    title={t("views")}
+                    collapsed={false}
+                    onToggle={onToggle}
+                />
+                {items.map((item) => (
+                    <NavigationViewRow
+                        key={item.view}
+                        item={item}
+                        active={route.view === item.view}
+                    />
+                ))}
+            </>
+        );
+    }
+    // The active view keeps its row below the icons.
+    const active_item = items.find((item) => item.view === route.view);
+    return (
+        <>
+            <div className="moi-views-condensed">
+                <SectionHeader
+                    title={t("views")}
+                    collapsed
+                    onToggle={onToggle}
+                />
+                <div className="moi-views-icons">
+                    {items
+                        .filter((item) => item.in_condensed)
+                        .map((item) => (
+                            <a
+                                key={item.view}
+                                className={`moi-view-icon${route.view === item.view ? " active" : ""}`}
+                                href={`#${item.view}`}
+                                aria-label={item.name}
+                                title={item.name}
+                            >
+                                <Icon name={item.icon} size={18} />
+                                {item.count > 0 && (
+                                    <span
+                                        className={`moi-view-count${item.quiet ? " quiet" : ""}`}
+                                    >
+                                        {item.count}
+                                    </span>
+                                )}
+                            </a>
+                        ))}
+                    <OtherViewsMenu
+                        items={items.filter((item) => !item.in_condensed)}
+                    />
+                </div>
+            </div>
+            {active_item !== undefined && (
+                <NavigationViewRow item={active_item} active />
+            )}
+        </>
+    );
+}
+
 export function Sidebar({route}: {route: Route}) {
     const state = useAppState();
     const me = state.users.get(state.user_id);
     const [collapsed, toggle_section] = useCollapsedSections();
-
-    function row_class(active: boolean, unread: number): string {
-        return ["moi-srow", active ? "active" : "", unread > 0 ? "unread" : ""]
-            .join(" ")
-            .trim();
-    }
 
     return (
         <aside className="moi-side">
@@ -595,61 +816,13 @@ export function Sidebar({route}: {route: Route}) {
                 <span className="moi-ws-name">{state.realm_name}</span>
             </div>
             <nav className="moi-nav">
-                <a
-                    className={row_class(route.view === "inbox", 0)}
-                    href="#inbox"
-                >
-                    <Icon name="home" />
-                    <span className="moi-srow-name">{t("inbox")}</span>
-                    <UnreadCount
-                        count={count_unread(state, (c) =>
-                            store.is_unmuted_conversation(state, c),
-                        )}
-                    />
-                </a>
-                <a
-                    className={row_class(route.view === "recent", 0)}
-                    href="#recent"
-                >
-                    <Icon name="chat" />
-                    <span className="moi-srow-name">
-                        {t("recent_conversations")}
-                    </span>
-                </a>
-                <a className={row_class(route.view === "feed", 0)} href="#feed">
-                    <Icon name="feed" />
-                    <span className="moi-srow-name">{t("combined_feed")}</span>
-                </a>
-                <a
-                    className={row_class(
-                        route.view === "mentions",
-                        state.unread_mentions.size,
-                    )}
-                    href="#mentions"
-                >
-                    <Icon name="at" />
-                    <span className="moi-srow-name">{t("mentions")}</span>
-                    <UnreadCount count={state.unread_mentions.size} />
-                </a>
-                <a
-                    className={row_class(route.view === "reactions", 0)}
-                    href="#reactions"
-                >
-                    <Icon name="smile" />
-                    <span className="moi-srow-name">{t("reactions")}</span>
-                </a>
-                <a
-                    className={row_class(route.view === "starred", 0)}
-                    href="#starred"
-                >
-                    <Icon name="star" />
-                    <span className="moi-srow-name">
-                        {t("starred_messages")}
-                    </span>
-                    {state.starred_message_counts && (
-                        <UnreadCount count={state.starred.size} quiet />
-                    )}
-                </a>
+                <NavigationViews
+                    route={route}
+                    condensed={collapsed.has("views")}
+                    onToggle={() => {
+                        toggle_section("views");
+                    }}
+                />
 
                 {channel_sections(state).map((section) => {
                     // Sections that start collapsed remember being

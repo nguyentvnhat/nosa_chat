@@ -1,0 +1,453 @@
+// The user guide at /huong-dan, written for people who are not used
+// to computers. Each finished item of docs/nosa/ui-feature-checklist.md
+// adds or updates a topic here, with screenshots taken by
+// tools/nosa/guide-screenshots.cjs.
+//
+// Text may use **bold** and `keys`.
+
+import composer from "../../images/huong-dan/composer.webp";
+import danh_ba from "../../images/huong-dan/danh-ba.webp";
+import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
+import dinh_dang from "../../images/huong-dan/dinh-dang.webp";
+import goi_y from "../../images/huong-dan/goi-y.webp";
+import gui_file from "../../images/huong-dan/gui-file.webp";
+import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
+import hop_thu from "../../images/huong-dan/hop-thu.webp";
+import lenh from "../../images/huong-dan/lenh.webp";
+import nhom from "../../images/huong-dan/nhom.webp";
+import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
+import tong_quan from "../../images/huong-dan/tong-quan.webp";
+import type {IconName} from "../moi/Icon.tsx";
+
+export type Block =
+    | {type: "text"; text: string}
+    | {type: "steps"; items: string[]}
+    | {type: "list"; items: string[]}
+    | {type: "image"; src: string; alt: string}
+    | {type: "tip"; text: string}
+    | {type: "table"; head: [string, string]; rows: [string, string][]};
+
+export type Topic = {
+    id: string;
+    title: string;
+    icon: IconName;
+    // One line shown under the title.
+    summary: string;
+    blocks: Block[];
+};
+
+export type Group = {title: string; topics: Topic[]};
+
+export const groups: Group[] = [
+    {
+        title: "Bắt đầu",
+        topics: [
+            {
+                id: "gioi-thieu",
+                title: "Làm quen với màn hình",
+                icon: "home",
+                summary: "Màn hình Uway Chat gồm những phần nào.",
+                blocks: [
+                    {type: "image", src: tong_quan, alt: "Màn hình chính của Uway Chat"},
+                    {
+                        type: "text",
+                        text: "Màn hình chia làm hai phần. **Bên trái** là thanh bên, nơi bạn chọn xem gì. **Bên phải** là nội dung bạn đang xem.",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Trên cùng thanh bên là **tên công ty** và số người đang hoạt động.",
+                            "Ô **Tìm kiếm** để tìm lại tin nhắn cũ.",
+                            "Mục **Chế độ xem**: Hộp thư, Hội thoại gần đây, Lượt nhắc đến…",
+                            "Mục **Nhóm**: các nhóm chat bạn đang tham gia.",
+                            "Mục **Tin nhắn riêng**: các cuộc nhắn tin với từng người.",
+                            "Dưới cùng là **tên và ảnh của bạn**.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Số màu đỏ cho biết có bao nhiêu tin bạn chưa đọc.",
+                    },
+                ],
+            },
+        ],
+    },
+    {
+        title: "Đọc tin nhắn",
+        topics: [
+            {
+                id: "hop-thu",
+                title: "Hộp thư",
+                icon: "home",
+                summary: "Xem tất cả tin chưa đọc ở một chỗ.",
+                blocks: [
+                    {type: "image", src: hop_thu, alt: "Hộp thư với các cuộc trò chuyện chưa đọc"},
+                    {
+                        type: "text",
+                        text: "**Hộp thư** gom mọi cuộc trò chuyện còn tin chưa đọc. Đây là chỗ nên mở đầu tiên mỗi ngày.",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm **Hộp thư** ở thanh bên.",
+                            "Bấm vào một dòng để mở cuộc trò chuyện đó và đọc.",
+                            "Khi bạn đã xem tới tin mới nhất, cuộc trò chuyện tự được đánh dấu đã đọc và biến khỏi Hộp thư.",
+                        ],
+                    },
+                    {type: "tip", text: "Hộp thư trống nghĩa là bạn đã đọc hết."},
+                ],
+            },
+            {
+                id: "hoi-thoai-gan-day",
+                title: "Hội thoại gần đây",
+                icon: "chat",
+                summary: "Các cuộc trò chuyện mới có tin, kể cả đã đọc.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: hoi_thoai_gan_day,
+                        alt: "Danh sách hội thoại gần đây",
+                    },
+                    {
+                        type: "text",
+                        text: "**Hội thoại gần đây** liệt kê các cuộc trò chuyện có tin mới nhất ở trên cùng, dù bạn đã đọc hay chưa. Dùng khi muốn quay lại một cuộc trò chuyện vừa nói.",
+                    },
+                    {
+                        type: "text",
+                        text: "Mỗi dòng cho biết tên nhóm hoặc người, chủ đề, ai nhắn gần nhất và lúc nào.",
+                    },
+                ],
+            },
+            {
+                id: "che-do-xem",
+                title: "Nhắc đến, gắn sao và các chế độ xem khác",
+                icon: "at",
+                summary: "Xem nhanh tin nhắc tên bạn, tin đã gắn sao…",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Ở mục **Chế độ xem** trên thanh bên còn có:",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "**Lượt nhắc đến**: các tin có gọi tên bạn (@tên bạn).",
+                            "**Bảng tin tổng hợp**: mọi tin nhắn từ mọi nhóm, xếp theo thời gian.",
+                            "**Cảm xúc**: tin của bạn được người khác thả cảm xúc.",
+                            "**Tin nhắn gắn sao**: những tin bạn đã đánh dấu sao để xem lại sau.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Nên xem **Lượt nhắc đến** thường xuyên để không bỏ sót việc người khác nhờ bạn.",
+                    },
+                ],
+            },
+            {
+                id: "nhom-va-tin-rieng",
+                title: "Nhóm, chủ đề và tin nhắn riêng",
+                icon: "chat",
+                summary: "Cách tìm đúng chỗ để đọc và nhắn tin.",
+                blocks: [
+                    {type: "image", src: nhom, alt: "Thanh bên với nhóm và chủ đề"},
+                    {
+                        type: "text",
+                        text: "Mỗi **nhóm** là một nơi trao đổi chung, ví dụ #Kinh doanh. Trong nhóm, tin nhắn được chia theo **chủ đề** để mỗi việc nói riêng một chỗ, không lẫn vào nhau.",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm tên nhóm ở thanh bên để xem mọi tin của nhóm.",
+                            "Các chủ đề của nhóm hiện ngay bên dưới. Bấm một chủ đề để chỉ xem tin của chủ đề đó.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Mục **Tin nhắn riêng** là các cuộc nhắn tin với một người hoặc một nhóm nhỏ người. Chỉ những người trong cuộc mới đọc được.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Biểu tượng ổ khóa cạnh tên nhóm nghĩa là nhóm riêng tư, chỉ thành viên mới thấy.",
+                    },
+                ],
+            },
+            {
+                id: "danh-ba",
+                title: "Danh bạ và ai đang online",
+                icon: "chat",
+                summary: "Xem ai đang hoạt động và nhắn riêng cho họ.",
+                blocks: [
+                    {type: "image", src: danh_ba, alt: "Danh bạ với chấm xanh online"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm dòng **… người đang hoạt động** dưới tên công ty ở trên cùng thanh bên.",
+                            "Danh bạ hiện ra, người đang hoạt động ở trên.",
+                            "Bấm vào một người để nhắn tin riêng cho họ.",
+                        ],
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "**Chấm xanh**: đang dùng Uway Chat.",
+                            "**Chấm vàng**: tạm vắng (không dùng máy vài phút).",
+                            "Không có chấm: đang không online.",
+                        ],
+                    },
+                ],
+            },
+            {
+                id: "tim-kiem",
+                title: "Tìm kiếm tin nhắn",
+                icon: "search",
+                summary: "Tìm lại tin nhắn cũ theo chữ, người gửi, file…",
+                blocks: [
+                    {type: "image", src: tim_kiem, alt: "Kết quả tìm kiếm"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm vào ô **Tìm kiếm** ở thanh bên (hoặc bấm `Ctrl` + `K`, trên Mac là `⌘` + `K`).",
+                            "Gõ chữ cần tìm rồi bấm `Enter`.",
+                            "Các tin có chữ đó hiện ra, chữ tìm được tô vàng.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Muốn tìm chính xác hơn, gõ thêm các từ đặc biệt dưới đây vào ô tìm kiếm (có thể gõ nhiều từ cùng lúc):",
+                    },
+                    {
+                        type: "table",
+                        head: ["Gõ", "Để tìm"],
+                        rows: [
+                            ["`sender:email@congty.vn`", "Tin của một người"],
+                            ["`channel:Kinh doanh`", "Tin trong một nhóm"],
+                            ["`topic:báo giá`", "Tin trong một chủ đề"],
+                            ["`has:link`", "Tin có đường link"],
+                            ["`has:image`", "Tin có ảnh"],
+                            ["`has:attachment`", "Tin có file đính kèm"],
+                            ["`is:unread`", "Tin chưa đọc"],
+                            ["`is:starred`", "Tin đã gắn sao"],
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: 'Ví dụ: `channel:Kinh doanh has:attachment hợp đồng` tìm các file có chữ "hợp đồng" trong nhóm Kinh doanh.',
+                    },
+                ],
+            },
+            {
+                id: "danh-dau-da-doc",
+                title: "Đánh dấu đã đọc",
+                icon: "checks",
+                summary: "Xóa số chưa đọc mà không cần mở từng tin.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: danh_dau_da_doc,
+                        alt: "Menu đánh dấu đã đọc của một nhóm",
+                    },
+                    {
+                        type: "text",
+                        text: "Khi bạn mở một nhóm, chủ đề hay tin nhắn riêng và xem tới tin mới nhất, các tin tự được đánh dấu đã đọc. Nếu có nhiều tin không cần đọc, bạn có thể đánh dấu đã đọc cả nhóm hay cả chủ đề mà không cần mở:",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tên nhóm hoặc chủ đề ở thanh bên.",
+                            "Bấm nút **⋯** hiện ra ở cuối dòng.",
+                            "Chọn **Đánh dấu tất cả các tin nhắn là đã đọc**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Trong Hộp thư, bấm vào **số màu đỏ** của một dòng cũng đánh dấu cả dòng đó là đã đọc.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Lỡ tay? Mở lại menu **⋯** và chọn **Đánh dấu tất cả tin nhắn là chưa đọc**.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Không muốn tin tự đánh dấu đã đọc? Vào Cài đặt cá nhân, mục **Tùy chọn**, phần **Điều hướng**, đổi **Tự động đánh dấu tin nhắn là đã đọc**.",
+                    },
+                ],
+            },
+            {
+                id: "phim-tat",
+                title: "Phím tắt",
+                icon: "feed",
+                summary: "Di chuyển nhanh bằng bàn phím.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Nếu quen dùng bàn phím, các phím sau giúp làm nhanh hơn (khi không gõ trong ô soạn tin):",
+                    },
+                    {
+                        type: "table",
+                        head: ["Phím", "Để làm gì"],
+                        rows: [
+                            ["`Shift` + `I`", "Mở Hộp thư"],
+                            ["`t`", "Mở Hội thoại gần đây"],
+                            ["`a`", "Mở Bảng tin tổng hợp"],
+                            ["`*`", "Mở Tin nhắn gắn sao"],
+                            ["`Ctrl` + `Shift` + `2`", "Mở Lượt nhắc đến"],
+                            ["`n`", "Sang chủ đề chưa đọc tiếp theo"],
+                            ["`p`", "Sang tin nhắn riêng chưa đọc tiếp theo"],
+                            ["`Shift` + `A` / `Shift` + `D`", "Sang nhóm trước / nhóm sau"],
+                            ["`Ctrl` + `K`", "Tìm kiếm"],
+                            ["`Ctrl` + `[`", "Về màn hình chính"],
+                            ["`Page Up` / `Page Down`", "Cuộn danh sách tin"],
+                        ],
+                    },
+                    {type: "tip", text: "Trên máy Mac, dùng `⌘` thay cho `Ctrl`."},
+                ],
+            },
+        ],
+    },
+    {
+        title: "Gửi tin nhắn",
+        topics: [
+            {
+                id: "gui-tin",
+                title: "Gửi tin nhắn",
+                icon: "send",
+                summary: "Nhắn vào nhóm, vào chủ đề hoặc nhắn riêng.",
+                blocks: [
+                    {type: "image", src: composer, alt: "Ô soạn tin ở cuối màn hình"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Mở nhóm, chủ đề hoặc người bạn muốn nhắn.",
+                            "Gõ tin vào ô soạn tin ở cuối màn hình.",
+                            "Bấm **Gửi** hoặc phím `Enter`.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Khi mở cả nhóm (chưa chọn chủ đề), ô soạn có thêm ô **Chủ đề**. Gõ tên chủ đề có sẵn để nói tiếp, hoặc tên mới để mở chủ đề mới. Để trống thì tin vào chủ đề **chung**.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Muốn xuống dòng mà không gửi, bấm `Shift` + `Enter`. Bạn có thể đổi cách này trong Cài đặt cá nhân.",
+                    },
+                ],
+            },
+            {
+                id: "nhac-ten",
+                title: "Nhắc tên, nhắc nhóm và emoji",
+                icon: "at",
+                summary: "Gọi tên người khác để họ nhận được thông báo.",
+                blocks: [
+                    {type: "image", src: goi_y, alt: "Gợi ý tên khi gõ @"},
+                    {
+                        type: "text",
+                        text: "Khi bạn gõ một trong các ký tự dưới đây, Uway Chat gợi ý để bạn chọn, không cần gõ hết:",
+                    },
+                    {
+                        type: "table",
+                        head: ["Gõ", "Để làm gì"],
+                        rows: [
+                            [
+                                "`@` + tên",
+                                "Nhắc một người hoặc một tổ. Người đó nhận được thông báo.",
+                            ],
+                            ["`@_` + tên", "Ghi tên người đó mà không gửi thông báo cho họ."],
+                            ["`#` + tên nhóm", "Chèn link tới một nhóm hoặc chủ đề."],
+                            ["`:` + tên emoji", "Chèn emoji, ví dụ `:thumbs` ra 👍."],
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Dùng phím mũi tên lên/xuống để chọn, rồi bấm `Enter` hoặc `Tab`. Hoặc bấm thẳng vào gợi ý.",
+                    },
+                    {
+                        type: "tip",
+                        text: "`@all` hoặc `@nhóm` nhắc tất cả thành viên. Chỉ dùng khi thật cần, để không làm phiền mọi người.",
+                    },
+                ],
+            },
+            {
+                id: "binh-chon",
+                title: "Bình chọn và danh sách việc",
+                icon: "checks",
+                summary: "Hỏi ý kiến cả nhóm hoặc lập danh sách việc chung.",
+                blocks: [
+                    {type: "image", src: lenh, alt: "Gợi ý lệnh khi gõ /"},
+                    {
+                        type: "text",
+                        text: "Gõ dấu `/` ở đầu ô soạn tin để thấy các lệnh:",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "**/poll**: tạo bình chọn. Dòng đầu là câu hỏi, mỗi dòng sau là một lựa chọn.",
+                            "**/todo**: tạo danh sách việc mà ai trong nhóm cũng đánh dấu xong được.",
+                            '**/me**: viết tin dạng hành động, ví dụ "/me đang họp" hiện thành "**Tên bạn** đang họp".',
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Ví dụ một bình chọn:",
+                    },
+                    {
+                        type: "list",
+                        items: ["`/poll Trưa nay ăn gì?`", "`Phở`", "`Bún chả`", "`Cơm văn phòng`"],
+                    },
+                ],
+            },
+            {
+                id: "dinh-dang",
+                title: "Định dạng chữ và xem trước",
+                icon: "format",
+                summary: "In đậm, in nghiêng, danh sách… và xem trước khi gửi.",
+                blocks: [
+                    {type: "image", src: dinh_dang, alt: "Các nút định dạng trên ô soạn tin"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm nút **T** (Định dạng) trên ô soạn tin để hiện các nút định dạng.",
+                            "Bôi đen chữ cần định dạng, rồi bấm nút: đậm, nghiêng, gạch ngang, link, danh sách, trích dẫn, ẩn nội dung, mã, công thức toán.",
+                            "Bấm nút **hình con mắt** để xem trước tin sẽ hiện ra thế nào. Bấm lại để quay về sửa.",
+                        ],
+                    },
+                    {
+                        type: "table",
+                        head: ["Phím tắt", "Để làm gì"],
+                        rows: [
+                            ["`Ctrl` + `B`", "In đậm"],
+                            ["`Ctrl` + `I`", "In nghiêng"],
+                            ["`Ctrl` + `Shift` + `L`", "Chèn link"],
+                            ["`Alt` + `P`", "Xem trước / quay về sửa"],
+                        ],
+                    },
+                ],
+            },
+            {
+                id: "gui-file",
+                title: "Gửi ảnh và file",
+                icon: "clip",
+                summary: "Gửi ảnh, tài liệu kèm tin nhắn.",
+                blocks: [
+                    {type: "image", src: gui_file, alt: "Đang tải file lên"},
+                    {type: "text", text: "Có ba cách gửi ảnh hoặc file:"},
+                    {
+                        type: "list",
+                        items: [
+                            "Bấm nút **Ảnh** hoặc **File** trên ô soạn tin, rồi chọn file trong máy. Chọn được nhiều file cùng lúc.",
+                            "**Dán** ảnh vừa chụp hoặc vừa copy vào ô soạn tin (`Ctrl` + `V`).",
+                            "**Kéo** file từ máy tính **thả** vào cửa sổ Uway Chat.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Trong lúc tải, một thanh màu xanh cho biết đã tải được bao nhiêu. Bấm **Hủy** nếu chọn nhầm. Tải xong, bấm **Gửi** như tin nhắn thường. Ảnh sẽ hiện ngay trong tin, file khác hiện thành link để tải về.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Mỗi file có giới hạn dung lượng do công ty đặt. File quá lớn sẽ hiện thông báo màu đỏ.",
+                    },
+                ],
+            },
+        ],
+    },
+];

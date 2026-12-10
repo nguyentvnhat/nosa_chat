@@ -75,8 +75,8 @@ file này theo.
 - Làm theo thứ tự mục trong file này; cứ 3–4 việc xong thì dừng báo.
 - Trang hướng dẫn cho người dùng ở `/huong-dan` (không cần đăng nhập):
   bên trái là danh sách tính năng, bên phải là hướng dẫn kèm ảnh chụp
-  màn hình. Viết tiếng Việt đơn giản, dễ hiểu, để gửi thẳng cho người
-  dùng đọc.
+  màn hình. Chỉ tiếng Việt, viết đơn giản, dễ hiểu, để gửi thẳng cho
+  người dùng đọc.
 
 Cách dùng: mỗi dòng là một việc, tick `[x]` khi xong và đã kiểm tra
 trên giao diện (máy tính và điện thoại). Dòng ghi **[Không đổi]** là

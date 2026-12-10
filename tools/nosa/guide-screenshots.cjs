@@ -1,0 +1,174 @@
+"use strict";
+
+// Takes the screenshots of the /huong-dan user guide from the React
+// app at /moi/ on a running dev server, into web/images/huong-dan/.
+//
+// Run it on the host, with ./tools/run-dev running:
+//
+//   node tools/nosa/guide-screenshots.cjs
+//
+// GUIDE_USER picks the dev user to log in as, and CHROME the browser.
+// Nothing is sent: compose box screenshots only type into it.
+
+/* global document, NodeFilter */
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+
+const puppeteer = require("puppeteer");
+
+const base_url = process.env.GUIDE_URL ?? "http://localhost:9991";
+const user = process.env.GUIDE_USER ?? "dang.mai.linh@uway.asia";
+const out_dir = path.join(__dirname, "../../web/images/huong-dan");
+
+async function main() {
+    const browser = await puppeteer.launch({
+        executablePath:
+            process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        headless: true,
+    });
+    const page = await browser.newPage();
+    page.setDefaultTimeout(90_000);
+    await page.setViewport({width: 1280, height: 800, deviceScaleFactor: 2});
+
+    await page.goto(`${base_url}/devlogin/`, {waitUntil: "domcontentloaded"});
+    await Promise.all([
+        page.waitForNavigation({waitUntil: "domcontentloaded"}),
+        page.click(`[value="${user}"]`),
+    ]);
+
+    async function open(hash) {
+        await page.goto(`${base_url}/moi/${hash}`, {waitUntil: "domcontentloaded"});
+        // A reload, since going to another hash of the same page does
+        // not load it again.
+        await page.reload({waitUntil: "domcontentloaded"});
+        await page.waitForSelector(".moi-app");
+        // Lets avatars and emoji images finish loading.
+        await page.waitForFunction(
+            () =>
+                [...document.images].every((image) => image.complete) &&
+                !document.body.textContent.includes("Đang tải"),
+        );
+    }
+
+    // Saves a screenshot of `selector`, or of its last `bottom` pixels;
+    // `margin` adds space around it.
+    async function shot(name, selector, {bottom, height, margin = 0} = {}) {
+        // The dev server's users have zulipdev.com emails.
+        await page.evaluate(() => {
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                walker.currentNode.textContent = walker.currentNode.textContent.replaceAll(
+                    /zulip(dev)?\.com/g,
+                    "uway.asia",
+                );
+            }
+        });
+        const rect = await page.$eval(selector, (element) => {
+            const {x, y, width, height} = element.getBoundingClientRect();
+            return {x, y, width, height};
+        });
+        let clip = {
+            x: Math.max(rect.x - margin, 0),
+            y: Math.max(rect.y - margin, 0),
+            width: rect.width + 2 * margin,
+            height: rect.height + 2 * margin,
+        };
+        if (bottom !== undefined) {
+            clip = {...clip, y: rect.y + rect.height - bottom, height: bottom};
+        } else if (height !== undefined) {
+            clip = {...clip, height: Math.min(height, rect.height)};
+        }
+        await page.screenshot({
+            path: path.join(out_dir, `${name}.webp`),
+            type: "webp",
+            quality: 80,
+            clip,
+        });
+        console.log(`${name}.webp`);
+    }
+
+    fs.mkdirSync(out_dir, {recursive: true});
+
+    await open("#inbox");
+    await page.screenshot({
+        path: path.join(out_dir, "tong-quan.webp"),
+        type: "webp",
+        quality: 80,
+    });
+    console.log("tong-quan.webp");
+    await shot("hop-thu", ".moi-chat", {height: 560});
+
+    await open("#recent");
+    await shot("hoi-thoai-gan-day", ".moi-chat", {height: 560});
+
+    await open("#people");
+    await shot("danh-ba", ".moi-chat", {height: 560});
+
+    await open(`#search/${encodeURIComponent("việc")}`);
+    await page.waitForSelector(".moi-row");
+    await shot("tim-kiem", ".moi-chat", {height: 560});
+
+    // The first channel in the sidebar, opened so its topics show.
+    await open("#inbox");
+    const channel_hash = await page.$eval('.moi-side a[href^="#channel/"]', (link) =>
+        link.getAttribute("href"),
+    );
+    await open(channel_hash);
+    await shot("nhom", ".moi-side");
+
+    const channel_row = `.moi-side .moi-row-wrap:has(a[href="${channel_hash}"])`;
+    await page.hover(channel_row);
+    await page.click(`${channel_row} .moi-row-menu button`);
+    await page.waitForSelector(".moi-menu-item");
+    await shot("danh-dau-da-doc", `${channel_row} .moi-popover`, {margin: 60});
+
+    await open(channel_hash);
+    await page.waitForSelector(".moi-compose-input");
+    await page.type(".moi-compose-input", "Chiều nay 3h họp chốt báo giá nhé cả nhà.");
+    await shot("composer", ".moi-chat", {bottom: 300});
+
+    await open(channel_hash);
+    await page.type(".moi-compose-input", "Nhờ @Ho");
+    await page.waitForSelector(".moi-typeahead");
+    await shot("goi-y", ".moi-chat", {bottom: 300});
+
+    await open(channel_hash);
+    await page.type(".moi-compose-input", "/");
+    await page.waitForSelector(".moi-typeahead");
+    await shot("lenh", ".moi-chat", {bottom: 360});
+
+    await open(channel_hash);
+    await page.click('.moi-compose-tool[aria-expanded="false"]');
+    await page.type(".moi-compose-input", "**Chốt** báo giá trước _thứ Sáu_");
+    await shot("dinh-dang", ".moi-chat", {bottom: 300});
+
+    // A large file on a slow connection, so its progress shows.
+    await open(channel_hash);
+    const file = path.join(os.tmpdir(), "Bao gia Phuc An.pdf");
+    fs.writeFileSync(file, Buffer.alloc(30 * 1024 * 1024));
+    const cdp = await page.createCDPSession();
+    await cdp.send("Network.emulateNetworkConditions", {
+        offline: false,
+        latency: 0,
+        downloadThroughput: -1,
+        uploadThroughput: 4 * 1024 * 1024,
+    });
+    const [, file_input] = await page.$$(".moi-composer input[type=file]");
+    await file_input.uploadFile(file);
+    await page.waitForFunction(() => {
+        const bar = document.querySelector(".moi-upload-bar");
+        return bar !== null && Number(/[\d.]+/.exec(bar.style.transform)?.[0]) >= 0.3;
+    });
+    await shot("gui-file", ".moi-chat", {bottom: 320});
+    await page.click(".moi-upload-cancel");
+    fs.unlinkSync(file);
+
+    await browser.close();
+}
+
+void main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

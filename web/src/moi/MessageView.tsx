@@ -2,6 +2,7 @@ import {Fragment, useEffect, useLayoutEffect, useRef, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
+import {Composer} from "./Composer.tsx";
 import {Icon} from "./Icon.tsx";
 import {ApiError} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
@@ -299,6 +300,18 @@ export function MessageView({route}: {route: MessageListRoute}) {
                     );
                 })}
             </div>
+            {route.view === "channel" && (
+                <Composer
+                    target={{
+                        type: "channel",
+                        stream_id: route.stream_id,
+                        ...(route.topic !== undefined && {topic: route.topic}),
+                    }}
+                />
+            )}
+            {route.view === "dm" && (
+                <Composer target={{type: "dm", user_ids: route.user_ids}} />
+            )}
         </section>
     );
 }

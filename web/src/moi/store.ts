@@ -48,6 +48,8 @@ const register_schema = z.object({
     last_event_id: z.number(),
     user_id: z.number(),
     realm_name: z.string(),
+    max_topic_length: z.number(),
+    max_message_length: z.number(),
     presences: presences_schema,
     presence_last_update_id: z.number(),
     server_timestamp: z.number(),
@@ -62,6 +64,7 @@ const register_schema = z.object({
         web_left_sidebar_show_channel_folders: z.boolean(),
         presence_enabled: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
+        enter_sends: z.boolean(),
         web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
     }),
     realm_users: z.array(user_schema),
@@ -194,6 +197,8 @@ export function conversation_key(conversation: Conversation): string {
 export type State = {
     user_id: number;
     realm_name: string;
+    max_topic_length: number;
+    max_message_length: number;
     language: string;
     emojiset: string;
     starred_message_counts: boolean;
@@ -201,6 +206,7 @@ export type State = {
     web_stream_unreads_count_display_policy: number;
     web_left_sidebar_show_channel_folders: boolean;
     web_escape_navigates_to_home_view: boolean;
+    enter_sends: boolean;
     web_home_view: "inbox" | "recent_topics" | "all_messages";
     users: Map<number, User>;
     subscriptions: Subscription[];
@@ -641,6 +647,8 @@ export async function load(): Promise<State> {
     state = {
         user_id: data.user_id,
         realm_name: data.realm_name,
+        max_topic_length: data.max_topic_length,
+        max_message_length: data.max_message_length,
         language: data.user_settings.default_language,
         emojiset: data.user_settings.emojiset,
         starred_message_counts: data.user_settings.starred_message_counts,
@@ -651,6 +659,7 @@ export async function load(): Promise<State> {
             data.user_settings.web_left_sidebar_show_channel_folders,
         presence_enabled: data.user_settings.presence_enabled,
         web_escape_navigates_to_home_view: data.user_settings.web_escape_navigates_to_home_view,
+        enter_sends: data.user_settings.enter_sends,
         web_home_view: data.user_settings.web_home_view,
         presences: new Map(
             Object.entries(data.presences).map(([user_id, presence]) => [

@@ -108,6 +108,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)
 - [x] Phím tắt: bộ cơ bản
 - [x] Đánh dấu đã đọc cả nhóm/chủ đề — `POST /messages/flags/narrow`
+- [x] Tự đánh dấu đã đọc khi xem tin, theo cài đặt "Tự động đánh dấu tin nhắn là đã đọc" — `POST /messages/flags`
 
 ### Soạn tin
 

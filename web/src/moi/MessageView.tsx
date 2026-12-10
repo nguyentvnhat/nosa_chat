@@ -9,6 +9,7 @@ import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {day_key, format_day, format_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import * as read_flags from "./read_flags.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
 import {parse_search} from "./search.ts";
@@ -155,11 +156,57 @@ export function MessageView({route}: {route: MessageListRoute}) {
         // The route is the component's key, so it never changes.
     }, []);
 
+    const auto_read = read_flags.can_mark_read_automatically(
+        route,
+        state.web_mark_read_on_scroll_policy,
+    );
+    // Like the old web app, the view's messages are marked as read once
+    // the latest one is on screen while the window has focus.
+    function mark_seen_as_read(): void {
+        const list = list_ref.current;
+        const last = list?.lastElementChild;
+        if (
+            !auto_read ||
+            messages === undefined ||
+            list === null ||
+            last === null ||
+            last === undefined ||
+            !document.hasFocus() ||
+            document.visibilityState !== "visible" ||
+            last.getBoundingClientRect().top >=
+                list.getBoundingClientRect().bottom
+        ) {
+            return;
+        }
+        const unread_ids = messages
+            .filter((message) => state.unread.has(message.id))
+            .map((message) => message.id);
+        if (unread_ids.length > 0) {
+            read_flags.mark_messages_as_read(unread_ids);
+        }
+    }
+    // Listeners call the latest render's function.
+    const mark_seen_as_read_ref = useRef(mark_seen_as_read);
+    mark_seen_as_read_ref.current = mark_seen_as_read;
+
+    useEffect(() => {
+        function on_focus(): void {
+            mark_seen_as_read_ref.current();
+        }
+        window.addEventListener("focus", on_focus);
+        document.addEventListener("visibilitychange", on_focus);
+        return () => {
+            window.removeEventListener("focus", on_focus);
+            document.removeEventListener("visibilitychange", on_focus);
+        };
+    }, []);
+
     useLayoutEffect(() => {
         const list = list_ref.current;
         if (list !== null) {
             list.scrollTop = list.scrollHeight;
         }
+        mark_seen_as_read_ref.current();
     }, [messages]);
 
     let avatar;
@@ -213,7 +260,13 @@ export function MessageView({route}: {route: MessageListRoute}) {
                 show_tabs={route.view === "dm" || route.view === "channel"}
                 {...(subtitle !== undefined && {subtitle})}
             />
-            <div className="moi-stream" ref={list_ref}>
+            <div
+                className="moi-stream"
+                ref={list_ref}
+                onScroll={() => {
+                    mark_seen_as_read();
+                }}
+            >
                 {failed && <div className="moi-empty">{t("load_error")}</div>}
                 {!failed && messages === undefined && (
                     <div className="moi-empty">{t("loading")}</div>

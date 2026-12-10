@@ -81,6 +81,7 @@ const register_schema = z.object({
         presence_enabled: z.boolean(),
         web_escape_navigates_to_home_view: z.boolean(),
         enter_sends: z.boolean(),
+        web_mark_read_on_scroll_policy: z.number(),
         web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
     }),
     realm_users: z.array(user_schema),
@@ -226,6 +227,7 @@ export type State = {
     web_left_sidebar_show_channel_folders: boolean;
     web_escape_navigates_to_home_view: boolean;
     enter_sends: boolean;
+    web_mark_read_on_scroll_policy: number;
     web_home_view: "inbox" | "recent_topics" | "all_messages";
     users: Map<number, User>;
     user_groups: z.infer<typeof user_group_schema>[];
@@ -684,6 +686,7 @@ export async function load(): Promise<State> {
         presence_enabled: data.user_settings.presence_enabled,
         web_escape_navigates_to_home_view: data.user_settings.web_escape_navigates_to_home_view,
         enter_sends: data.user_settings.enter_sends,
+        web_mark_read_on_scroll_policy: data.user_settings.web_mark_read_on_scroll_policy,
         web_home_view: data.user_settings.web_home_view,
         presences: new Map(
             Object.entries(data.presences).map(([user_id, presence]) => [

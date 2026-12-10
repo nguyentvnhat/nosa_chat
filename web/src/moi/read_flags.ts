@@ -8,6 +8,7 @@ import * as z from "zod/mini";
 import {ApiError, api_post} from "./api.ts";
 import {show_feedback} from "./feedback.ts";
 import {t} from "./i18n.ts";
+import type {Route} from "./route.ts";
 import type {State} from "./store.ts";
 
 const BATCH_SIZE = 1000;
@@ -131,5 +132,68 @@ export async function mark_dm_as_read(state: State, user_ids: number[]): Promise
         .toArray();
     if (message_ids.length > 0) {
         await api_post("messages/flags", {messages: message_ids, op: "add", flag: "read"});
+    }
+}
+
+// The values of the "Automatically mark messages as read" setting,
+// web_mark_read_on_scroll_policy.
+const MARK_READ_CONVERSATION_ONLY = 2;
+const MARK_READ_NEVER = 3;
+
+// Whether a message view marks its messages as read once they are
+// seen. Like the old web app, views of whole conversations, channels
+// and the combined feed do, depending on the setting; searches and
+// views like mentions or starred messages never do.
+export function can_mark_read_automatically(route: Route, policy: number): boolean {
+    if (policy === MARK_READ_NEVER) {
+        return false;
+    }
+    const is_conversation =
+        route.view === "dm" || (route.view === "channel" && route.topic !== undefined);
+    if (policy === MARK_READ_CONVERSATION_ONLY) {
+        return is_conversation;
+    }
+    return is_conversation || route.view === "channel" || route.view === "feed";
+}
+
+// Messages waiting to be marked as read. Like the old app's
+// message_flags.send_read, they are sent in batches, at most one
+// request a second.
+const read_queue = new Set<number>();
+// Messages just sent, which stay unread in the store until the
+// server's event arrives, so they are not queued again meanwhile.
+const sent_read = new Set<number>();
+let sending_read_queue = false;
+
+async function send_read_queue(): Promise<void> {
+    sending_read_queue = true;
+    while (read_queue.size > 0) {
+        const batch = read_queue.values().take(BATCH_SIZE).toArray();
+        for (const message_id of batch) {
+            read_queue.delete(message_id);
+            sent_read.add(message_id);
+        }
+        try {
+            await api_post("messages/flags", {messages: batch, op: "add", flag: "read"});
+        } catch {
+            // The messages stay unread, and are sent again when they
+            // are next seen.
+        }
+        await sleep(1);
+        for (const message_id of batch) {
+            sent_read.delete(message_id);
+        }
+    }
+    sending_read_queue = false;
+}
+
+export function mark_messages_as_read(message_ids: number[]): void {
+    for (const message_id of message_ids) {
+        if (!sent_read.has(message_id)) {
+            read_queue.add(message_id);
+        }
+    }
+    if (!sending_read_queue) {
+        void send_read_queue();
     }
 }

@@ -1,8 +1,9 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
 import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
+import {Menu} from "./Menu.tsx";
 import {SearchBox} from "./SearchBox.tsx";
 import type {ChannelSection} from "./channel_sections.ts";
 import {
@@ -576,66 +577,12 @@ function NavigationViewRow({
 }
 
 function OtherViewsMenu({items}: {items: NavigationView[]}) {
-    const [open, setOpen] = useState(false);
-    const menu_ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (!open) {
-            return undefined;
-        }
-        function close_on_outside(event: MouseEvent): void {
-            if (
-                !(event.target instanceof Node) ||
-                !menu_ref.current?.contains(event.target)
-            ) {
-                setOpen(false);
-            }
-        }
-        function close_on_escape(event: KeyboardEvent): void {
-            if (event.key === "Escape") {
-                setOpen(false);
-            }
-        }
-        document.addEventListener("mousedown", close_on_outside);
-        document.addEventListener("keydown", close_on_escape);
-        return () => {
-            document.removeEventListener("mousedown", close_on_outside);
-            document.removeEventListener("keydown", close_on_escape);
-        };
-    }, [open]);
-
     return (
-        <div className="moi-views-menu" ref={menu_ref}>
-            <button
-                className="moi-iconbtn"
-                type="button"
-                aria-label={t("other_views")}
-                title={t("other_views")}
-                aria-expanded={open}
-                onClick={() => {
-                    setOpen(!open);
-                }}
-            >
-                <Icon name="more" size={18} />
-            </button>
-            {open && (
-                <div
-                    className="moi-popover"
-                    role="menu"
-                    onClick={() => {
-                        setOpen(false);
-                    }}
-                >
-                    {items.map((item) => (
-                        <NavigationViewRow
-                            key={item.view}
-                            item={item}
-                            active={false}
-                        />
-                    ))}
-                </div>
-            )}
-        </div>
+        <Menu label={t("other_views")}>
+            {items.map((item) => (
+                <NavigationViewRow key={item.view} item={item} active={false} />
+            ))}
+        </Menu>
     );
 }
 

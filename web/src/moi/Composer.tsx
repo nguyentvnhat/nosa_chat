@@ -1,12 +1,15 @@
 import {useEffect, useRef, useState} from "react";
 
 import {Icon} from "./Icon.tsx";
+import {Typeahead} from "./Typeahead.tsx";
 import {ApiError, api_post} from "./api.ts";
 import {channel_name, topic_name} from "./conversation.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {is_mac} from "./shortcuts.ts";
 import * as store from "./store.ts";
+import type {Completion, Suggestion} from "./typeahead.ts";
+import {completion_text, get_completion, get_suggestions} from "./typeahead.ts";
 
 // Where the compose box sends: a topic, a channel (with a topic
 // chosen in the compose box), or a direct message conversation.
@@ -38,6 +41,11 @@ export function Composer({target}: {target: ComposeTarget}) {
     const [error, setError] = useState<string>();
     const [sending, setSending] = useState(false);
     const textarea_ref = useRef<HTMLTextAreaElement>(null);
+    const [completion, setCompletion] = useState<Completion>();
+    const [selected, setSelected] = useState(0);
+    const [completion_topics, setCompletionTopics] = useState<string[]>([]);
+    // Where to put the cursor after a suggestion is chosen.
+    const next_cursor = useRef<number | undefined>(undefined);
     const choose_topic =
         target.type === "channel" && target.topic === undefined;
     const stream_id = target.type === "channel" ? target.stream_id : undefined;
@@ -61,8 +69,78 @@ export function Composer({target}: {target: ComposeTarget}) {
         if (textarea !== null) {
             textarea.style.height = "auto";
             textarea.style.height = `${textarea.scrollHeight}px`;
+            if (next_cursor.current !== undefined) {
+                textarea.setSelectionRange(
+                    next_cursor.current,
+                    next_cursor.current,
+                );
+                next_cursor.current = undefined;
+            }
         }
     }, [content]);
+
+    const completion_stream_id =
+        completion?.kind === "topic"
+            ? state.subscriptions.find(
+                  (subscription) =>
+                      subscription.name === completion.stream_name,
+              )?.stream_id
+            : undefined;
+    useEffect(() => {
+        if (completion_stream_id === undefined) {
+            setCompletionTopics([]);
+            return;
+        }
+        void (async () => {
+            try {
+                const fetched = await store.fetch_topics(completion_stream_id);
+                setCompletionTopics(fetched.map((option) => option.name));
+            } catch {
+                setCompletionTopics([]);
+            }
+        })();
+    }, [completion_stream_id]);
+
+    const suggestions =
+        completion === undefined
+            ? []
+            : get_suggestions(
+                  state,
+                  completion,
+                  target.type === "dm",
+                  completion_topics,
+              );
+
+    function update_completion(textarea: HTMLTextAreaElement): void {
+        const next =
+            textarea.selectionStart === textarea.selectionEnd
+                ? get_completion(
+                      textarea.value.slice(0, textarea.selectionStart),
+                  )
+                : undefined;
+        setCompletion(next);
+        setSelected(0);
+    }
+
+    function choose(suggestion: Suggestion): void {
+        const textarea = textarea_ref.current;
+        if (completion === undefined || textarea === null) {
+            return;
+        }
+        const replacement = completion_text(
+            state,
+            suggestion,
+            completion.kind === "silent_mention",
+        );
+        const cursor = textarea.selectionStart;
+        next_cursor.current = completion.start + replacement.length;
+        setContent(
+            content.slice(0, completion.start) +
+                replacement +
+                content.slice(cursor),
+        );
+        setCompletion(undefined);
+    }
 
     let placeholder;
     if (target.type === "dm") {
@@ -141,6 +219,15 @@ export function Composer({target}: {target: ComposeTarget}) {
                 </div>
             )}
             <div className="moi-compose-row">
+                {suggestions.length > 0 && (
+                    <Typeahead
+                        id="moi-typeahead"
+                        suggestions={suggestions}
+                        selected={selected}
+                        is_dm={target.type === "dm"}
+                        onChoose={choose}
+                    />
+                )}
                 <textarea
                     ref={textarea_ref}
                     className="moi-compose-input"
@@ -149,10 +236,53 @@ export function Composer({target}: {target: ComposeTarget}) {
                     maxLength={state.max_message_length}
                     placeholder={placeholder}
                     aria-label={placeholder}
+                    aria-autocomplete="list"
+                    aria-controls={
+                        suggestions.length > 0 ? "moi-typeahead" : undefined
+                    }
+                    aria-activedescendant={
+                        suggestions.length > 0
+                            ? `moi-typeahead-${selected}`
+                            : undefined
+                    }
                     onChange={(event) => {
                         setContent(event.target.value);
+                        update_completion(event.target);
+                    }}
+                    onSelect={(event) => {
+                        update_completion(event.currentTarget);
+                    }}
+                    onBlur={() => {
+                        setCompletion(undefined);
                     }}
                     onKeyDown={(event) => {
+                        if (
+                            suggestions.length > 0 &&
+                            !event.nativeEvent.isComposing
+                        ) {
+                            if (
+                                event.key === "ArrowDown" ||
+                                event.key === "ArrowUp"
+                            ) {
+                                event.preventDefault();
+                                const step = event.key === "ArrowDown" ? 1 : -1;
+                                setSelected(
+                                    (selected + step + suggestions.length) %
+                                        suggestions.length,
+                                );
+                                return;
+                            }
+                            if (event.key === "Enter" || event.key === "Tab") {
+                                event.preventDefault();
+                                choose(suggestions[selected]!);
+                                return;
+                            }
+                            if (event.key === "Escape") {
+                                event.preventDefault();
+                                setCompletion(undefined);
+                                return;
+                            }
+                        }
                         if (
                             event.key !== "Enter" ||
                             event.nativeEvent.isComposing

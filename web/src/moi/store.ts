@@ -4,6 +4,7 @@ import {api_get, api_post} from "./api.ts";
 
 const user_schema = z.object({
     user_id: z.number(),
+    email: z.string(),
     full_name: z.string(),
     avatar_url: z.nullable(z.string()),
     is_bot: z.boolean(),
@@ -26,6 +27,20 @@ const channel_folder_schema = z.object({
     name: z.string(),
     order: z.number(),
     is_archived: z.boolean(),
+});
+
+const user_group_schema = z.object({
+    id: z.number(),
+    name: z.string(),
+    description: z.string(),
+    is_system_group: z.boolean(),
+    deactivated: z.optional(z.boolean()),
+});
+
+const realm_emoji_schema = z.object({
+    name: z.string(),
+    source_url: z.string(),
+    deactivated: z.boolean(),
 });
 
 const unread_ids_schema = z.array(z.number());
@@ -68,6 +83,8 @@ const register_schema = z.object({
         web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
     }),
     realm_users: z.array(user_schema),
+    realm_user_groups: z.array(user_group_schema),
+    realm_emoji: z.record(z.string(), realm_emoji_schema),
     cross_realm_bots: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
@@ -209,6 +226,8 @@ export type State = {
     enter_sends: boolean;
     web_home_view: "inbox" | "recent_topics" | "all_messages";
     users: Map<number, User>;
+    user_groups: z.infer<typeof user_group_schema>[];
+    realm_emoji: z.infer<typeof realm_emoji_schema>[];
     subscriptions: Subscription[];
     channel_folders: Map<number, ChannelFolder>;
     // Unread message ids, by message id, with the conversation they belong to.
@@ -604,6 +623,8 @@ export async function load(): Promise<State> {
             fetch_event_types: [
                 "realm",
                 "realm_user",
+                "realm_user_groups",
+                "realm_emoji",
                 "subscription",
                 "message",
                 "update_message_flags",
@@ -676,6 +697,8 @@ export async function load(): Promise<State> {
         users: new Map(
             [...data.realm_users, ...data.cross_realm_bots].map((user) => [user.user_id, user]),
         ),
+        user_groups: data.realm_user_groups,
+        realm_emoji: Object.values(data.realm_emoji),
         subscriptions: data.subscriptions,
         channel_folders: new Map(data.channel_folders.map((folder) => [folder.id, folder])),
         unread,

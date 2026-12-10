@@ -327,6 +327,10 @@ export const groups: Group[] = [
                         text: "Khi mở cả nhóm (chưa chọn chủ đề), ô soạn có thêm ô **Chủ đề**. Gõ tên chủ đề có sẵn để nói tiếp, hoặc tên mới để mở chủ đề mới. Để trống thì tin vào chủ đề **chung**.",
                     },
                     {
+                        type: "text",
+                        text: "Đang gõ dở mà cần xem chỗ khác? Cứ chuyển đi. Khi quay lại, chữ bạn gõ dở vẫn còn trong ô soạn. Lưu ý: tải lại trang hoặc đóng trình duyệt thì chữ gõ dở sẽ mất.",
+                    },
+                    {
                         type: "tip",
                         text: "Muốn xuống dòng mà không gửi, bấm `Shift` + `Enter`. Bạn có thể đổi cách này trong Cài đặt cá nhân.",
                     },

@@ -9,6 +9,7 @@ import {Icon} from "./Icon.tsx";
 import {Typeahead} from "./Typeahead.tsx";
 import {ApiError, api_post} from "./api.ts";
 import {channel_name, topic_name} from "./conversation.ts";
+import {get_draft, save_draft} from "./drafts.ts";
 import type {FormatType, TextState} from "./format_text.ts";
 import {format_text, indent_list} from "./format_text.ts";
 import {useAppState, user_names} from "./hooks.ts";
@@ -105,10 +106,12 @@ function api_error_message(error: unknown): string | undefined {
 
 export function Composer({target}: {target: ComposeTarget}) {
     const state = useAppState();
-    const [content, setContent] = useState("");
+    const [content, setContent] = useState(
+        () => get_draft(target)?.content ?? "",
+    );
     // In a channel view, messages go to the empty topic ("general
     // chat") unless the user types another one.
-    const [topic, setTopic] = useState("");
+    const [topic, setTopic] = useState(() => get_draft(target)?.topic ?? "");
     const [topics, setTopics] = useState<store.Topic[]>([]);
     const [error, setError] = useState<string>();
     const [sending, setSending] = useState(false);
@@ -132,6 +135,11 @@ export function Composer({target}: {target: ComposeTarget}) {
             preview_ref.current?.focus();
         }
     }, [in_preview]);
+    // The view gives each conversation its own compose box, so the
+    // target does not change.
+    useEffect(() => {
+        save_draft(target, {content, topic});
+    }, [content, topic]);
 
     const [uploads, setUploads] = useState<Upload[]>([]);
     const [upload_errors, setUploadErrors] = useState<UploadError[]>([]);

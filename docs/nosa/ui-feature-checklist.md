@@ -119,7 +119,10 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Lệnh gạch chéo khác (/me, /ping, /light; /dark chỉ báo là không có giao diện tối)
 - [x] Xem trước markdown, nút định dạng (Aa) — `POST /messages/render`
 - [x] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
-- [ ] Bản nháp — `/drafts`
+- [x] Giữ chữ gõ dở của từng cuộc trò chuyện khi chuyển qua lại (chỉ trong bộ nhớ, tải lại trang thì mất)
+- [ ] Bản nháp, làm sau (đã chốt 2026-12-10 là chưa cần): lưu qua lần tải lại trang, màn
+  hình danh sách bản nháp (mở lại, xóa), tự xóa sau 30 ngày, đồng bộ lên server theo cài
+  đặt "Đồng bộ bản nháp" — `/drafts`
 - [ ] Hẹn giờ gửi, nhắc lại tin — `/scheduled_messages`, `/reminders`
 - [ ] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
 - [ ] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`

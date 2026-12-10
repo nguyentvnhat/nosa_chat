@@ -50,6 +50,26 @@ file này theo.
 - Chỉ làm giao diện sáng.
 - Điện thoại: giao diện riêng kiểu app di động (một cột, thanh tab dưới,
   vuốt quay lại), không chỉ co nhỏ bản máy tính.
+- **Thiết kế điện thoại đã chốt (2026-12-10):**
+  [Uway Chat điện thoại](https://claude.ai/artifact/B7dSRK8t7bkePvnNJRwVB2).
+  Làm theo đúng các màn trong đó:
+  - Thanh tab dưới 5 tab: Tin nhắn · Nhóm · Danh bạ · Việc · Tôi.
+  - Tab Tin nhắn là màn đầu: một danh sách gom cả nhóm và tin riêng, xếp
+    theo tin mới nhất, nút lọc Tất cả / Chưa đọc / @ Nhắc / Gắn sao.
+  - Nút "+" góc trên mở menu tạo mới: Tin nhắn mới, Tạo nhóm mới, Giao
+    việc mới, Mời người vào Uway; chỉ hiện mục người dùng có quyền.
+  - Tab Nhóm: bấm nhóm thì chủ đề xổ ra bên dưới (số chưa đọc, mã việc,
+    dấu ✓ đã giải quyết, "Xem tất cả N chủ đề").
+  - Chủ đề mở thành màn riêng, có "Đang theo dõi" và "Đánh dấu đã giải
+    quyết", ô soạn "Trả lời trong chủ đề…".
+  - Chat với Trợ lý: nút "Có / Không" khi hỏi xác nhận và nút lệnh nhanh
+    (chỉ gửi giúp đúng chữ đó, server không đổi).
+  - Tab Tôi: trạng thái, ẩn online, link sang `/cai-dat`, Cài đặt AI và
+    Thông báo của Việc, đăng xuất.
+  - Việc: "Việc của tôi" theo nhóm Quá hạn / Hôm nay / Tuần này; Kanban
+    hiện từng cột, vuốt ngang đổi cột; chi tiết việc và tạo việc dạng màn
+    / khung trượt như trong thiết kế.
+- Việc có thêm chế độ xem Gantt (máy tính và điện thoại), xem mục 5.
 - Dùng ngay cho cả team khi đủ điều kiện ở mục 7, không có giai đoạn
   dùng thử song song.
 - Làm theo thứ tự mục trong file này; cứ 3–4 việc xong thì dừng báo.
@@ -200,6 +220,7 @@ nên không đổi.
 - [ ] Tab "Việc" tìm bảng theo nhóm — `GET /boards`
 - [ ] Tab "Việc": danh sách + lọc (Tất cả / Của tôi / Quá hạn / Đã xong) — `GET /boards/{id}/tasks`
 - [ ] Kanban kéo thả
+- [ ] Gantt (tính năng mới): thanh từ ngày bắt đầu tới hạn, màu theo trạng thái, việc chỉ có hạn là hình thoi, vạch hôm nay, xem 2 tuần / tháng (điện thoại: 1 tuần); việc chưa có hạn liệt kê riêng; bấm thanh mở chi tiết. Kéo thả đổi ngày: chưa quyết
 - [ ] Nút "Giao việc", "Tạo việc từ tin này" — `POST /boards/{id}/tasks`
 - [ ] Mục "Việc của tôi" ở sidebar — `GET /my-tasks`
 - [ ] Chi tiết việc (sửa tiêu đề, mô tả, ngày, ưu tiên, lặp lại)

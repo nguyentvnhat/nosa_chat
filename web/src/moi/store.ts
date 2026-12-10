@@ -65,6 +65,7 @@ const register_schema = z.object({
     realm_name: z.string(),
     max_topic_length: z.number(),
     max_message_length: z.number(),
+    max_file_upload_size_mib: z.number(),
     presences: presences_schema,
     presence_last_update_id: z.number(),
     server_timestamp: z.number(),
@@ -216,6 +217,7 @@ export type State = {
     realm_name: string;
     max_topic_length: number;
     max_message_length: number;
+    max_file_upload_size_mib: number;
     language: string;
     emojiset: string;
     starred_message_counts: boolean;
@@ -670,6 +672,7 @@ export async function load(): Promise<State> {
         realm_name: data.realm_name,
         max_topic_length: data.max_topic_length,
         max_message_length: data.max_message_length,
+        max_file_upload_size_mib: data.max_file_upload_size_mib,
         language: data.user_settings.default_language,
         emojiset: data.user_settings.emojiset,
         starred_message_counts: data.user_settings.starred_message_counts,

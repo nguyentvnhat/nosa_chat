@@ -10,4 +10,17 @@ import {createRoot} from "react-dom/client";
 
 import {App} from "./App.tsx";
 
+// Stops the browser from opening files dropped outside the compose
+// box, which handles drops while it is shown.
+for (const type of ["dragover", "drop"]) {
+    window.addEventListener(type, (event) => {
+        if (
+            event instanceof DragEvent &&
+            event.dataTransfer?.types.includes("Files")
+        ) {
+            event.preventDefault();
+        }
+    });
+}
+
 createRoot(document.querySelector("#moi-root")!).render(<App />);

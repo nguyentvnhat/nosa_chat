@@ -1007,6 +1007,66 @@ body {
     color: var(--moi-muted);
 }
 
+/* Uploads in progress and upload errors, above the compose box. */
+.moi-upload {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 10px 16px 0;
+    padding: 6px 6px 6px 12px;
+    overflow: hidden;
+    border: 1px solid var(--moi-border);
+    border-radius: 10px;
+    background-color: var(--moi-brand-subtle);
+    font-size: 13px;
+}
+
+.moi-upload-bar {
+    position: absolute;
+    inset: 0;
+    background-color: var(--moi-mine);
+    transform-origin: left;
+    transition: transform 0.2s;
+}
+
+.moi-upload-text {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.moi-upload-cancel,
+.moi-upload-dismiss {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--moi-muted);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--moi-hover);
+        color: var(--moi-fg);
+    }
+}
+
+.moi-upload-dismiss {
+    padding: 4px;
+}
+
+.moi-upload-error {
+    border-color: var(--moi-red);
+    background-color: var(--moi-surface);
+    color: var(--moi-red);
+}
+
 .moi-compose-error {
     margin: 10px 16px 0;
     color: var(--moi-red);
@@ -1132,5 +1192,9 @@ body {
 
     .moi-row {
         max-width: 92%;
+    }
+
+    .moi-compose-tool span {
+        display: none;
     }
 }

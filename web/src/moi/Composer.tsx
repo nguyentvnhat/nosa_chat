@@ -1,3 +1,5 @@
+import type {Meta, Uppy} from "@uppy/core";
+import type {TusBody} from "@uppy/tus";
 import type {KeyboardEvent} from "react";
 import {useEffect, useRef, useState} from "react";
 import {setFieldText} from "text-field-edit";
@@ -15,6 +17,14 @@ import {is_mac} from "./shortcuts.ts";
 import * as store from "./store.ts";
 import type {Completion, Suggestion} from "./typeahead.ts";
 import {completion_text, get_completion, get_suggestions} from "./typeahead.ts";
+import type {UploadCallbacks} from "./upload.ts";
+import {contains_folder, create_uploader} from "./upload.ts";
+import {
+    insert_block,
+    replace_syntax,
+    upload_placeholder,
+    upload_syntax,
+} from "./upload_text.ts";
 
 // Where the compose box sends: a topic, a channel (with a topic
 // chosen in the compose box), or a direct message conversation.
@@ -67,6 +77,17 @@ function escape_html(text: string): string {
 // notice like "Nothing to preview".
 type Preview = {html: string} | {notice: string};
 
+// A file being uploaded, shown above the compose box with its progress.
+type Upload = {id: string; name: string; percent: number};
+
+type UploadError = {id: number; message: string};
+let next_upload_error_id = 0;
+
+function upload_error(message: string): UploadError {
+    next_upload_error_id += 1;
+    return {id: next_upload_error_id, message};
+}
+
 // The server's explanation of why a message could not be sent.
 function api_error_message(error: unknown): string | undefined {
     if (
@@ -111,6 +132,18 @@ export function Composer({target}: {target: ComposeTarget}) {
         }
     }, [in_preview]);
 
+    const [uploads, setUploads] = useState<Upload[]>([]);
+    const [upload_errors, setUploadErrors] = useState<UploadError[]>([]);
+    const uppy_ref = useRef<Uppy<Meta, TusBody>>(undefined);
+    const image_input_ref = useRef<HTMLInputElement>(null);
+    const file_input_ref = useRef<HTMLInputElement>(null);
+    const uploads_enabled = state.max_file_upload_size_mib > 0;
+    // The uploader and the drop handler call the latest render's
+    // functions.
+    const upload_callbacks = useRef<
+        UploadCallbacks & {upload_files: (files: File[]) => void}
+    >(undefined);
+
     const choose_topic =
         target.type === "channel" && target.topic === undefined;
     const stream_id = target.type === "channel" ? target.stream_id : undefined;
@@ -140,6 +173,53 @@ export function Composer({target}: {target: ComposeTarget}) {
             }
         }
     }, [content]);
+
+    const max_file_upload_size_mib = state.max_file_upload_size_mib;
+    useEffect(() => {
+        const uppy = create_uploader(max_file_upload_size_mib, {
+            on_progress(...args) {
+                upload_callbacks.current?.on_progress(...args);
+            },
+            on_success(...args) {
+                upload_callbacks.current?.on_success(...args);
+            },
+            on_error(...args) {
+                upload_callbacks.current?.on_error(...args);
+            },
+        });
+        uppy_ref.current = uppy;
+        return () => {
+            uppy.destroy();
+        };
+    }, [max_file_upload_size_mib]);
+
+    // Files dropped anywhere in the window are uploaded here.
+    useEffect(() => {
+        function on_dragover(event: DragEvent): void {
+            if (event.dataTransfer?.types.includes("Files")) {
+                event.preventDefault();
+            }
+        }
+        function on_drop(event: DragEvent): void {
+            if (!event.dataTransfer?.types.includes("Files")) {
+                return;
+            }
+            event.preventDefault();
+            if (contains_folder(event.dataTransfer)) {
+                setUploadErrors([upload_error(t("folder_upload_error"))]);
+                return;
+            }
+            upload_callbacks.current?.upload_files([
+                ...event.dataTransfer.files,
+            ]);
+        }
+        document.addEventListener("dragover", on_dragover);
+        document.addEventListener("drop", on_drop);
+        return () => {
+            document.removeEventListener("dragover", on_dragover);
+            document.removeEventListener("drop", on_drop);
+        };
+    }, []);
 
     const completion_stream_id =
         completion?.kind === "topic"
@@ -286,6 +366,112 @@ export function Composer({target}: {target: ComposeTarget}) {
         }
     }
 
+    function text_state(textarea: HTMLTextAreaElement): TextState {
+        return {
+            text: textarea.value,
+            start: textarea.selectionStart,
+            end: textarea.selectionEnd,
+        };
+    }
+
+    // Replaces a file's placeholder in the message, or adds the
+    // replacement if the user has deleted the placeholder.
+    function replace_placeholder(name: string, replacement: string): void {
+        const textarea = textarea_ref.current;
+        if (textarea === null) {
+            return;
+        }
+        const state = text_state(textarea);
+        const change =
+            replace_syntax(state, upload_placeholder(name), replacement) ??
+            (replacement === "" ? undefined : insert_block(state, replacement));
+        if (change !== undefined) {
+            apply_text_change(change);
+        }
+    }
+
+    function remove_upload(file_id: string): void {
+        setUploads((current) =>
+            current.filter((upload) => upload.id !== file_id),
+        );
+    }
+
+    function upload_files(files: File[]): void {
+        const uppy = uppy_ref.current;
+        if (files.length === 0 || uppy === undefined) {
+            return;
+        }
+        // A new attempt replaces errors from earlier ones.
+        setUploadErrors([]);
+        if (!uploads_enabled) {
+            setUploadErrors([upload_error(t("uploads_disabled"))]);
+            return;
+        }
+        if (in_preview) {
+            hide_preview();
+        }
+        for (const file of files) {
+            let file_id;
+            try {
+                file_id = uppy.addFile({
+                    source: "moi-composer",
+                    name: file.name,
+                    type: file.type,
+                    data: file,
+                });
+            } catch {
+                // The uploader reports the error.
+                continue;
+            }
+            setUploads((current) => [
+                ...current,
+                {id: file_id, name: file.name, percent: 0},
+            ]);
+            const textarea = textarea_ref.current;
+            if (textarea !== null) {
+                apply_text_change(
+                    insert_block(
+                        text_state(textarea),
+                        upload_placeholder(file.name),
+                    ),
+                );
+            }
+        }
+    }
+
+    function cancel_upload(upload: Upload): void {
+        uppy_ref.current?.removeFile(upload.id);
+        remove_upload(upload.id);
+        replace_placeholder(upload.name, "");
+    }
+
+    upload_callbacks.current = {
+        upload_files,
+        on_progress(file_id, percent) {
+            setUploads((current) =>
+                current.map((upload) =>
+                    upload.id === file_id ? {...upload, percent} : upload,
+                ),
+            );
+        },
+        on_success(file_id, name, type, filename, url) {
+            remove_upload(file_id);
+            replace_placeholder(name, upload_syntax(filename, url, type));
+        },
+        on_error(file_id, name, message) {
+            if (file_id !== undefined) {
+                remove_upload(file_id);
+                replace_placeholder(name, "");
+            }
+            setUploadErrors((current) => [...current, upload_error(message)]);
+        },
+    };
+
+    function on_file_input_change(input: HTMLInputElement): void {
+        upload_files([...(input.files ?? [])]);
+        input.value = "";
+    }
+
     let placeholder;
     if (target.type === "dm") {
         placeholder = t("compose_to", {
@@ -303,7 +489,7 @@ export function Composer({target}: {target: ComposeTarget}) {
     }
 
     async function send(): Promise<void> {
-        if (content.trim() === "" || sending) {
+        if (content.trim() === "" || sending || uploads.length > 0) {
             return;
         }
         setSending(true);
@@ -371,12 +557,99 @@ export function Composer({target}: {target: ComposeTarget}) {
                     </datalist>
                 </label>
             )}
+            {uploads.map((upload) => (
+                <div key={upload.id} className="moi-upload">
+                    <div
+                        className="moi-upload-bar"
+                        style={{transform: `scaleX(${upload.percent / 100})`}}
+                    />
+                    <span className="moi-upload-text">
+                        {t("uploading", {filename: upload.name})}
+                    </span>
+                    <button
+                        type="button"
+                        className="moi-upload-cancel"
+                        onClick={() => {
+                            cancel_upload(upload);
+                        }}
+                    >
+                        {t("cancel")}
+                    </button>
+                </div>
+            ))}
+            {upload_errors.map((item) => (
+                <div
+                    key={item.id}
+                    className="moi-upload moi-upload-error"
+                    role="alert"
+                >
+                    <span className="moi-upload-text">{item.message}</span>
+                    <button
+                        type="button"
+                        className="moi-upload-dismiss"
+                        aria-label={t("dismiss")}
+                        title={t("dismiss")}
+                        onClick={() => {
+                            setUploadErrors((current) =>
+                                current.filter(({id}) => id !== item.id),
+                            );
+                        }}
+                    >
+                        <Icon name="x" size={16} />
+                    </button>
+                </div>
+            ))}
             {error !== undefined && (
                 <div className="moi-compose-error" role="alert">
                     {error}
                 </div>
             )}
             <div className="moi-compose-tools">
+                {uploads_enabled && (
+                    <>
+                        <button
+                            type="button"
+                            className="moi-compose-tool"
+                            aria-label={t("upload_image")}
+                            title={t("upload_image")}
+                            disabled={in_preview}
+                            onClick={() => image_input_ref.current?.click()}
+                        >
+                            <Icon name="image" />
+                            <span>{t("upload_image_short")}</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="moi-compose-tool"
+                            aria-label={t("upload_file")}
+                            title={t("upload_file")}
+                            disabled={in_preview}
+                            onClick={() => file_input_ref.current?.click()}
+                        >
+                            <Icon name="clip" />
+                            <span>{t("upload_file_short")}</span>
+                        </button>
+                        <input
+                            ref={image_input_ref}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                                on_file_input_change(event.currentTarget);
+                            }}
+                        />
+                        <input
+                            ref={file_input_ref}
+                            type="file"
+                            multiple
+                            hidden
+                            onChange={(event) => {
+                                on_file_input_change(event.currentTarget);
+                            }}
+                        />
+                    </>
+                )}
                 <button
                     type="button"
                     className="moi-compose-tool"
@@ -498,6 +771,16 @@ export function Composer({target}: {target: ComposeTarget}) {
                     onBlur={() => {
                         setCompletion(undefined);
                     }}
+                    onPaste={(event) => {
+                        const files = [...event.clipboardData.items]
+                            .map((item) => item.getAsFile())
+                            .filter((file) => file !== null);
+                        if (files.length > 0) {
+                            // Stops the browser from pasting the file's name.
+                            event.preventDefault();
+                            upload_files(files);
+                        }
+                    }}
                     onKeyDown={(event) => {
                         if (
                             suggestions.length > 0 &&
@@ -583,7 +866,9 @@ export function Composer({target}: {target: ComposeTarget}) {
                 <button
                     className="moi-send"
                     type="submit"
-                    disabled={sending || content.trim() === ""}
+                    disabled={
+                        sending || uploads.length > 0 || content.trim() === ""
+                    }
                 >
                     <Icon name="send" size={17} />
                     {t("send")}

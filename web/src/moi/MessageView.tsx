@@ -3,12 +3,14 @@ import {Fragment, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
 import {Icon} from "./Icon.tsx";
+import {ApiError} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {day_key, format_day, format_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
+import {parse_search} from "./search.ts";
 import type {Conversation, Message, State} from "./store.ts";
 import * as store from "./store.ts";
 
@@ -35,7 +37,7 @@ function api_narrow(route: MessageListRoute, my_user_id: number): object[] {
         case "dm":
             return [{operator: "dm", operand: route.user_ids}];
         case "search":
-            return [{operator: "search", operand: route.query}];
+            return parse_search(route.query, my_user_id);
     }
     const narrow: object[] = [{operator: "channel", operand: route.stream_id}];
     if (route.topic !== undefined) {
@@ -134,8 +136,14 @@ export function MessageView({route}: {route: MessageListRoute}) {
                         MESSAGE_COUNT,
                     ),
                 );
-            } catch {
-                setFailed(true);
+            } catch (error) {
+                // Like the old web app, a narrow the server rejects,
+                // such as a search for an unknown user, shows as empty.
+                if (error instanceof ApiError && error.status === 400) {
+                    setMessages([]);
+                } else {
+                    setFailed(true);
+                }
             }
         })();
         return store.on_new_message((message) => {

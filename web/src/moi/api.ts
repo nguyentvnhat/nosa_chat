@@ -13,10 +13,19 @@ function encode_params(params: Record<string, ParamValue>): URLSearchParams {
     return search;
 }
 
+export class ApiError extends Error {
+    status: number;
+
+    constructor(status: number, data: unknown) {
+        super(`${status} ${JSON.stringify(data)}`);
+        this.status = status;
+    }
+}
+
 async function parse_response(response: Response): Promise<unknown> {
     const data: unknown = await response.json();
     if (!response.ok) {
-        throw new Error(`${response.status} ${JSON.stringify(data)}`);
+        throw new ApiError(response.status, data);
     }
     return data;
 }

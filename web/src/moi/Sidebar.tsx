@@ -439,7 +439,7 @@ function DirectMessageList({
                                 user_id={first_user.user_id}
                                 name={first_user.full_name}
                                 url={first_user.avatar_url}
-                                size="xs"
+                                size="sm"
                                 {...(user_ids.length === 1 && {
                                     presence: store.presence_status(
                                         state,

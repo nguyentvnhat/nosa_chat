@@ -63,7 +63,8 @@ body {
 
 .moi-app {
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr);
+    /* Like WhatsApp's chat list: 30% of the window, within limits. */
+    grid-template-columns: clamp(300px, 30vw, 500px) minmax(0, 1fr);
     /* The row is the window's height, so the sidebar and chat scroll
        inside it instead of growing past it. */
     grid-template-rows: minmax(0, 1fr);
@@ -290,11 +291,11 @@ body {
 
 .moi-srow {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
-    padding: 6px 10px;
-    border-radius: 7px;
-    font-size: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 16px;
 
     .moi-icon {
         color: var(--moi-muted);
@@ -543,10 +544,10 @@ body {
     display: flex;
     gap: 8px;
     align-items: center;
-    padding: 4px 10px;
-    border-radius: 7px;
+    padding: 9px 12px;
+    border-radius: 10px;
     color: var(--moi-muted);
-    font-size: 14px;
+    font-size: 15px;
 
     &:hover {
         background-color: var(--moi-hover);

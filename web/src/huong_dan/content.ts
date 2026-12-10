@@ -393,6 +393,10 @@ export const groups: Group[] = [
                         type: "list",
                         items: ["`/poll Trưa nay ăn gì?`", "`Phở`", "`Bún chả`", "`Cơm văn phòng`"],
                     },
+                    {
+                        type: "tip",
+                        text: "Thấy Uway Chat chạy chậm? Gõ **/ping** rồi bấm **Gửi**. Uway Chat cho biết máy chủ trả lời mất bao lâu, và không gửi tin nào cho ai.",
+                    },
                 ],
             },
             {

@@ -25,6 +25,7 @@ import {
     upload_placeholder,
     upload_syntax,
 } from "./upload_text.ts";
+import {is_zcommand, run_zcommand} from "./zcommand.ts";
 
 // Where the compose box sends: a topic, a channel (with a topic
 // chosen in the compose box), or a direct message conversation.
@@ -495,17 +496,21 @@ export function Composer({target}: {target: ComposeTarget}) {
         setSending(true);
         setError(undefined);
         try {
-            await api_post(
-                "messages",
-                target.type === "dm"
-                    ? {type: "direct", to: target.user_ids, content}
-                    : {
-                          type: "stream",
-                          to: target.stream_id,
-                          topic: target.topic ?? topic.trim(),
-                          content,
-                      },
-            );
+            if (is_zcommand(content)) {
+                setError(await run_zcommand(content));
+            } else {
+                await api_post(
+                    "messages",
+                    target.type === "dm"
+                        ? {type: "direct", to: target.user_ids, content}
+                        : {
+                              type: "stream",
+                              to: target.stream_id,
+                              topic: target.topic ?? topic.trim(),
+                              content,
+                          },
+                );
+            }
             setContent("");
             if (in_preview) {
                 hide_preview();

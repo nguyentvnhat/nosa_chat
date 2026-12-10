@@ -97,6 +97,10 @@ const vi = {
     inactive_or_muted_channels: "{count} nhóm không hoạt động hoặc đã tắt tiếng",
     more_conversations: "Xem thêm hội thoại",
     fewer_conversations: "Thu gọn",
+    ping_time: "Thời gian phản hồi: {time}ms",
+    light_theme: "Giao diện sáng",
+    light_theme_set: "Bạn đang dùng giao diện sáng.",
+    dark_theme_unavailable: "Uway Chat chỉ có giao diện sáng.",
 };
 
 type MessageKey = keyof typeof vi;
@@ -197,6 +201,10 @@ const en: Record<MessageKey, string> = {
     inactive_or_muted_channels: "{count} inactive or muted channels",
     more_conversations: "More conversations",
     fewer_conversations: "Show fewer",
+    ping_time: "ping time: {time}ms",
+    light_theme: "Light theme",
+    light_theme_set: "You are in light theme.",
+    dark_theme_unavailable: "Uway Chat only has a light theme.",
 };
 
 let current_language = "vi";

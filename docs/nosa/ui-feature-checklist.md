@@ -116,7 +116,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Gửi vào nhóm, chủ đề, tin riêng, nhóm riêng — `POST /messages`
 - [x] Gợi ý khi gõ @người, @nhóm, #nhóm, :emoji: — `/register`, `/users/me/{id}/topics`
 - [x] Lệnh /poll, /todo — `POST /messages`
-- [ ] Lệnh gạch chéo khác (/me, /dark…)
+- [x] Lệnh gạch chéo khác (/me, /ping, /light; /dark chỉ báo là không có giao diện tối)
 - [x] Xem trước markdown, nút định dạng (Aa) — `POST /messages/render`
 - [x] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
 - [ ] Bản nháp — `/drafts`

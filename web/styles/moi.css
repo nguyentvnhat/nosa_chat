@@ -564,6 +564,73 @@ body {
     }
 }
 
+/* A sidebar row with a menu button that shows on hover. */
+.moi-row-wrap {
+    position: relative;
+}
+
+.moi-row-menu {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+
+    .moi-iconbtn {
+        width: 26px;
+        height: 26px;
+        background-color: var(--moi-hover);
+    }
+
+    /* Above the rows below it, which are positioned too. */
+    &:has(.moi-popover) {
+        z-index: 1;
+    }
+
+    /* Stays within the sidebar. */
+    .moi-popover {
+        width: max-content;
+        min-width: 0;
+        max-width: 240px;
+    }
+
+    .moi-srow-name {
+        white-space: normal;
+    }
+}
+
+.moi-row-wrap:hover .moi-row-menu,
+.moi-row-menu:focus-within {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* The menu button takes the place of the unread count. */
+.moi-row-wrap:hover,
+.moi-row-wrap:has(.moi-row-menu:focus-within) {
+    > a .moi-srow-end,
+    > a .moi-count,
+    > a .moi-dot {
+        visibility: hidden;
+    }
+}
+
+#moi-root .moi-menu-item {
+    width: 100%;
+    border: 0;
+    background: none;
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--moi-hover);
+    }
+}
+
 .moi-sub-name {
     min-width: 0;
     overflow: hidden;
@@ -724,11 +791,21 @@ body {
         grid-row: span 2;
     }
 
+    position: relative;
+
     .moi-count {
+        position: relative;
         grid-column: 3;
         justify-self: end;
+        border: 0;
+        font-family: inherit;
         font-size: 11px;
         font-weight: 700;
+        cursor: pointer;
+
+        &:hover {
+            filter: brightness(0.9);
+        }
     }
 
     &.unread .moi-conv-name,
@@ -740,6 +817,14 @@ body {
 
 .moi-conv-name {
     overflow: hidden;
+
+    &::after {
+        position: absolute;
+        inset: 0;
+        border-radius: 12px;
+        content: "";
+    }
+
     font-weight: 500;
     text-overflow: ellipsis;
     white-space: nowrap;

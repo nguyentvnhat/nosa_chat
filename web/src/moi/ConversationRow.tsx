@@ -2,6 +2,8 @@ import {Avatar, initials} from "./Avatar.tsx";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {format_date_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
+import {t} from "./i18n.ts";
+import * as read_flags from "./read_flags.ts";
 import {route_hash} from "./route.ts";
 import type {Conversation, Message} from "./store.ts";
 
@@ -39,18 +41,42 @@ export function ConversationRow({
         name = user_names(state, conversation.user_ids);
     }
 
+    // The name links to the conversation and stretches over the row, so
+    // that the unread count can be a separate button.
     return (
-        <a
-            className={`moi-conv${unread > 0 ? " unread" : ""}`}
-            href={route_hash(conversation_route(conversation))}
-        >
+        <div className={`moi-conv${unread > 0 ? " unread" : ""}`}>
             {avatar}
-            <span className="moi-conv-name">{name}</span>
+            <a
+                className="moi-conv-name"
+                href={route_hash(conversation_route(conversation))}
+            >
+                {name}
+            </a>
             <span className="moi-conv-time">
                 {latest !== undefined && format_date_time(latest.timestamp)}
             </span>
             <span className="moi-conv-preview">{latest?.sender_full_name}</span>
-            {unread > 0 && <span className="moi-count">{unread}</span>}
-        </a>
+            {unread > 0 && (
+                <button
+                    className="moi-count"
+                    type="button"
+                    title={t("mark_as_read")}
+                    aria-label={`${t("unread_count", {count: unread})}. ${t("mark_as_read")}`}
+                    onClick={() => {
+                        void (conversation.type === "channel"
+                            ? read_flags.mark_topic_as_read(
+                                  conversation.stream_id,
+                                  conversation.topic,
+                              )
+                            : read_flags.mark_dm_as_read(
+                                  state,
+                                  conversation.user_ids,
+                              ));
+                    }}
+                >
+                    {unread}
+                </button>
+            )}
+        </div>
     );
 }

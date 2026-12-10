@@ -15,10 +15,12 @@ function encode_params(params: Record<string, ParamValue>): URLSearchParams {
 
 export class ApiError extends Error {
     status: number;
+    data: unknown;
 
     constructor(status: number, data: unknown) {
         super(`${status} ${JSON.stringify(data)}`);
         this.status = status;
+        this.data = data;
     }
 }
 

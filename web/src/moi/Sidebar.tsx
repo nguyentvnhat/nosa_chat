@@ -14,6 +14,7 @@ import {
 import {topic_name} from "./conversation.ts";
 import {count_unread, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import * as read_flags from "./read_flags.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
 import type {State, Subscription, Topic} from "./store.ts";
@@ -156,6 +157,34 @@ function SectionHeader({
     );
 }
 
+// Like the old web app's channel and topic menus, offers to mark the
+// messages as read when some are unread, and as unread otherwise.
+function ReadFlagsMenuItem({
+    has_unread,
+    mark_as_read,
+    mark_as_unread,
+}: {
+    has_unread: boolean;
+    mark_as_read: () => Promise<void>;
+    mark_as_unread: () => Promise<void>;
+}) {
+    return (
+        <button
+            className="moi-srow moi-menu-item"
+            type="button"
+            role="menuitem"
+            onClick={() => {
+                void (has_unread ? mark_as_read() : mark_as_unread());
+            }}
+        >
+            <Icon name={has_unread ? "checks" : "mail"} />
+            <span className="moi-srow-name">
+                {t(has_unread ? "mark_all_read" : "mark_all_unread")}
+            </span>
+        </button>
+    );
+}
+
 function ChannelRow({
     subscription,
     route,
@@ -173,40 +202,63 @@ function ChannelRow({
         unread.count > 0 && !unread.faded ? "unread" : "",
         subscription.is_muted ? "muted" : "",
     ];
+    const has_unread = state.unread
+        .values()
+        .some(
+            (c) =>
+                c.type === "channel" && c.stream_id === subscription.stream_id,
+        );
     return (
         <div>
-            <a
-                className={classes.join(" ").trim()}
-                href={route_hash({
-                    view: "channel",
-                    stream_id: subscription.stream_id,
-                })}
-            >
-                {subscription.invite_only ? (
-                    <span className="moi-hash">
-                        <Icon name="lock" size={16} />
-                    </span>
-                ) : (
-                    <span className="moi-hash">#</span>
-                )}
-                <span className="moi-srow-name">{subscription.name}</span>
-                <span className="moi-srow-end">
-                    {unread.mention !== "none" && (
-                        <span
-                            className={`moi-at${unread.mention === "muted" ? " faded" : ""}`}
-                            aria-label={t("has_mentions")}
-                        >
-                            @
+            <div className="moi-row-wrap">
+                <a
+                    className={classes.join(" ").trim()}
+                    href={route_hash({
+                        view: "channel",
+                        stream_id: subscription.stream_id,
+                    })}
+                >
+                    {subscription.invite_only ? (
+                        <span className="moi-hash">
+                            <Icon name="lock" size={16} />
                         </span>
+                    ) : (
+                        <span className="moi-hash">#</span>
                     )}
-                    <span className={unread.faded ? "faded" : undefined}>
-                        <UnreadCount
-                            count={unread.count}
-                            masked={unread.masked}
-                        />
+                    <span className="moi-srow-name">{subscription.name}</span>
+                    <span className="moi-srow-end">
+                        {unread.mention !== "none" && (
+                            <span
+                                className={`moi-at${unread.mention === "muted" ? " faded" : ""}`}
+                                aria-label={t("has_mentions")}
+                            >
+                                @
+                            </span>
+                        )}
+                        <span className={unread.faded ? "faded" : undefined}>
+                            <UnreadCount
+                                count={unread.count}
+                                masked={unread.masked}
+                            />
+                        </span>
                     </span>
-                </span>
-            </a>
+                </a>
+                <Menu label={t("channel_actions")} className="moi-row-menu">
+                    <ReadFlagsMenuItem
+                        has_unread={has_unread}
+                        mark_as_read={async () =>
+                            read_flags.mark_channel_as_read(
+                                subscription.stream_id,
+                            )
+                        }
+                        mark_as_unread={async () =>
+                            read_flags.mark_channel_as_unread(
+                                subscription.stream_id,
+                            )
+                        }
+                    />
+                </Menu>
+            </div>
             {is_open && (
                 <ChannelTopics
                     stream_id={subscription.stream_id}
@@ -468,20 +520,41 @@ function ChannelTopics({
                     unread > 0 ? "unread" : "",
                 ];
                 return (
-                    <a
-                        key={topic.name}
-                        className={classes.join(" ").trim()}
-                        href={route_hash({
-                            view: "channel",
-                            stream_id,
-                            topic: topic.name,
-                        })}
-                    >
-                        <span className="moi-sub-name">
-                            {topic_name(topic.name)}
-                        </span>
-                        <UnreadCount count={unread} />
-                    </a>
+                    <div key={topic.name} className="moi-row-wrap">
+                        <a
+                            className={classes.join(" ").trim()}
+                            href={route_hash({
+                                view: "channel",
+                                stream_id,
+                                topic: topic.name,
+                            })}
+                        >
+                            <span className="moi-sub-name">
+                                {topic_name(topic.name)}
+                            </span>
+                            <UnreadCount count={unread} />
+                        </a>
+                        <Menu
+                            label={t("topic_actions")}
+                            className="moi-row-menu"
+                        >
+                            <ReadFlagsMenuItem
+                                has_unread={unread > 0}
+                                mark_as_read={async () =>
+                                    read_flags.mark_topic_as_read(
+                                        stream_id,
+                                        topic.name,
+                                    )
+                                }
+                                mark_as_unread={async () =>
+                                    read_flags.mark_topic_as_unread(
+                                        stream_id,
+                                        topic.name,
+                                    )
+                                }
+                            />
+                        </Menu>
+                    </div>
                 );
             })}
         </div>

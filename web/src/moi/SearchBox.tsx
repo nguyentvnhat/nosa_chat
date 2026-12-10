@@ -4,16 +4,7 @@ import {Icon} from "./Icon.tsx";
 import {t} from "./i18n.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
-
-const is_mac = navigator.userAgent.includes("Mac");
-
-function is_typing_target(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-            ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-    );
-}
+import {is_mac, is_typing_target} from "./shortcuts.ts";
 
 export function SearchBox({route}: {route: Route}) {
     const route_query = route.view === "search" ? route.query : "";

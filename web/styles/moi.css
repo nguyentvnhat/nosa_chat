@@ -600,8 +600,26 @@ body {
 /* Chat area */
 
 .moi-chat {
+    position: relative;
     min-width: 0;
     background-color: var(--moi-chat-bg);
+}
+
+/* Like the pills in the message list, raised above it. */
+.moi-feedback {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 8px 16px;
+    border: 1px solid var(--moi-border);
+    border-radius: 18px;
+    background-color: var(--moi-surface);
+    box-shadow: var(--moi-shadow-lg);
+    font-size: 14px;
+    transform: translateX(-50%);
 }
 
 .moi-panel {

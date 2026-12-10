@@ -10,6 +10,7 @@ import {Sidebar} from "./Sidebar.tsx";
 import {set_language, t} from "./i18n.ts";
 import * as presence from "./presence.ts";
 import {useRoute} from "./route.ts";
+import {useFeedback, useKeyboardShortcuts} from "./shortcuts.ts";
 import * as store from "./store.ts";
 
 type LoadStatus = "loading" | "ready" | "error";
@@ -17,6 +18,8 @@ type LoadStatus = "loading" | "ready" | "error";
 export function App() {
     const [status, setStatus] = useState<LoadStatus>("loading");
     const route = useRoute();
+    const feedback = useFeedback();
+    useKeyboardShortcuts();
 
     useEffect(() => {
         void (async () => {
@@ -61,6 +64,11 @@ export function App() {
                             route={route}
                         />
                     )}
+                {feedback !== undefined && (
+                    <div className="moi-feedback" role="status">
+                        <strong>{feedback.title}</strong> {feedback.text}
+                    </div>
+                )}
             </main>
         </div>
     );

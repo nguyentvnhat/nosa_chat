@@ -61,6 +61,8 @@ const register_schema = z.object({
         web_stream_unreads_count_display_policy: z.number(),
         web_left_sidebar_show_channel_folders: z.boolean(),
         presence_enabled: z.boolean(),
+        web_escape_navigates_to_home_view: z.boolean(),
+        web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
     }),
     realm_users: z.array(user_schema),
     cross_realm_bots: z.array(user_schema),
@@ -198,6 +200,8 @@ export type State = {
     demote_inactive_streams: number;
     web_stream_unreads_count_display_policy: number;
     web_left_sidebar_show_channel_folders: boolean;
+    web_escape_navigates_to_home_view: boolean;
+    web_home_view: "inbox" | "recent_topics" | "all_messages";
     users: Map<number, User>;
     subscriptions: Subscription[];
     channel_folders: Map<number, ChannelFolder>;
@@ -273,12 +277,20 @@ export function message_conversation(message: Message, my_user_id: number): Conv
 }
 
 // Values of a topic's visibility_policy in the API.
-const TOPIC_MUTED = 1;
-const TOPIC_UNMUTED = 2;
-const TOPIC_FOLLOWED = 3;
+export const TOPIC_MUTED = 1;
+export const TOPIC_UNMUTED = 2;
+export const TOPIC_FOLLOWED = 3;
 
 function user_topic_key(stream_id: number, topic: string): string {
     return `${stream_id}:${topic}`;
+}
+
+export function topic_visibility_policy(state: State, stream_id: number, topic: string): number {
+    return state.user_topics.get(user_topic_key(stream_id, topic)) ?? 0;
+}
+
+export function is_channel_muted(state: State, stream_id: number): boolean {
+    return state.subscriptions.find((s) => s.stream_id === stream_id)?.is_muted ?? false;
 }
 
 // Whether the conversation's messages appear in the combined feed and
@@ -288,12 +300,8 @@ export function is_unmuted_conversation(state: State, conversation: Conversation
     if (conversation.type === "dm") {
         return true;
     }
-    const policy = state.user_topics.get(
-        user_topic_key(conversation.stream_id, conversation.topic),
-    );
-    const channel_muted =
-        state.subscriptions.find((s) => s.stream_id === conversation.stream_id)?.is_muted ?? false;
-    if (channel_muted) {
+    const policy = topic_visibility_policy(state, conversation.stream_id, conversation.topic);
+    if (is_channel_muted(state, conversation.stream_id)) {
         return policy === TOPIC_UNMUTED || policy === TOPIC_FOLLOWED;
     }
     return policy !== TOPIC_MUTED;
@@ -642,6 +650,8 @@ export async function load(): Promise<State> {
         web_left_sidebar_show_channel_folders:
             data.user_settings.web_left_sidebar_show_channel_folders,
         presence_enabled: data.user_settings.presence_enabled,
+        web_escape_navigates_to_home_view: data.user_settings.web_escape_navigates_to_home_view,
+        web_home_view: data.user_settings.web_home_view,
         presences: new Map(
             Object.entries(data.presences).map(([user_id, presence]) => [
                 Number(user_id),

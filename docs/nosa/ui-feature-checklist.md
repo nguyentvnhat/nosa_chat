@@ -34,7 +34,7 @@ file này theo.
   chỉ là sửa khai báo đường dẫn rồi deploy như thường, không chuyển dữ
   liệu.
 - Không sửa API và logic backend của Zulip. Chỉ thêm khai báo đường dẫn
-  trong `zproject/urls.py` cho `/moi/` và `/cai-dat`.
+  trong `zproject/urls.py` cho `/moi/`, `/cai-dat` và `/huong-dan`.
 - Cài đặt cá nhân và tổ chức: trước mắt dùng lại trang cài đặt cũ ở
   `/cai-dat` (ẩn sidebar và khung chat cũ, chỉnh CSS cho giống giao diện
   React). Viết lại bằng React hay không sẽ quyết sau.
@@ -73,36 +73,50 @@ file này theo.
 - Dùng ngay cho cả team khi đủ điều kiện ở mục 7, không có giai đoạn
   dùng thử song song.
 - Làm theo thứ tự mục trong file này; cứ 3–4 việc xong thì dừng báo.
+- Trang hướng dẫn cho người dùng ở `/huong-dan` (không cần đăng nhập):
+  bên trái là danh sách tính năng, bên phải là hướng dẫn kèm ảnh chụp
+  màn hình. Viết tiếng Việt đơn giản, dễ hiểu, để gửi thẳng cho người
+  dùng đọc.
 
 Cách dùng: mỗi dòng là một việc, tick `[x]` khi xong và đã kiểm tra
 trên giao diện (máy tính và điện thoại). Dòng ghi **[Không đổi]** là
 server tự lo, chỉ cần kiểm tra vẫn chạy. Mọi dòng còn lại phải làm lại
 trong React với hành vi y như bản cũ.
 
+Mỗi khi xong một dòng, trong cùng việc đó:
+
+1. Tick `[x]` dòng đó trong file này.
+2. Cập nhật trang `/huong-dan` (`web/src/huong_dan/content.ts`): thêm
+   hoặc sửa mục của tính năng, viết như nói với người không rành máy
+   tính (bấm vào đâu, thấy gì, dùng để làm gì), câu ngắn, không dùng từ
+   kỹ thuật.
+3. Chụp lại ảnh minh họa bằng `tools/nosa/guide-screenshots.cjs` (thêm
+   ảnh mới vào script nếu cần) và commit ảnh cùng nội dung.
+
 ## 1. Tính năng chat của web Zulip
 
 ### Điều hướng
 
-- [ ] Hộp thư, hội thoại gần đây — `/register`, `GET /messages`
-- [ ] Lượt nhắc đến, tin gắn sao — `GET /messages` (is:mentioned, is:starred)
-- [ ] Bảng tin tổng hợp, xem theo cảm xúc — `GET /messages`
-- [ ] Danh sách nhóm, tin nhắn riêng, số chưa đọc — `/register` + events
-- [ ] Thư mục nhóm (channel folders) — `/channel_folders`
+- [x] Hộp thư, hội thoại gần đây — `/register`, `GET /messages`
+- [x] Lượt nhắc đến, tin gắn sao — `GET /messages` (is:mentioned, is:starred)
+- [x] Bảng tin tổng hợp, xem theo cảm xúc — `GET /messages`
+- [x] Danh sách nhóm, tin nhắn riêng, số chưa đọc — `/register` + events
+- [x] Thư mục nhóm (channel folders) — `/channel_folders`
 - [ ] Ghim mục vào sidebar (navigation views) — `/navigation_views`
-- [ ] Danh sách người, chấm online — `POST /users/me/presence`, `/realm/presence`
-- [ ] Tìm kiếm cơ bản — `GET /messages` (narrow)
-- [ ] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)
-- [ ] Phím tắt: bộ cơ bản
-- [ ] Đánh dấu đã đọc cả nhóm/chủ đề — `POST /messages/flags/narrow`
+- [x] Danh sách người, chấm online — `POST /users/me/presence`, `/realm/presence`
+- [x] Tìm kiếm cơ bản — `GET /messages` (narrow)
+- [x] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)
+- [x] Phím tắt: bộ cơ bản
+- [x] Đánh dấu đã đọc cả nhóm/chủ đề — `POST /messages/flags/narrow`
 
 ### Soạn tin
 
-- [ ] Gửi vào nhóm, chủ đề, tin riêng, nhóm riêng — `POST /messages`
-- [ ] Gợi ý khi gõ @người, @nhóm, #nhóm, :emoji: — `/register`, `/users/me/{id}/topics`
-- [ ] Lệnh /poll, /todo — `POST /messages`
+- [x] Gửi vào nhóm, chủ đề, tin riêng, nhóm riêng — `POST /messages`
+- [x] Gợi ý khi gõ @người, @nhóm, #nhóm, :emoji: — `/register`, `/users/me/{id}/topics`
+- [x] Lệnh /poll, /todo — `POST /messages`
 - [ ] Lệnh gạch chéo khác (/me, /dark…)
-- [ ] Xem trước markdown, nút định dạng (Aa) — `POST /messages/render`
-- [ ] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
+- [x] Xem trước markdown, nút định dạng (Aa) — `POST /messages/render`
+- [x] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
 - [ ] Bản nháp — `/drafts`
 - [ ] Hẹn giờ gửi, nhắc lại tin — `/scheduled_messages`, `/reminders`
 - [ ] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
@@ -147,7 +161,7 @@ trong React với hành vi y như bản cũ.
 
 - [ ] Trạng thái (emoji + lời), ẩn online — `POST /users/me/status`, `PATCH /settings`
 - [ ] Thẻ hồ sơ người dùng (kể cả trường tùy chỉnh) — `GET /users/{id}`, `/realm/profile_fields`
-- [ ] Avatar chữ cái cho người chưa có ảnh (vẽ phía giao diện)
+- [x] Avatar chữ cái cho người chưa có ảnh (vẽ phía giao diện)
 - [ ] Mời người dùng, link mời — `/invites`, `/invites/multiuse`
 - [ ] Cỡ chữ, độ rộng, giãn dòng (không làm chế độ tối)
 - [ ] Khách xem nhóm công khai không cần đăng nhập
@@ -253,6 +267,7 @@ nên không đổi.
 - [ ] Bộ biến màu, font Be Vietnam Pro dùng chung cho React (chat, `/viec`) và `/cai-dat`
 - [ ] PWA: manifest, biểu tượng, cài lên màn hình điện thoại
 - [ ] Giao diện điện thoại kiểu app: một cột, thanh tab dưới, vuốt quay lại, bàn phím không che ô soạn
+- [ ] Trang hướng dẫn `/huong-dan`: danh sách tính năng bên trái, hướng dẫn có ảnh bên phải, dùng được trên điện thoại; đủ mục cho mọi tính năng đã làm
 - [ ] Tên tiếng Việt cho bot hệ thống vẫn đúng [Không đổi]
 
 ## 6b. Đăng nhập và tài khoản

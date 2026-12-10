@@ -7,10 +7,11 @@ import {MessageView} from "./MessageView.tsx";
 import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
 import {Sidebar} from "./Sidebar.tsx";
+import {useFeedback} from "./feedback.ts";
 import {set_language, t} from "./i18n.ts";
 import * as presence from "./presence.ts";
 import {useRoute} from "./route.ts";
-import {useFeedback, useKeyboardShortcuts} from "./shortcuts.ts";
+import {useKeyboardShortcuts} from "./shortcuts.ts";
 import * as store from "./store.ts";
 
 type LoadStatus = "loading" | "ready" | "error";

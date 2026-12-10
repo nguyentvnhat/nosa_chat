@@ -2,9 +2,10 @@
 // conversations. Shortcuts that act on the selected message or the
 // compose box come with those features.
 
-import {useEffect, useSyncExternalStore} from "react";
+import {useEffect} from "react";
 
 import {channel_sections, load_collapsed_sections} from "./channel_sections.ts";
+import {show_feedback} from "./feedback.ts";
 import {t} from "./i18n.ts";
 import type {ChannelInfo} from "./next_unread.ts";
 import {channel_topic_names, get_next_topic, get_next_unread_dm} from "./next_unread.ts";
@@ -19,41 +20,6 @@ export function is_typing_target(target: EventTarget | null): boolean {
     return (
         target instanceof HTMLElement &&
         (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
-    );
-}
-
-// The old web app's feedback widget: a short message that hides
-// itself, like "You're done!" when there is no next unread topic.
-export type Feedback = {title: string; text: string};
-const FEEDBACK_SECONDS = 4;
-let feedback: Feedback | undefined;
-let feedback_timer: ReturnType<typeof setTimeout> | undefined;
-const feedback_listeners = new Set<() => void>();
-
-function set_feedback(value: Feedback | undefined): void {
-    feedback = value;
-    for (const listener of feedback_listeners) {
-        listener();
-    }
-}
-
-export function show_feedback(value: Feedback): void {
-    clearTimeout(feedback_timer);
-    set_feedback(value);
-    feedback_timer = setTimeout(() => {
-        set_feedback(undefined);
-    }, FEEDBACK_SECONDS * 1000);
-}
-
-export function useFeedback(): Feedback | undefined {
-    return useSyncExternalStore(
-        (listener) => {
-            feedback_listeners.add(listener);
-            return () => {
-                feedback_listeners.delete(listener);
-            };
-        },
-        () => feedback,
     );
 }
 

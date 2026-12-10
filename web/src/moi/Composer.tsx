@@ -44,8 +44,9 @@ export function Composer({target}: {target: ComposeTarget}) {
     const [completion, setCompletion] = useState<Completion>();
     const [selected, setSelected] = useState(0);
     const [completion_topics, setCompletionTopics] = useState<string[]>([]);
-    // Where to put the cursor after a suggestion is chosen.
-    const next_cursor = useRef<number | undefined>(undefined);
+    // What to select after a suggestion is chosen: the command's
+    // placeholder, or nothing, with the cursor after the suggestion.
+    const next_selection = useRef<[number, number] | undefined>(undefined);
     const choose_topic =
         target.type === "channel" && target.topic === undefined;
     const stream_id = target.type === "channel" ? target.stream_id : undefined;
@@ -69,12 +70,9 @@ export function Composer({target}: {target: ComposeTarget}) {
         if (textarea !== null) {
             textarea.style.height = "auto";
             textarea.style.height = `${textarea.scrollHeight}px`;
-            if (next_cursor.current !== undefined) {
-                textarea.setSelectionRange(
-                    next_cursor.current,
-                    next_cursor.current,
-                );
-                next_cursor.current = undefined;
+            if (next_selection.current !== undefined) {
+                textarea.setSelectionRange(...next_selection.current);
+                next_selection.current = undefined;
             }
         }
     }, [content]);
@@ -133,7 +131,11 @@ export function Composer({target}: {target: ComposeTarget}) {
             completion.kind === "silent_mention",
         );
         const cursor = textarea.selectionStart;
-        next_cursor.current = completion.start + replacement.length;
+        const end = completion.start + replacement.length;
+        next_selection.current =
+            suggestion.type === "slash"
+                ? [end - suggestion.placeholder.length, end]
+                : [end, end];
         setContent(
             content.slice(0, completion.start) +
                 replacement +

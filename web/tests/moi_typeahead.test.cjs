@@ -30,6 +30,9 @@ run_test("get_completion", () => {
     assert.deepEqual(get_completion("@_bu"), {start: 0, kind: "silent_mention", query: "bu"});
     assert.deepEqual(get_completion("(#kin"), {start: 1, kind: "channel", query: "kin"});
     assert.deepEqual(get_completion("ok :smi"), {start: 3, kind: "emoji", query: "smi"});
+    assert.deepEqual(get_completion("/po"), {start: 0, kind: "slash", query: "po"});
+    assert.equal(get_completion("hi /po"), undefined);
+    assert.equal(get_completion("/poll x"), undefined);
     assert.deepEqual(get_completion("@Lê Thu"), {start: 0, kind: "mention", query: "Lê Thu"});
     assert.deepEqual(get_completion("#**Kinh doanh** >gi"), {
         start: 0,
@@ -67,6 +70,8 @@ run_test("get_suggestions", () => {
         "chung",
     ]);
     assert.deepEqual(names({kind: "emoji", query: "uwa"}), ["uway"]);
+    assert.deepEqual(names({kind: "slash", query: ""}), ["me", "poll", "todo"]);
+    assert.deepEqual(names({kind: "slash", query: "t"}), ["todo"]);
     assert.ok(names({kind: "emoji", query: "smile"}).includes("smile"));
 });
 
@@ -85,4 +90,8 @@ run_test("completion_text", () => {
         "#**Kinh doanh>chung** ",
     );
     assert.equal(completion_text(state, {type: "emoji", name: "smile"}, false), ":smile: ");
+    assert.equal(
+        completion_text(state, {type: "slash", name: "poll", placeholder: "Question"}, false),
+        "/poll Question",
+    );
 });

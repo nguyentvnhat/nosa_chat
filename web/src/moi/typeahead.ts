@@ -1,10 +1,11 @@
 // Suggestions while typing in the compose box, following the old web
 // app's composebox_typeahead: "@" mentions users, user groups and
-// everyone, "#" links channels and then their topics, and ":" inserts
-// emoji.
+// everyone, "#" links channels and then their topics, ":" inserts
+// emoji, and "/" at the start of a message picks a command.
 
 import emoji_codes from "../../../static/generated/emoji/emoji_codes.json";
 
+import {t} from "./i18n.ts";
 import type {State} from "./store.ts";
 
 const emoji_names: string[] = emoji_codes.names;
@@ -20,12 +21,13 @@ export type Suggestion =
     | {type: "wildcard"; name: string}
     | {type: "channel"; stream_id: number; name: string}
     | {type: "topic"; stream_name: string; topic: string}
-    | {type: "emoji"; name: string; codepoint?: string; url?: string};
+    | {type: "emoji"; name: string; codepoint?: string; url?: string}
+    | {type: "slash"; name: string; info: string; placeholder: string};
 
 // The text being completed: from `start` up to the cursor.
 export type Completion = {
     start: number;
-    kind: "mention" | "silent_mention" | "channel" | "topic" | "emoji";
+    kind: "mention" | "silent_mention" | "channel" | "topic" | "emoji" | "slash";
     query: string;
     stream_name?: string;
 };
@@ -43,6 +45,12 @@ export function get_completion(text: string): Completion | undefined {
             query: topic_match[2]!,
             stream_name: topic_match[1]!,
         };
+    }
+    // The server turns messages starting with "/poll" or "/todo" into
+    // widgets, and renders "/me" messages as actions.
+    const slash_match = /^\/(\S*)$/.exec(text);
+    if (slash_match !== null) {
+        return {start: 0, kind: "slash", query: slash_match[1]!};
     }
     const min = Math.max(0, text.length - MAX_LOOKBACK);
     for (let i = text.length - 1; i >= min; i -= 1) {
@@ -167,6 +175,31 @@ export function get_suggestions(
                 .filter((topic) => query === "" || match_rank(topic, query) !== undefined)
                 .slice(0, MAX_SUGGESTIONS)
                 .map((topic) => ({type: "topic", stream_name: completion.stream_name!, topic}));
+        case "slash":
+            return best_matches(
+                [
+                    {
+                        type: "slash",
+                        name: "me",
+                        info: t("slash_me"),
+                        placeholder: t("slash_me_placeholder"),
+                    },
+                    {
+                        type: "slash",
+                        name: "poll",
+                        info: t("slash_poll"),
+                        placeholder: t("slash_poll_placeholder"),
+                    },
+                    {
+                        type: "slash",
+                        name: "todo",
+                        info: t("slash_todo"),
+                        placeholder: t("slash_todo_placeholder"),
+                    },
+                ],
+                (suggestion) => suggestion.name,
+                query,
+            );
         default: {
             const emoji: Suggestion[] = [
                 ...state.realm_emoji
@@ -215,6 +248,8 @@ export function completion_text(state: State, suggestion: Suggestion, silent: bo
             return `#**${suggestion.name}** `;
         case "topic":
             return `#**${suggestion.stream_name}>${suggestion.topic}** `;
+        case "slash":
+            return `/${suggestion.name} ${suggestion.placeholder}`;
         default:
             return `:${suggestion.name}: `;
     }

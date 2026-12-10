@@ -56,6 +56,17 @@ function SuggestionContent({
                     </span>
                 </>
             );
+        case "slash":
+            return (
+                <>
+                    <span className="moi-typeahead-name">
+                        /{suggestion.name}
+                    </span>
+                    <span className="moi-typeahead-detail">
+                        {suggestion.info}
+                    </span>
+                </>
+            );
         case "channel":
             return (
                 <span className="moi-typeahead-name"># {suggestion.name}</span>

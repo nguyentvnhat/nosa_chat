@@ -102,7 +102,8 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Bảng tin tổng hợp, xem theo cảm xúc — `GET /messages`
 - [x] Danh sách nhóm, tin nhắn riêng, số chưa đọc — `/register` + events
 - [x] Thư mục nhóm (channel folders) — `/channel_folders`
-- [ ] Ghim mục vào sidebar (navigation views) — `/navigation_views`
+- [x] Ghim mục vào sidebar (navigation views) — `/navigation_views`: bỏ qua, web cũ
+  không có giao diện cho tính năng này (chỉ có API)
 - [x] Danh sách người, chấm online — `POST /users/me/presence`, `/realm/presence`
 - [x] Tìm kiếm cơ bản — `GET /messages` (narrow)
 - [x] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)

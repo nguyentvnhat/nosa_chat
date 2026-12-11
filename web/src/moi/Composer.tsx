@@ -40,6 +40,7 @@ import {is_mac} from "./shortcuts.ts";
 import * as store from "./store.ts";
 import type {Completion, Suggestion} from "./typeahead.ts";
 import {completion_text, get_completion, get_suggestions} from "./typeahead.ts";
+import * as typing from "./typing.ts";
 import type {UploadCallbacks} from "./upload.ts";
 import {contains_folder, create_uploader} from "./upload.ts";
 import {
@@ -188,6 +189,13 @@ export function Composer({target}: {target: ComposeTarget}) {
             preview_ref.current?.focus();
         }
     }, [in_preview]);
+    // Leaving the conversation stops the typing notification.
+    useEffect(
+        () => () => {
+            typing.stop(state);
+        },
+        [],
+    );
     // The view gives each conversation its own compose box, so the
     // target does not change.
     useEffect(() => {
@@ -685,6 +693,7 @@ export function Composer({target}: {target: ComposeTarget}) {
                 );
             }
             setContent("");
+            typing.stop(state);
             setUnscheduledTimestamp(undefined);
             setScheduled(undefined);
             if (in_preview) {
@@ -715,6 +724,7 @@ export function Composer({target}: {target: ComposeTarget}) {
             const id = await schedule_message(target, topic, content, send_at);
             setScheduled({id, content, timestamp: send_at, moved_to_earliest});
             setContent("");
+            typing.stop(state);
             setUnscheduledTimestamp(undefined);
             if (in_preview) {
                 hide_preview();
@@ -1109,6 +1119,12 @@ export function Composer({target}: {target: ComposeTarget}) {
                     onChange={(event) => {
                         setContent(event.target.value);
                         update_completion(event.target);
+                        typing.update(
+                            state,
+                            event.target.value.trim() === ""
+                                ? null
+                                : typing.compose_recipient(target, topic),
+                        );
                     }}
                     onSelect={(event) => {
                         update_completion(event.currentTarget);

@@ -1,6 +1,8 @@
 import * as z from "zod/mini";
 
 import {api_get, api_post} from "./api.ts";
+import type {TypingSettings} from "./typing.ts";
+import * as typing from "./typing.ts";
 
 const user_schema = z.object({
     user_id: z.number(),
@@ -109,6 +111,9 @@ const register_schema = z.object({
     server_timestamp: z.number(),
     server_presence_ping_interval_seconds: z.number(),
     server_presence_offline_threshold_seconds: z.number(),
+    server_typing_started_wait_period_milliseconds: z.number(),
+    server_typing_stopped_wait_period_milliseconds: z.number(),
+    server_typing_started_expiry_period_milliseconds: z.number(),
     user_settings: z.object({
         default_language: z.string(),
         emojiset: z.string(),
@@ -121,6 +126,8 @@ const register_schema = z.object({
         enter_sends: z.boolean(),
         web_mark_read_on_scroll_policy: z.number(),
         web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
+        send_private_typing_notifications: z.boolean(),
+        send_stream_typing_notifications: z.boolean(),
     }),
     realm_users: z.array(user_schema),
     realm_user_groups: z.array(user_group_schema),
@@ -301,6 +308,16 @@ const event_schema = z.discriminatedUnion("type", [
             z.object({name: z.optional(z.string()), deactivated: z.optional(z.boolean())}),
         ),
     }),
+    z.object({
+        type: z.literal("typing"),
+        id: z.number(),
+        op: z.enum(["start", "stop"]),
+        message_type: z.enum(["direct", "stream"]),
+        sender: z.object({user_id: z.number()}),
+        recipients: z.optional(z.array(z.object({user_id: z.number()}))),
+        stream_id: z.optional(z.number()),
+        topic: z.optional(z.string()),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -375,6 +392,7 @@ export type State = {
     recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
     scheduled_messages: Map<number, ScheduledMessage>;
     saved_snippets: Map<number, SavedSnippet>;
+    typing: TypingSettings;
 };
 
 type MessageListener = (message: Message) => void;
@@ -622,9 +640,43 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "user_settings": {
-            if (event.property === "enter_sends" && typeof event.value === "boolean") {
-                state.enter_sends = event.value;
-                notify();
+            if (typeof event.value !== "boolean") {
+                break;
+            }
+            switch (event.property) {
+                case "enter_sends":
+                    state.enter_sends = event.value;
+                    notify();
+                    break;
+                case "send_private_typing_notifications":
+                case "send_stream_typing_notifications":
+                    state.typing[event.property] = event.value;
+                    break;
+                case "receives_typing_notifications":
+                    if (!event.value) {
+                        typing.clear();
+                    }
+                    break;
+            }
+            break;
+        }
+        case "typing": {
+            const {op, sender, recipients, stream_id, topic} = event;
+            if (event.message_type === "direct") {
+                typing.handle_event(
+                    {
+                        op,
+                        sender_id: sender.user_id,
+                        message_type: "direct",
+                        recipient_ids: (recipients ?? []).map((user) => user.user_id),
+                    },
+                    state.typing.started_expiry_period_ms,
+                );
+            } else if (stream_id !== undefined && topic !== undefined) {
+                typing.handle_event(
+                    {op, sender_id: sender.user_id, message_type: "stream", stream_id, topic},
+                    state.typing.started_expiry_period_ms,
+                );
             }
             break;
         }
@@ -967,6 +1019,7 @@ export async function load(): Promise<State> {
                 "saved_snippets",
                 "realm",
                 "user_group",
+                "typing",
                 "has_google_meet_token",
                 "has_webex_token",
                 "has_zoom_token",
@@ -1069,6 +1122,13 @@ export async function load(): Promise<State> {
             }),
         ),
         saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
+        typing: {
+            send_private_typing_notifications: data.user_settings.send_private_typing_notifications,
+            send_stream_typing_notifications: data.user_settings.send_stream_typing_notifications,
+            started_wait_period_ms: data.server_typing_started_wait_period_milliseconds,
+            stopped_wait_period_ms: data.server_typing_stopped_wait_period_milliseconds,
+            started_expiry_period_ms: data.server_typing_started_expiry_period_milliseconds,
+        },
         scheduled_messages: new Map(
             data.scheduled_messages.map((scheduled_message) => [
                 scheduled_message.scheduled_message_id,

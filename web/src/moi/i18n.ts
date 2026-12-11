@@ -168,6 +168,8 @@ const vi = {
     quote_message: "Trích dẫn tin nhắn",
     quote_said: "{sender} [đã nói]({url}):",
     quote_error: "Không trích dẫn được tin này. Hãy thử lại.",
+    user_typing: "{name} đang gõ…",
+    several_typing: "Một số người đang gõ…",
 };
 
 type MessageKey = keyof typeof vi;
@@ -338,6 +340,8 @@ const en: Record<MessageKey, string> = {
     quote_message: "Quote message",
     quote_said: "{sender} [said]({url}):",
     quote_error: "Could not quote this message. Please try again.",
+    user_typing: "{name} is typing…",
+    several_typing: "Several people are typing…",
 };
 
 let current_language = "vi";

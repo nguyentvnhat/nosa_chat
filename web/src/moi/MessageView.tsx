@@ -17,6 +17,7 @@ import {route_hash} from "./route.ts";
 import {parse_search} from "./search.ts";
 import type {Conversation, Message, State} from "./store.ts";
 import * as store from "./store.ts";
+import {MAX_TYPISTS_SHOWN, useTypists} from "./typing.ts";
 
 const MESSAGE_COUNT = 100;
 
@@ -130,6 +131,7 @@ export function MessageView({route}: {route: MessageListRoute}) {
     const [messages, setMessages] = useState<Message[] | undefined>();
     const [failed, setFailed] = useState(false);
     const list_ref = useRef<HTMLDivElement>(null);
+    const typists = useTypists(route, state.user_id);
 
     useEffect(() => {
         void (async () => {
@@ -366,6 +368,21 @@ export function MessageView({route}: {route: MessageListRoute}) {
                     );
                 })}
             </div>
+            {typists.length > 0 && (
+                <ul className="moi-typing" aria-live="polite">
+                    {typists.length > MAX_TYPISTS_SHOWN ? (
+                        <li>{t("several_typing")}</li>
+                    ) : (
+                        typists.map((user_id) => (
+                            <li key={user_id}>
+                                {t("user_typing", {
+                                    name: user_names(state, [user_id]),
+                                })}
+                            </li>
+                        ))
+                    )}
+                </ul>
+            )}
             {route.view === "channel" && (
                 <Composer
                     target={{

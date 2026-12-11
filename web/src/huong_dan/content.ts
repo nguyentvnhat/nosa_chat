@@ -369,6 +369,14 @@ export const groups: Group[] = [
                         type: "tip",
                         text: "Muốn xuống dòng mà không gửi, bấm `Shift` + `Enter`. Bạn có thể đổi cách này trong Cài đặt cá nhân.",
                     },
+                    {
+                        type: "text",
+                        text: "Khi ai đó đang gõ tin trong chủ đề hoặc cuộc nhắn riêng bạn đang mở, dòng chữ nhỏ **… đang gõ…** hiện ngay trên ô soạn tin. Người khác cũng thấy như vậy khi bạn đang gõ.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Không muốn người khác thấy bạn đang gõ? Vào Cài đặt cá nhân, mục **Bảo mật và tài khoản**, tắt hai ô **Cho phép người nhận thấy khi một người dùng đang nhập tin nhắn riêng** và **… trong nhóm**.",
+                    },
                 ],
             },
             {

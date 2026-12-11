@@ -973,6 +973,15 @@ body {
     text-align: right;
 }
 
+.moi-typing {
+    flex: none;
+    margin: 0;
+    padding: 0 20px 6px;
+    color: var(--moi-muted);
+    font-size: 12px;
+    list-style: none;
+}
+
 /* Compose box */
 
 .moi-composer {

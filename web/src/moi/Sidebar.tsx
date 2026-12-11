@@ -562,7 +562,14 @@ function ChannelTopics({
 }
 
 type NavigationView = {
-    view: "inbox" | "recent" | "feed" | "mentions" | "reactions" | "starred";
+    view:
+        | "inbox"
+        | "recent"
+        | "feed"
+        | "mentions"
+        | "reactions"
+        | "starred"
+        | "scheduled";
     icon: IconName;
     name: string;
     count: number;
@@ -625,6 +632,19 @@ function navigation_views(state: State): NavigationView[] {
             quiet: true,
             in_condensed: true,
         },
+        // As in the old web app, only shown while there are some.
+        ...(state.scheduled_messages.size > 0
+            ? [
+                  {
+                      view: "scheduled" as const,
+                      icon: "clock" as const,
+                      name: t("scheduled_messages"),
+                      count: state.scheduled_messages.size,
+                      quiet: true,
+                      in_condensed: false,
+                  },
+              ]
+            : []),
     ];
 }
 

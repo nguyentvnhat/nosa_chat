@@ -144,6 +144,15 @@ async function main() {
     await page.type(".moi-compose-input", "**Chốt** báo giá trước _thứ Sáu_");
     await shot("dinh-dang", ".moi-chat", {bottom: 300});
 
+    await open(channel_hash);
+    await page.type(".moi-compose-input", "Nhắc cả nhà: sáng mai họp giao ban lúc 9h.");
+    await page.click(".moi-send-more");
+    // The first plain item, after the two Enter choices, is "Schedule message".
+    await page.click('.moi-send-menu [role="menuitem"]');
+    await page.waitForSelector(".moi-send-menu .moi-popover-head");
+    await page.mouse.move(0, 0);
+    await shot("hen-gio", ".moi-chat", {bottom: 420});
+
     // A large file on a slow connection, so its progress shows.
     await open(channel_hash);
     const file = path.join(os.tmpdir(), "Bao gia Phuc An.pdf");

@@ -6,6 +6,7 @@ import {Inbox} from "./Inbox.tsx";
 import {MessageView} from "./MessageView.tsx";
 import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
+import {ScheduledMessages} from "./ScheduledMessages.tsx";
 import {Sidebar} from "./Sidebar.tsx";
 import {useFeedback} from "./feedback.ts";
 import {set_language, t} from "./i18n.ts";
@@ -57,9 +58,11 @@ export function App() {
                 {route.view === "inbox" && <Inbox />}
                 {route.view === "recent" && <RecentConversations />}
                 {route.view === "people" && <People />}
+                {route.view === "scheduled" && <ScheduledMessages />}
                 {route.view !== "inbox" &&
                     route.view !== "recent" &&
-                    route.view !== "people" && (
+                    route.view !== "people" &&
+                    route.view !== "scheduled" && (
                         <MessageView
                             key={JSON.stringify(route)}
                             route={route}

@@ -19,6 +19,17 @@ export function format_date_time(timestamp: number): string {
     return date.toLocaleDateString(locale(), {day: "numeric", month: "short"});
 }
 
+// A time with its date, like the old web app's scheduled message times.
+export function format_full_date_time(timestamp: number): string {
+    return new Date(timestamp * 1000).toLocaleString(locale(), {
+        weekday: "short",
+        day: "numeric",
+        month: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 // The label of the day separator above a message.
 export function format_day(timestamp: number): string {
     const date = new Date(timestamp * 1000);

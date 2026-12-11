@@ -11,6 +11,7 @@ import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
 import dinh_dang from "../../images/huong-dan/dinh-dang.webp";
 import goi_y from "../../images/huong-dan/goi-y.webp";
 import gui_file from "../../images/huong-dan/gui-file.webp";
+import hen_gio from "../../images/huong-dan/hen-gio.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
@@ -427,6 +428,46 @@ export const groups: Group[] = [
                             ["`Ctrl` + `Shift` + `L`", "Chèn link"],
                             ["`Alt` + `P`", "Xem trước / quay về sửa"],
                         ],
+                    },
+                ],
+            },
+            {
+                id: "hen-gio",
+                title: "Hẹn giờ gửi tin",
+                icon: "clock",
+                summary: "Soạn trước, để Uway Chat tự gửi vào giờ bạn chọn.",
+                blocks: [
+                    {type: "image", src: hen_gio, alt: "Menu hẹn giờ gửi tin"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Gõ tin vào ô soạn tin như bình thường.",
+                            "Bấm **mũi tên nhỏ** ngay cạnh nút **Gửi**.",
+                            "Chọn **Hẹn giờ gửi**, rồi chọn một giờ có sẵn (ví dụ **Ngày mai lúc 09:00**). Muốn giờ khác thì bấm **Tùy chọn thời gian…**, chọn ngày giờ rồi bấm **Hẹn giờ**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Tin chưa gửi ngay mà nằm chờ. Một dòng màu xanh báo giờ tin sẽ được gửi. Bấm **Hoàn tác** nếu đổi ý, chữ sẽ quay lại ô soạn.",
+                    },
+                    {
+                        type: "text",
+                        text: "Để xem các tin đang chờ, bấm **Tin hẹn giờ** ở thanh bên trái (chỉ hiện khi bạn có tin hẹn giờ). Ở đó bạn có thể:",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Bấm **hình cây bút** để sửa tin. Tin quay về ô soạn của cuộc trò chuyện đó và tạm thôi hẹn giờ. Sửa xong, bấm **Hẹn gửi lúc…** để hẹn lại đúng giờ cũ.",
+                            "Bấm **hình thùng rác** để xóa tin, tin sẽ không được gửi nữa.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Tin phải hẹn sau ít nhất 5 phút. Nếu chọn giờ sớm hơn, Uway Chat tự dời đến 5 phút sau.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Cũng trong menu mũi tên đó, bạn chọn được bấm `Enter` để gửi hay để xuống dòng.",
                     },
                 ],
             },

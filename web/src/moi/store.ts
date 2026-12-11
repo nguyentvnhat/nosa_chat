@@ -58,6 +58,22 @@ const presence_schema = z.object({
 
 const presences_schema = z.record(z.string(), presence_schema);
 
+const scheduled_message_schema = z.intersection(
+    z.object({
+        scheduled_message_id: z.number(),
+        content: z.string(),
+        rendered_content: z.string(),
+        scheduled_delivery_timestamp: z.number(),
+        failed: z.boolean(),
+    }),
+    z.discriminatedUnion("type", [
+        z.object({type: z.literal("private"), to: z.array(z.number())}),
+        z.object({type: z.literal("stream"), to: z.number(), topic: z.string()}),
+    ]),
+);
+
+export type ScheduledMessage = z.infer<typeof scheduled_message_schema>;
+
 const register_schema = z.object({
     queue_id: z.string(),
     last_event_id: z.number(),
@@ -91,6 +107,7 @@ const register_schema = z.object({
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
     channel_folders: z.array(channel_folder_schema),
+    scheduled_messages: z.array(scheduled_message_schema),
     recent_private_conversations: z.array(
         z.object({max_message_id: z.number(), user_ids: z.array(z.number())}),
     ),
@@ -193,6 +210,21 @@ const event_schema = z.discriminatedUnion("type", [
         id: z.number(),
         presences: presences_schema,
     }),
+    z.object({
+        type: z.literal("user_settings"),
+        id: z.number(),
+        op: z.literal("update"),
+        property: z.string(),
+        value: z.unknown(),
+    }),
+    z.object({
+        type: z.literal("scheduled_messages"),
+        id: z.number(),
+        op: z.enum(["add", "update", "remove"]),
+        scheduled_messages: z.optional(z.array(scheduled_message_schema)),
+        scheduled_message: z.optional(scheduled_message_schema),
+        scheduled_message_id: z.optional(z.number()),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -252,6 +284,7 @@ export type State = {
     // The newest message id of each direct message conversation, by
     // conversation key.
     recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
+    scheduled_messages: Map<number, ScheduledMessage>;
 };
 
 type MessageListener = (message: Message) => void;
@@ -461,6 +494,29 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             notify();
             break;
         }
+        case "user_settings": {
+            if (event.property === "enter_sends" && typeof event.value === "boolean") {
+                state.enter_sends = event.value;
+                notify();
+            }
+            break;
+        }
+        case "scheduled_messages": {
+            for (const scheduled_message of [
+                ...(event.scheduled_messages ?? []),
+                ...(event.scheduled_message === undefined ? [] : [event.scheduled_message]),
+            ]) {
+                state.scheduled_messages.set(
+                    scheduled_message.scheduled_message_id,
+                    scheduled_message,
+                );
+            }
+            if (event.op === "remove" && event.scheduled_message_id !== undefined) {
+                state.scheduled_messages.delete(event.scheduled_message_id);
+            }
+            notify();
+            break;
+        }
     }
 }
 
@@ -664,6 +720,7 @@ export async function load(): Promise<State> {
                 "recent_private_conversations",
                 "channel_folders",
                 "presence",
+                "scheduled_messages",
             ],
             event_types: [
                 "message",
@@ -673,6 +730,8 @@ export async function load(): Promise<State> {
                 "stream",
                 "channel_folder",
                 "presence",
+                "scheduled_messages",
+                "user_settings",
             ],
         }),
     );
@@ -753,6 +812,12 @@ export async function load(): Promise<State> {
                     {user_ids: conversation.user_ids, max_message_id},
                 ];
             }),
+        ),
+        scheduled_messages: new Map(
+            data.scheduled_messages.map((scheduled_message) => [
+                scheduled_message.scheduled_message_id,
+                scheduled_message,
+            ]),
         ),
     };
     void poll_events(data.queue_id, data.last_event_id);

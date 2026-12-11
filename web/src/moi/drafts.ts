@@ -4,7 +4,13 @@
 
 import type {ComposeTarget} from "./Composer.tsx";
 
-export type Draft = {content: string; topic: string};
+export type Draft = {
+    content: string;
+    topic: string;
+    // The time a message was scheduled for before the user unscheduled
+    // it to edit it.
+    unscheduled_timestamp?: number | undefined;
+};
 
 const drafts = new Map<string, Draft>();
 

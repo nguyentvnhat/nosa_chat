@@ -6,14 +6,23 @@ import {setFieldText} from "text-field-edit";
 import * as z from "zod/mini";
 
 import {Icon} from "./Icon.tsx";
+import {SendMenu} from "./SendMenu.tsx";
 import {Typeahead} from "./Typeahead.tsx";
 import {ApiError, api_post} from "./api.ts";
 import {channel_name, topic_name} from "./conversation.ts";
 import {get_draft, save_draft} from "./drafts.ts";
+import {format_full_date_time} from "./format.ts";
 import type {FormatType, TextState} from "./format_text.ts";
 import {format_text, indent_list} from "./format_text.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import {
+    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
+    delete_scheduled_message,
+    earliest_timestamp,
+    schedule_message,
+    scheduled_messages_for,
+} from "./scheduled.ts";
 import {is_mac} from "./shortcuts.ts";
 import * as store from "./store.ts";
 import type {Completion, Suggestion} from "./typeahead.ts";
@@ -112,6 +121,19 @@ export function Composer({target}: {target: ComposeTarget}) {
     // In a channel view, messages go to the empty topic ("general
     // chat") unless the user types another one.
     const [topic, setTopic] = useState(() => get_draft(target)?.topic ?? "");
+    // Set after unscheduling a message to edit it, to offer scheduling
+    // it again for the same time.
+    const [unscheduled_timestamp, setUnscheduledTimestamp] = useState(
+        () => get_draft(target)?.unscheduled_timestamp,
+    );
+    // The message just scheduled from this compose box, which can be
+    // unscheduled with "Undo".
+    const [scheduled, setScheduled] = useState<{
+        id: number;
+        content: string;
+        timestamp: number;
+        moved_to_earliest: boolean;
+    }>();
     const [topics, setTopics] = useState<store.Topic[]>([]);
     const [error, setError] = useState<string>();
     const [sending, setSending] = useState(false);
@@ -138,8 +160,8 @@ export function Composer({target}: {target: ComposeTarget}) {
     // The view gives each conversation its own compose box, so the
     // target does not change.
     useEffect(() => {
-        save_draft(target, {content, topic});
-    }, [content, topic]);
+        save_draft(target, {content, topic, unscheduled_timestamp});
+    }, [content, topic, unscheduled_timestamp]);
 
     const [uploads, setUploads] = useState<Upload[]>([]);
     const [upload_errors, setUploadErrors] = useState<UploadError[]>([]);
@@ -520,6 +542,8 @@ export function Composer({target}: {target: ComposeTarget}) {
                 );
             }
             setContent("");
+            setUnscheduledTimestamp(undefined);
+            setScheduled(undefined);
             if (in_preview) {
                 hide_preview();
             }
@@ -530,6 +554,51 @@ export function Composer({target}: {target: ComposeTarget}) {
             textarea_ref.current?.focus();
         }
     }
+
+    const can_send = !sending && uploads.length === 0 && content.trim() !== "";
+
+    async function schedule(timestamp: number): Promise<void> {
+        if (!can_send) {
+            return;
+        }
+        // As in the old web app, times too soon move to the earliest
+        // allowed time, with a note saying so.
+        const earliest = earliest_timestamp(new Date());
+        const moved_to_earliest = timestamp < earliest;
+        const send_at = Math.max(timestamp, earliest);
+        setSending(true);
+        setError(undefined);
+        try {
+            const id = await schedule_message(target, topic, content, send_at);
+            setScheduled({id, content, timestamp: send_at, moved_to_earliest});
+            setContent("");
+            setUnscheduledTimestamp(undefined);
+            if (in_preview) {
+                hide_preview();
+            }
+        } catch (schedule_error) {
+            setError(api_error_message(schedule_error) ?? t("schedule_error"));
+        } finally {
+            setSending(false);
+            textarea_ref.current?.focus();
+        }
+    }
+
+    async function undo_schedule(): Promise<void> {
+        if (scheduled === undefined) {
+            return;
+        }
+        try {
+            await delete_scheduled_message(scheduled.id);
+            setContent(scheduled.content);
+            setUnscheduledTimestamp(scheduled.timestamp);
+            setScheduled(undefined);
+        } catch (undo_error) {
+            setError(api_error_message(undo_error) ?? t("schedule_error"));
+        }
+    }
+
+    const scheduled_count = scheduled_messages_for(state, target, topic).length;
 
     return (
         <form
@@ -612,6 +681,57 @@ export function Composer({target}: {target: ComposeTarget}) {
                     </button>
                 </div>
             ))}
+            {scheduled !== undefined && (
+                <div className="moi-compose-notice" role="status">
+                    <span className="moi-compose-notice-text">
+                        {scheduled.moved_to_earliest &&
+                            `${t("minimum_delay_note", {
+                                minutes:
+                                    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS /
+                                    60,
+                            })} `}
+                        {t("message_scheduled", {
+                            time: format_full_date_time(scheduled.timestamp),
+                        })}{" "}
+                        <a href="#scheduled">{t("view_scheduled")}</a>
+                    </span>
+                    <button
+                        type="button"
+                        className="moi-compose-notice-button"
+                        onClick={() => {
+                            void undo_schedule();
+                        }}
+                    >
+                        {t("undo")}
+                    </button>
+                </div>
+            )}
+            {unscheduled_timestamp !== undefined && (
+                <div className="moi-compose-notice warning" role="status">
+                    <span className="moi-compose-notice-text">
+                        {t("message_unscheduled")}
+                    </span>
+                    <button
+                        type="button"
+                        className="moi-compose-notice-button"
+                        disabled={!can_send}
+                        onClick={() => {
+                            void schedule(unscheduled_timestamp);
+                        }}
+                    >
+                        {t("schedule_for", {
+                            time: format_full_date_time(unscheduled_timestamp),
+                        })}
+                    </button>
+                </div>
+            )}
+            {scheduled_count > 0 && scheduled === undefined && (
+                <div className="moi-compose-notice quiet">
+                    <a href="#scheduled">
+                        {t("scheduled_indicator", {count: scheduled_count})}
+                    </a>
+                </div>
+            )}
             {error !== undefined && (
                 <div className="moi-compose-error" role="alert">
                     {error}
@@ -876,16 +996,23 @@ export function Composer({target}: {target: ComposeTarget}) {
                         }
                     }}
                 />
-                <button
-                    className="moi-send"
-                    type="submit"
-                    disabled={
-                        sending || uploads.length > 0 || content.trim() === ""
-                    }
-                >
-                    <Icon name="send" size={17} />
-                    {t("send")}
-                </button>
+                <div className="moi-send-group">
+                    <button
+                        className="moi-send"
+                        type="submit"
+                        disabled={!can_send}
+                    >
+                        <Icon name="send" size={17} />
+                        {t("send")}
+                    </button>
+                    <SendMenu
+                        can_schedule={can_send}
+                        unscheduled_timestamp={unscheduled_timestamp}
+                        on_schedule={(timestamp) => {
+                            void schedule(timestamp);
+                        }}
+                    />
+                </div>
             </div>
         </form>
     );

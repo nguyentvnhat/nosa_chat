@@ -350,91 +350,117 @@ function handle_event(event: z.infer<typeof event_schema>): void {
     if (state === undefined) {
         return;
     }
-    if (event.type === "message") {
-        const message = {...event.message, flags: event.flags};
-        const conversation = message_conversation(message, state.user_id);
-        if (conversation.type === "dm") {
-            state.recent_dms.set(conversation_key(conversation), {
-                user_ids: conversation.user_ids,
-                max_message_id: message.id,
-            });
-        }
-        if (!event.flags.includes("read")) {
-            state.unread.set(message.id, conversation);
-            // Wildcard mentions in muted conversations don't count.
-            if (
-                event.flags.includes("mentioned") ||
-                (is_mention(event.flags) && is_unmuted_conversation(state, conversation))
-            ) {
-                state.unread_mentions.add(message.id);
+    switch (event.type) {
+        case "message": {
+            const message = {...event.message, flags: event.flags};
+            const conversation = message_conversation(message, state.user_id);
+            if (conversation.type === "dm") {
+                state.recent_dms.set(conversation_key(conversation), {
+                    user_ids: conversation.user_ids,
+                    max_message_id: message.id,
+                });
             }
-        }
-        for (const listener of message_listeners) {
-            listener(message);
-        }
-        notify();
-    } else if (event.type === "update_message_flags" && event.flag === "read") {
-        if (event.op === "add") {
-            if (event.all) {
-                state.unread.clear();
-                state.unread_mentions.clear();
-            }
-            for (const message_id of event.messages) {
-                state.unread.delete(message_id);
-                state.unread_mentions.delete(message_id);
-            }
-        } else {
-            const message_details = Object.entries(event.message_details ?? {});
-            for (const [message_id, details] of message_details) {
-                state.unread.set(
-                    Number(message_id),
-                    details.type === "stream"
-                        ? {type: "channel", stream_id: details.stream_id!, topic: details.topic!}
-                        : {
-                              type: "dm",
-                              user_ids: dm_user_ids(details.user_ids ?? [], state.user_id),
-                          },
-                );
-                if (details.mentioned) {
-                    state.unread_mentions.add(Number(message_id));
+            if (!event.flags.includes("read")) {
+                state.unread.set(message.id, conversation);
+                // Wildcard mentions in muted conversations don't count.
+                if (
+                    event.flags.includes("mentioned") ||
+                    (is_mention(event.flags) && is_unmuted_conversation(state, conversation))
+                ) {
+                    state.unread_mentions.add(message.id);
                 }
             }
-        }
-        notify();
-    } else if (event.type === "update_message_flags" && event.flag === "starred") {
-        for (const message_id of event.messages) {
-            if (event.op === "add") {
-                state.starred.add(message_id);
-            } else {
-                state.starred.delete(message_id);
+            for (const listener of message_listeners) {
+                listener(message);
             }
+            notify();
+            break;
         }
-        notify();
-    } else if (event.type === "user_topic") {
-        state.user_topics.set(
-            user_topic_key(event.stream_id, event.topic_name),
-            event.visibility_policy,
-        );
-        notify();
-    } else if (event.type === "subscription") {
-        handle_subscription_event(state, event);
-        notify();
-    } else if (event.type === "stream" && event.op === "update") {
-        const {stream_id, property, value} = event;
-        if (property === "name" && typeof value === "string") {
-            update_subscription(state, stream_id, {name: value});
-        } else if (property === "is_archived" && typeof value === "boolean") {
-            update_subscription(state, stream_id, {is_archived: value});
-        } else if (property === "folder_id" && (typeof value === "number" || value === null)) {
-            update_subscription(state, stream_id, {folder_id: value});
+        case "update_message_flags": {
+            if (event.flag === "read") {
+                if (event.op === "add") {
+                    if (event.all) {
+                        state.unread.clear();
+                        state.unread_mentions.clear();
+                    }
+                    for (const message_id of event.messages) {
+                        state.unread.delete(message_id);
+                        state.unread_mentions.delete(message_id);
+                    }
+                } else {
+                    const message_details = Object.entries(event.message_details ?? {});
+                    for (const [message_id, details] of message_details) {
+                        state.unread.set(
+                            Number(message_id),
+                            details.type === "stream"
+                                ? {
+                                      type: "channel",
+                                      stream_id: details.stream_id!,
+                                      topic: details.topic!,
+                                  }
+                                : {
+                                      type: "dm",
+                                      user_ids: dm_user_ids(details.user_ids ?? [], state.user_id),
+                                  },
+                        );
+                        if (details.mentioned) {
+                            state.unread_mentions.add(Number(message_id));
+                        }
+                    }
+                }
+                notify();
+            } else if (event.flag === "starred") {
+                for (const message_id of event.messages) {
+                    if (event.op === "add") {
+                        state.starred.add(message_id);
+                    } else {
+                        state.starred.delete(message_id);
+                    }
+                }
+                notify();
+            }
+            break;
         }
-        notify();
-    } else if (event.type === "presence") {
-        merge_presences(state, event.presences);
-        notify();
-    } else if (event.type === "channel_folder") {
-        handle_channel_folder_event(state, event);
-        notify();
+        case "user_topic": {
+            state.user_topics.set(
+                user_topic_key(event.stream_id, event.topic_name),
+                event.visibility_policy,
+            );
+            notify();
+            break;
+        }
+        case "subscription": {
+            handle_subscription_event(state, event);
+            notify();
+            break;
+        }
+        case "stream": {
+            if (event.op === "update") {
+                const {stream_id, property, value} = event;
+                if (property === "name" && typeof value === "string") {
+                    update_subscription(state, stream_id, {name: value});
+                } else if (property === "is_archived" && typeof value === "boolean") {
+                    update_subscription(state, stream_id, {is_archived: value});
+                } else if (
+                    property === "folder_id" &&
+                    (typeof value === "number" || value === null)
+                ) {
+                    update_subscription(state, stream_id, {folder_id: value});
+                }
+                notify();
+            }
+            break;
+        }
+        case "presence": {
+            merge_presences(state, event.presences);
+            notify();
+            break;
+        }
+        case "channel_folder": {
+            handle_channel_folder_event(state, event);
+            notify();
+            break;
+        }
     }
 }
 

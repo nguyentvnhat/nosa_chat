@@ -368,10 +368,12 @@ export function Composer({target}: {target: ComposeTarget}) {
         }
         textarea.focus();
         if (change.text !== textarea.value) {
+            // Set first, since outside an event handler, the content
+            // effect runs while setFieldText's input event is handled.
+            next_selection.current = [change.start, change.end];
             setFieldText(textarea, change.text);
         }
         textarea.setSelectionRange(change.start, change.end);
-        next_selection.current = [change.start, change.end];
     }
 
     function insert_inline_text(syntax: string): void {

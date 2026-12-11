@@ -10,6 +10,7 @@ import composer from "../../images/huong-dan/composer.webp";
 import danh_ba from "../../images/huong-dan/danh-ba.webp";
 import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
 import dinh_dang from "../../images/huong-dan/dinh-dang.webp";
+import gio_toan_cau from "../../images/huong-dan/gio-toan-cau.webp";
 import goi_video from "../../images/huong-dan/goi-video.webp";
 import goi_y from "../../images/huong-dan/goi-y.webp";
 import gui_file from "../../images/huong-dan/gui-file.webp";
@@ -17,6 +18,7 @@ import hen_gio from "../../images/huong-dan/hen-gio.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
+import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
@@ -523,6 +525,60 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Không thấy hai nút này? Công ty đã tắt tính năng gọi. Hãy hỏi quản trị viên.",
+                    },
+                ],
+            },
+            {
+                id: "gio-toan-cau",
+                title: "Hẹn giờ cho người ở múi giờ khác",
+                icon: "clock",
+                summary: "Ghi một giờ mà ai cũng thấy đúng theo giờ nơi họ ở.",
+                blocks: [
+                    {type: "image", src: gio_toan_cau, alt: "Ô chọn giờ toàn cầu"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Bấm nút **đồng hồ** trên ô soạn tin.",
+                            "Chọn ngày và giờ, rồi bấm **Xác nhận**.",
+                            "Ô soạn tin hiện một đoạn mã như `<time:2026-12-11T15:00:00+07:00>`. Đừng sửa đoạn này. Gõ tiếp tin nhắn rồi bấm **Gửi**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Trong tin đã gửi, giờ hiện trong một ô xám có hình đồng hồ. Mỗi người thấy giờ đã đổi sang múi giờ của mình. Ví dụ bạn ở Việt Nam ghi 15:00, đồng nghiệp ở Nhật sẽ thấy 17:00.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Đưa chuột lên ô giờ để xem múi giờ đang dùng.",
+                    },
+                ],
+            },
+            {
+                id: "mau-cau",
+                title: "Mẫu câu lưu sẵn",
+                icon: "snippet",
+                summary: "Lưu những câu hay gõ lại để chèn nhanh.",
+                blocks: [
+                    {type: "image", src: mau_cau, alt: "Tạo mẫu câu mới"},
+                    {
+                        type: "text",
+                        text: "Hay phải gõ đi gõ lại một câu, như lời chào khách hay hướng dẫn chuyển khoản? Lưu nó thành mẫu câu.",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Gõ câu đó vào ô soạn tin (hoặc để trống và gõ sau).",
+                            "Bấm nút **Mẫu câu** (hình khung chat có dòng chữ) trên ô soạn tin, rồi bấm **Tạo mẫu câu mới**.",
+                            "Đặt **Tiêu đề** cho dễ tìm, kiểm tra **Nội dung**, rồi bấm **Lưu**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Lần sau, bấm nút **Mẫu câu** rồi bấm vào mẫu cần dùng: nội dung được chèn vào ô soạn tin. Có nhiều mẫu thì gõ vài chữ vào ô **Lọc** để tìm.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Bấm **hình cây bút** cạnh một mẫu để sửa, **hình thùng rác** để xóa. Mẫu câu là của riêng bạn, người khác không thấy.",
                     },
                 ],
             },

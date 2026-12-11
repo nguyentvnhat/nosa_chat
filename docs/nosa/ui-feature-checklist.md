@@ -128,7 +128,9 @@ Mỗi khi xong một dòng, trong cùng việc đó:
   menu đó) — `/reminders`
 - [x] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
 - [x] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`
-- [ ] Giờ toàn cầu, GIF, mẫu câu lưu sẵn — `/saved_snippets`
+- [x] Giờ toàn cầu, mẫu câu lưu sẵn — `/saved_snippets`
+- [ ] GIF: web cũ chỉ hiện nút khi server có khóa GIPHY/Tenor/KLIPY, hiện chưa thấy cấu hình
+  khóa nào; chờ quyết có cần không
 - [ ] Trả lời trích dẫn — `GET /messages/{id}`
 - [ ] Đang gõ… — `POST /typing`, event typing
 

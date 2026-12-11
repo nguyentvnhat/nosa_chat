@@ -936,6 +936,7 @@ body {
 /* Compose box */
 
 .moi-composer {
+    position: relative;
     flex: none;
     border-top: 1px solid var(--moi-border);
     background-color: var(--moi-surface);
@@ -1312,6 +1313,137 @@ body {
         opacity: 0.5;
         cursor: default;
     }
+}
+
+/* The compose toolbar scrolls sideways, which would clip popovers,
+   so they open above the whole compose box instead of their button. */
+.moi-compose-menu {
+    position: static;
+
+    .moi-popover {
+        inset: auto auto calc(100% + 4px) 10px;
+        max-width: calc(100% - 20px);
+    }
+
+    .moi-send-custom {
+        flex-direction: row;
+    }
+}
+
+.moi-snippets {
+    gap: 4px;
+    width: 340px;
+
+    /* Overrides the widget inputs' width in a row. */
+    .moi-widget-input {
+        flex: none;
+    }
+}
+
+.moi-snippet-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.moi-snippet {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    border-radius: 8px;
+
+    &:hover {
+        background-color: var(--moi-hover);
+    }
+}
+
+.moi-snippet-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    & small {
+        overflow: hidden;
+        color: var(--moi-muted);
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.moi-snippet-confirm {
+    gap: 6px;
+    padding-right: 4px;
+    background-color: var(--moi-hover);
+
+    .moi-snippet-text {
+        cursor: default;
+    }
+}
+
+.moi-compose-notice-button.danger {
+    border-color: var(--moi-red);
+    background-color: var(--moi-red);
+    color: var(--moi-surface);
+}
+
+.moi-snippet-empty {
+    padding: 8px;
+    color: var(--moi-muted);
+    font-size: 13px;
+}
+
+.moi-snippet-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px;
+}
+
+.moi-snippet-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--moi-muted);
+    font-size: 13px;
+}
+
+.moi-snippet-content {
+    resize: vertical;
+}
+
+.moi-snippet-form .moi-widget-button {
+    align-self: flex-end;
+}
+
+.moi-global-time {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0 6px;
+    border-radius: 6px;
+    background-color: var(--moi-hover);
+    white-space: nowrap;
+}
+
+.moi-global-time-icon {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
 }
 
 /* Polls and to-do lists in messages */

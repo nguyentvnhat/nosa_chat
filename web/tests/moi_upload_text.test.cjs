@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const {zrequire} = require("./lib/namespace.cjs");
 const {run_test} = require("./lib/test.cjs");
 
-const {insert_block, replace_syntax, upload_placeholder, upload_syntax} =
+const {insert_block, insert_inline, replace_syntax, upload_placeholder, upload_syntax} =
     zrequire("moi/upload_text");
 
 // The text is written with `|` for the cursor.
@@ -51,6 +51,16 @@ run_test("insert_block", () => {
     assert.equal(show(insert_block(state("ab|c"), "X", 2)), "ab\n\nX\n\n|c");
     // A selection is replaced.
     assert.equal(show(insert_block({text: "abcd", start: 1, end: 3}, "X")), "a\nX\n|d");
+});
+
+run_test("insert_inline", () => {
+    assert.equal(show(insert_inline(state("|"), "X")), "X |");
+    assert.equal(show(insert_inline(state("abc|"), "X")), "abc X |");
+    assert.equal(show(insert_inline(state("abc |def"), "X")), "abc X |def");
+    assert.equal(show(insert_inline(state("abc| def"), "X")), "abc X| def");
+    assert.equal(show(insert_inline(state("abc\n|"), "X ")), "abc\nX |");
+    // A selection is replaced.
+    assert.equal(show(insert_inline({text: "abcd", start: 1, end: 3}, "X")), "a X |d");
 });
 
 run_test("replace_syntax", () => {

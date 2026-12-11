@@ -1,10 +1,11 @@
-import {useMemo, useState} from "react";
+import {useLayoutEffect, useMemo, useRef, useState} from "react";
 
 import type {PollData} from "../poll_data.ts";
 
 import {Icon} from "./Icon.tsx";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import {show_global_times} from "./rendered_markdown.ts";
 import type {Message} from "./store.ts";
 import type {TodoList} from "./widgets.ts";
 import {message_widget, send_widget_event} from "./widgets.ts";
@@ -354,6 +355,13 @@ export function MessageContent({message}: {message: Message}) {
             ),
         [message, state],
     );
+    const content_ref = useRef<HTMLDivElement>(null);
+    const html = message.match_content ?? message.content;
+    useLayoutEffect(() => {
+        if (content_ref.current !== null) {
+            show_global_times(content_ref.current);
+        }
+    }, [html, widget]);
     if (widget?.type === "poll") {
         return <Poll message={message} poll={widget.poll} />;
     }
@@ -362,10 +370,9 @@ export function MessageContent({message}: {message: Message}) {
     }
     return (
         <div
+            ref={content_ref}
             className="rendered_markdown"
-            dangerouslySetInnerHTML={{
-                __html: message.match_content ?? message.content,
-            }}
+            dangerouslySetInnerHTML={{__html: html}}
         />
     );
 }

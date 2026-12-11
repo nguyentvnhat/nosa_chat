@@ -58,6 +58,15 @@ const presence_schema = z.object({
 
 const presences_schema = z.record(z.string(), presence_schema);
 
+const saved_snippet_schema = z.object({
+    id: z.number(),
+    title: z.string(),
+    content: z.string(),
+    date_created: z.number(),
+});
+
+export type SavedSnippet = z.infer<typeof saved_snippet_schema>;
+
 const scheduled_message_schema = z.intersection(
     z.object({
         scheduled_message_id: z.number(),
@@ -119,6 +128,7 @@ const register_schema = z.object({
     starred_messages: z.array(z.number()),
     channel_folders: z.array(channel_folder_schema),
     scheduled_messages: z.array(scheduled_message_schema),
+    saved_snippets: z.array(saved_snippet_schema),
     recent_private_conversations: z.array(
         z.object({max_message_id: z.number(), user_ids: z.array(z.number())}),
     ),
@@ -249,6 +259,13 @@ const event_schema = z.discriminatedUnion("type", [
         scheduled_message_id: z.optional(z.number()),
     }),
     z.object({
+        type: z.literal("saved_snippets"),
+        id: z.number(),
+        op: z.enum(["add", "update", "remove"]),
+        saved_snippet: z.optional(saved_snippet_schema),
+        saved_snippet_id: z.optional(z.number()),
+    }),
+    z.object({
         type: z.literal("submessage"),
         id: z.number(),
         message_id: z.number(),
@@ -342,6 +359,7 @@ export type State = {
     // conversation key.
     recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
     scheduled_messages: Map<number, ScheduledMessage>;
+    saved_snippets: Map<number, SavedSnippet>;
 };
 
 type MessageListener = (message: Message) => void;
@@ -603,6 +621,16 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             }
             break;
         }
+        case "saved_snippets": {
+            if (event.saved_snippet !== undefined) {
+                state.saved_snippets.set(event.saved_snippet.id, event.saved_snippet);
+            }
+            if (event.op === "remove" && event.saved_snippet_id !== undefined) {
+                state.saved_snippets.delete(event.saved_snippet_id);
+            }
+            notify();
+            break;
+        }
         case "submessage": {
             const {submessage_id, message_id, sender_id, msg_type, content} = event;
             for (const listener of submessage_listeners) {
@@ -831,6 +859,7 @@ export async function load(): Promise<State> {
                 "channel_folders",
                 "presence",
                 "scheduled_messages",
+                "saved_snippets",
             ],
             event_types: [
                 "message",
@@ -843,6 +872,7 @@ export async function load(): Promise<State> {
                 "scheduled_messages",
                 "user_settings",
                 "submessage",
+                "saved_snippets",
                 "realm",
                 "has_google_meet_token",
                 "has_webex_token",
@@ -945,6 +975,7 @@ export async function load(): Promise<State> {
                 ];
             }),
         ),
+        saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
         scheduled_messages: new Map(
             data.scheduled_messages.map((scheduled_message) => [
                 scheduled_message.scheduled_message_id,

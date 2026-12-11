@@ -58,6 +58,24 @@ export function insert_block(state: TextState, syntax: string, padding_newlines 
     return {text: before + block + after, start: cursor, end: cursor};
 }
 
+// Inserts `syntax` in place of the selection, with spaces around it
+// unless there already are, as the old web app's
+// compose_ui.smart_insert_inline does.
+export function insert_inline(state: TextState, syntax: string): TextState {
+    const before = state.text.slice(0, state.start);
+    const after = state.text.slice(state.end);
+    const is_space = (c: string | undefined): boolean => c === " " || c === "\t" || c === "\n";
+    let inline = syntax;
+    if (before.length > 0 && !is_space(before.at(-1)) && !is_space(syntax[0])) {
+        inline = " " + inline;
+    }
+    if (!is_space(after[0]) && !is_space(syntax.at(-1))) {
+        inline += " ";
+    }
+    const cursor = before.length + inline.length;
+    return {text: before + inline + after, start: cursor, end: cursor};
+}
+
 // Replaces the first `old_syntax` with `new_syntax`, keeping the
 // cursor in the same logical place, as the old web app's
 // compose_ui.replace_syntax does. Returns undefined if `old_syntax`

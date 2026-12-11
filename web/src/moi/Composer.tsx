@@ -1,11 +1,13 @@
 import type {Meta, Uppy} from "@uppy/core";
 import type {TusBody} from "@uppy/tus";
 import type {KeyboardEvent} from "react";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {setFieldText} from "text-field-edit";
 import * as z from "zod/mini";
 
+import {GlobalTimePicker} from "./GlobalTimePicker.tsx";
 import {Icon} from "./Icon.tsx";
+import {SavedSnippets} from "./SavedSnippets.tsx";
 import {SendMenu} from "./SendMenu.tsx";
 import {Typeahead} from "./Typeahead.tsx";
 import {ApiError, api_post} from "./api.ts";
@@ -25,6 +27,7 @@ import type {FormatType, TextState} from "./format_text.ts";
 import {format_text, indent_list} from "./format_text.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import {show_global_times} from "./rendered_markdown.ts";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
     delete_scheduled_message,
@@ -40,6 +43,7 @@ import type {UploadCallbacks} from "./upload.ts";
 import {contains_folder, create_uploader} from "./upload.ts";
 import {
     insert_block,
+    insert_inline,
     replace_syntax,
     upload_placeholder,
     upload_syntax,
@@ -167,6 +171,12 @@ export function Composer({target}: {target: ComposeTarget}) {
     const [formatting_open, setFormattingOpen] = useState(false);
     // Set while in preview mode.
     const [preview, setPreview] = useState<Preview>();
+    const preview_content_ref = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        if (preview_content_ref.current !== null) {
+            show_global_times(preview_content_ref.current);
+        }
+    }, [preview]);
     const in_preview = preview !== undefined;
     const preview_ref = useRef<HTMLDivElement>(null);
     // Counts preview requests, so that a late response to an older
@@ -362,6 +372,13 @@ export function Composer({target}: {target: ComposeTarget}) {
         }
         textarea.setSelectionRange(change.start, change.end);
         next_selection.current = [change.start, change.end];
+    }
+
+    function insert_inline_text(syntax: string): void {
+        const textarea = textarea_ref.current;
+        if (textarea !== null) {
+            apply_text_change(insert_inline(text_state(textarea), syntax));
+        }
     }
 
     function apply_format(type: FormatType): void {
@@ -922,6 +939,15 @@ export function Composer({target}: {target: ComposeTarget}) {
                         <Icon name="phone" />
                     </button>
                 )}
+                <GlobalTimePicker
+                    disabled={in_preview}
+                    on_insert={insert_inline_text}
+                />
+                <SavedSnippets
+                    disabled={in_preview}
+                    compose_content={content}
+                    on_insert={insert_inline_text}
+                />
                 <button
                     type="button"
                     className="moi-compose-tool"
@@ -1005,6 +1031,7 @@ export function Composer({target}: {target: ComposeTarget}) {
                     >
                         {"html" in preview ? (
                             <div
+                                ref={preview_content_ref}
                                 className="rendered_markdown"
                                 dangerouslySetInnerHTML={{__html: preview.html}}
                             />

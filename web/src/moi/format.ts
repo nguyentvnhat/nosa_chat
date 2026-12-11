@@ -47,3 +47,27 @@ export function format_day(timestamp: number): string {
 export function day_key(timestamp: number): string {
     return new Date(timestamp * 1000).toDateString();
 }
+
+// A global time from the <time:> Markdown syntax, like the old web
+// app's "Wed, Jul 27, 2016, 13:30".
+export function format_global_time(date: Date): string {
+    return date.toLocaleString(locale(), {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+// The user's time zone at `date`, like "UTC+07:00".
+export function utc_offset(date: Date): string {
+    const minutes = -date.getTimezoneOffset();
+    if (minutes === 0) {
+        return "UTC";
+    }
+    const sign = minutes > 0 ? "+" : "-";
+    const hours = String(Math.floor(Math.abs(minutes) / 60)).padStart(2, "0");
+    return `UTC${sign}${hours}:${String(Math.abs(minutes) % 60).padStart(2, "0")}`;
+}

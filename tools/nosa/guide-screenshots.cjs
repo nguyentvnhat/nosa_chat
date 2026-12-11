@@ -170,6 +170,22 @@ async function main() {
     await page.click('.moi-compose-tool[aria-label="Thêm cuộc gọi video"]');
     await shot("goi-video", ".moi-chat", {bottom: 300});
 
+    await open(channel_hash);
+    await page.type(".moi-compose-input", "Họp với đối tác Nhật lúc ");
+    await page.click('.moi-compose-tool[aria-label="Thêm giờ toàn cầu"]');
+    await page.waitForSelector(".moi-compose-menu .moi-popover");
+    await shot("gio-toan-cau", ".moi-chat", {bottom: 300});
+
+    await open(channel_hash);
+    await page.type(
+        ".moi-compose-input",
+        "Chào anh/chị, cảm ơn anh/chị đã liên hệ Uway. Bên em sẽ phản hồi trong 30 phút.",
+    );
+    await page.click('.moi-compose-tool[aria-label="Mẫu câu"]');
+    await page.click(".moi-snippets .moi-menu-item");
+    await page.type(".moi-snippet-form input", "Lời chào khách");
+    await shot("mau-cau", ".moi-chat", {bottom: 460});
+
     // A large file on a slow connection, so its progress shows.
     await open(channel_hash);
     const file = path.join(os.tmpdir(), "Bao gia Phuc An.pdf");

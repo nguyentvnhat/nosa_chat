@@ -24,6 +24,20 @@ export class ApiError extends Error {
     }
 }
 
+// The server's explanation of why a request failed.
+export function api_error_message(error: unknown): string | undefined {
+    if (
+        error instanceof ApiError &&
+        typeof error.data === "object" &&
+        error.data !== null &&
+        "msg" in error.data &&
+        typeof error.data.msg === "string"
+    ) {
+        return error.data.msg;
+    }
+    return undefined;
+}
+
 async function parse_response(response: Response): Promise<unknown> {
     const data: unknown = await response.json();
     if (!response.ok) {

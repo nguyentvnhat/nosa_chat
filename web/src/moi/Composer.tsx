@@ -10,7 +10,7 @@ import {Icon} from "./Icon.tsx";
 import {SavedSnippets} from "./SavedSnippets.tsx";
 import {SendMenu} from "./SendMenu.tsx";
 import {Typeahead} from "./Typeahead.tsx";
-import {ApiError, api_post} from "./api.ts";
+import {ApiError, api_error_message, api_post} from "./api.ts";
 import {
     call_link,
     create_call_url,
@@ -112,20 +112,6 @@ let next_upload_error_id = 0;
 function upload_error(message: string): UploadError {
     next_upload_error_id += 1;
     return {id: next_upload_error_id, message};
-}
-
-// The server's explanation of why a message could not be sent.
-function api_error_message(error: unknown): string | undefined {
-    if (
-        error instanceof ApiError &&
-        typeof error.data === "object" &&
-        error.data !== null &&
-        "msg" in error.data &&
-        typeof error.data.msg === "string"
-    ) {
-        return error.data.msg;
-    }
-    return undefined;
 }
 
 export function Composer({target}: {target: ComposeTarget}) {

@@ -888,6 +888,7 @@ body {
 }
 
 .moi-bubble {
+    position: relative;
     min-width: 0;
     padding: 8px 12px 6px;
     border: 1px solid var(--moi-border);
@@ -921,6 +922,31 @@ body {
         background-color: hsl(212deg 50% 50% / 8%);
         color: var(--moi-muted);
         font-size: 13px;
+    }
+}
+
+/* Message actions, shown over the message's corner on hover. */
+.moi-quick {
+    position: absolute;
+    top: -16px;
+    right: -8px;
+    z-index: 1;
+    display: none;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--moi-border);
+    border-radius: 10px;
+    background-color: var(--moi-surface);
+    box-shadow: var(--moi-shadow-lg);
+
+    .mine & {
+        right: auto;
+        left: -8px;
+    }
+
+    .moi-row:hover &,
+    &:focus-within {
+        display: flex;
     }
 }
 

@@ -4,6 +4,7 @@ import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
 import {Composer} from "./Composer.tsx";
 import {Icon} from "./Icon.tsx";
+import {MessageActions} from "./MessageActions.tsx";
 import {MessageContent} from "./MessageWidget.tsx";
 import {ApiError} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
@@ -358,6 +359,7 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                     <div className="moi-foot">
                                         {format_time(message.timestamp)}
                                     </div>
+                                    <MessageActions message={message} />
                                 </div>
                             </div>
                         </Fragment>

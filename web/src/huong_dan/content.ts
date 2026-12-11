@@ -23,6 +23,7 @@ import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
+import trich_dan from "../../images/huong-dan/trich-dan.webp";
 import viec_can_lam from "../../images/huong-dan/viec-can-lam.webp";
 import type {IconName} from "../moi/Icon.tsx";
 
@@ -367,6 +368,35 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Muốn xuống dòng mà không gửi, bấm `Shift` + `Enter`. Bạn có thể đổi cách này trong Cài đặt cá nhân.",
+                    },
+                ],
+            },
+            {
+                id: "trich-dan",
+                title: "Trả lời trích dẫn",
+                icon: "reply",
+                summary: "Trả lời một tin cụ thể, kèm nội dung tin đó.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: trich_dan,
+                        alt: "Tin được trích dẫn trong ô soạn tin",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tin muốn trả lời. Một thanh nút nhỏ hiện ra ở góc tin.",
+                            "Bấm nút **mũi tên quay lại** (Trích dẫn tin nhắn).",
+                            "Nội dung tin đó hiện trong ô soạn tin, kèm tên người gửi. Gõ câu trả lời bên dưới rồi bấm **Gửi**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Người đọc sẽ thấy tin được trích dẫn trong một khung có vạch xanh. Bấm chữ **đã nói** trong khung để mở lại cuộc trò chuyện có tin gốc.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Đang ở Bảng tin tổng hợp hay Lượt nhắc đến? Bấm trích dẫn sẽ mở luôn chủ đề hoặc tin nhắn riêng có tin đó, để câu trả lời gửi đúng chỗ.",
                     },
                 ],
             },

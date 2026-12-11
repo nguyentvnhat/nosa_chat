@@ -131,7 +131,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Giờ toàn cầu, mẫu câu lưu sẵn — `/saved_snippets`
 - [ ] GIF: web cũ chỉ hiện nút khi server có khóa GIPHY/Tenor/KLIPY, hiện chưa thấy cấu hình
   khóa nào; chờ quyết có cần không
-- [ ] Trả lời trích dẫn — `GET /messages/{id}`
+- [x] Trả lời trích dẫn — `GET /messages/{id}`
 - [ ] Đang gõ… — `POST /typing`, event typing
 
 ### Tin nhắn

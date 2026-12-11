@@ -161,6 +161,17 @@ async function main() {
     await shot("composer", ".moi-chat", {bottom: 300});
 
     await open(channel_hash);
+    const last_row = ".moi-stream > .moi-row:last-child";
+    await page.hover(last_row);
+    await page.click(`${last_row} .moi-quick button`);
+    await page.waitForFunction(() =>
+        document.querySelector(".moi-compose-input").value.includes("quote"),
+    );
+    await page.type(".moi-compose-input", "Mình đồng ý, chốt vậy nhé.");
+    await page.hover(last_row);
+    await shot("trich-dan", ".moi-chat", {bottom: 520});
+
+    await open(channel_hash);
     await page.type(".moi-compose-input", "Nhờ @Ho");
     await page.waitForSelector(".moi-typeahead");
     await shot("goi-y", ".moi-chat", {bottom: 300});

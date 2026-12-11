@@ -20,6 +20,7 @@ import {
     show_video_call_button,
     show_voice_call_button,
 } from "./calls.ts";
+import * as compose_actions from "./compose_actions.ts";
 import {channel_name, topic_name} from "./conversation.ts";
 import {get_draft, save_draft} from "./drafts.ts";
 import {format_full_date_time} from "./format.ts";
@@ -358,6 +359,49 @@ export function Composer({target}: {target: ComposeTarget}) {
         );
         setCompletion(undefined);
     }
+
+    // Text from a message action, like a quote, goes into this compose
+    // box if it sends to the message's conversation.
+    function insert_from_action(
+        conversation: store.Conversation,
+        text: string,
+    ): boolean {
+        const textarea = textarea_ref.current;
+        if (
+            textarea === null ||
+            !compose_actions.can_send_to(target, conversation)
+        ) {
+            return false;
+        }
+        if (choose_topic && conversation.type === "channel") {
+            setTopic(conversation.topic);
+        }
+        if (in_preview) {
+            hide_preview();
+        }
+        apply_text_change(insert_block(text_state(textarea), text));
+        return true;
+    }
+    // The listener calls the latest render's function.
+    const insert_from_action_ref = useRef(insert_from_action);
+    insert_from_action_ref.current = insert_from_action;
+    useEffect(
+        () =>
+            compose_actions.on_insert((conversation, text) =>
+                insert_from_action_ref.current(conversation, text),
+            ),
+        [],
+    );
+    useEffect(() => {
+        const textarea = textarea_ref.current;
+        if (textarea !== null && compose_actions.take_focus(target)) {
+            textarea.focus();
+            textarea.setSelectionRange(
+                textarea.value.length,
+                textarea.value.length,
+            );
+        }
+    }, []);
 
     // Applies a change to the text with undo support, as the old web
     // app does.

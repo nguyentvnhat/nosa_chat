@@ -75,6 +75,13 @@ export function SendMenu({
         );
     }
 
+    function schedule_custom_time(): void {
+        const timestamp = new Date(custom_value).getTime() / 1000;
+        if (!Number.isNaN(timestamp)) {
+            schedule(timestamp);
+        }
+    }
+
     let options;
     if (panel === "schedule") {
         options = send_later_options(new Date());
@@ -211,17 +218,9 @@ export function SendMenu({
                         </>
                     )}
                     {panel === "custom" && (
-                        <form
-                            className="moi-send-custom"
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                const timestamp =
-                                    new Date(custom_value).getTime() / 1000;
-                                if (!Number.isNaN(timestamp)) {
-                                    schedule(timestamp);
-                                }
-                            }}
-                        >
+                        // Not a form, since the menu is inside the
+                        // compose box's form.
+                        <div className="moi-send-custom" role="group">
                             <input
                                 type="datetime-local"
                                 className="moi-send-custom-input"
@@ -230,15 +229,24 @@ export function SendMenu({
                                 min={local_input_value(
                                     earliest_timestamp(new Date()),
                                 )}
-                                required
                                 onChange={(event) => {
                                     setCustomValue(event.target.value);
                                 }}
+                                onKeyDown={(event) => {
+                                    if (event.key === "Enter") {
+                                        event.preventDefault();
+                                        schedule_custom_time();
+                                    }
+                                }}
                             />
-                            <button type="submit" className="moi-send">
+                            <button
+                                type="button"
+                                className="moi-send"
+                                onClick={schedule_custom_time}
+                            >
                                 {t("schedule")}
                             </button>
-                        </form>
+                        </div>
                     )}
                 </div>
             )}

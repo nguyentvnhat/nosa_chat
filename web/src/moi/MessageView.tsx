@@ -4,6 +4,7 @@ import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
 import {Composer} from "./Composer.tsx";
 import {Icon} from "./Icon.tsx";
+import {MessageContent} from "./MessageWidget.tsx";
 import {ApiError} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {day_key, format_day, format_time} from "./format.ts";
@@ -148,11 +149,28 @@ export function MessageView({route}: {route: MessageListRoute}) {
                 }
             }
         })();
-        return store.on_new_message((message) => {
+        const stop_new_messages = store.on_new_message((message) => {
             if (matches_route(message, route, state)) {
                 setMessages((current) => current && [...current, message]);
             }
         });
+        const stop_submessages = store.on_submessage((submessage) => {
+            setMessages((current) =>
+                current?.map((message) =>
+                    message.id === submessage.message_id &&
+                    message.submessages.every(({id}) => id !== submessage.id)
+                        ? {
+                              ...message,
+                              submessages: [...message.submessages, submessage],
+                          }
+                        : message,
+                ),
+            );
+        });
+        return () => {
+            stop_new_messages();
+            stop_submessages();
+        };
         // The route is the component's key, so it never changes.
     }, []);
 
@@ -336,14 +354,7 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                             }
                                         />
                                     )}
-                                    <div
-                                        className="rendered_markdown"
-                                        dangerouslySetInnerHTML={{
-                                            __html:
-                                                message.match_content ??
-                                                message.content,
-                                        }}
-                                    />
+                                    <MessageContent message={message} />
                                     <div className="moi-foot">
                                         {format_time(message.timestamp)}
                                     </div>

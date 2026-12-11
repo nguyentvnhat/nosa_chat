@@ -144,6 +144,18 @@ async function main() {
     await page.type(".moi-compose-input", "**Chốt** báo giá trước _thứ Sáu_");
     await shot("dinh-dang", ".moi-chat", {bottom: 300});
 
+    // The dev data's channel has a poll and a to-do list.
+    for (const [name, selector] of [
+        ["binh-chon", ".moi-row:has(.moi-poll-vote)"],
+        ["viec-can-lam", ".moi-row:has(.moi-todo-check)"],
+    ]) {
+        await open(channel_hash);
+        await page.$eval(selector, (row) => {
+            row.scrollIntoView({block: "center"});
+        });
+        await shot(name, selector, {margin: 12});
+    }
+
     await open(channel_hash);
     await page.type(".moi-compose-input", "Nhắc cả nhà: sáng mai họp giao ban lúc 9h.");
     await page.click(".moi-send-more");

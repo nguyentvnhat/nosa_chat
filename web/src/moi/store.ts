@@ -128,6 +128,16 @@ const register_schema = z.object({
     }),
 });
 
+const submessage_schema = z.object({
+    id: z.number(),
+    message_id: z.number(),
+    sender_id: z.number(),
+    msg_type: z.string(),
+    content: z.string(),
+});
+
+export type Submessage = z.infer<typeof submessage_schema>;
+
 export const message_schema = z.object({
     id: z.number(),
     sender_id: z.number(),
@@ -140,6 +150,8 @@ export const message_schema = z.object({
     subject: z.string(),
     display_recipient: z.union([z.string(), z.array(z.object({id: z.number()}))]),
     flags: z.optional(z.array(z.string())),
+    // The data of polls and to-do lists, in the order they were sent.
+    submessages: z.array(submessage_schema),
     // In search results, the content with the matching words highlighted.
     match_content: z.optional(z.string()),
 });
@@ -225,6 +237,15 @@ const event_schema = z.discriminatedUnion("type", [
         scheduled_message: z.optional(scheduled_message_schema),
         scheduled_message_id: z.optional(z.number()),
     }),
+    z.object({
+        type: z.literal("submessage"),
+        id: z.number(),
+        message_id: z.number(),
+        submessage_id: z.number(),
+        sender_id: z.number(),
+        msg_type: z.string(),
+        content: z.string(),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -288,11 +309,13 @@ export type State = {
 };
 
 type MessageListener = (message: Message) => void;
+type SubmessageListener = (submessage: Submessage) => void;
 
 let state: State | undefined;
 let version = 0;
 const listeners = new Set<() => void>();
 const message_listeners = new Set<MessageListener>();
+const submessage_listeners = new Set<SubmessageListener>();
 
 function notify(): void {
     version += 1;
@@ -317,6 +340,11 @@ export function get_state(): State | undefined {
 export function on_new_message(listener: MessageListener): () => void {
     message_listeners.add(listener);
     return () => message_listeners.delete(listener);
+}
+
+export function on_submessage(listener: SubmessageListener): () => void {
+    submessage_listeners.add(listener);
+    return () => submessage_listeners.delete(listener);
 }
 
 export function dm_user_ids(user_ids: number[], my_user_id: number): number[] {
@@ -498,6 +526,13 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             if (event.property === "enter_sends" && typeof event.value === "boolean") {
                 state.enter_sends = event.value;
                 notify();
+            }
+            break;
+        }
+        case "submessage": {
+            const {submessage_id, message_id, sender_id, msg_type, content} = event;
+            for (const listener of submessage_listeners) {
+                listener({id: submessage_id, message_id, sender_id, msg_type, content});
             }
             break;
         }
@@ -732,6 +767,7 @@ export async function load(): Promise<State> {
                 "presence",
                 "scheduled_messages",
                 "user_settings",
+                "submessage",
             ],
         }),
     );

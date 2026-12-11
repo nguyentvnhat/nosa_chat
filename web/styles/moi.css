@@ -1314,6 +1314,154 @@ body {
     }
 }
 
+/* Polls and to-do lists in messages */
+
+.moi-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: min(320px, 60vw);
+    padding: 2px 0;
+}
+
+.moi-widget-head {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    min-height: 30px;
+}
+
+.moi-widget-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.moi-widget-note {
+    color: var(--moi-muted);
+    font-size: 13px;
+}
+
+.moi-widget-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.moi-poll-option {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.moi-poll-vote {
+    flex: none;
+    min-width: 34px;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--moi-brand);
+    }
+
+    &.voted {
+        border-color: var(--moi-brand);
+        background-color: var(--moi-brand);
+        color: var(--moi-surface);
+    }
+}
+
+.moi-poll-text {
+    min-width: 0;
+    /* Centers one line of text on the 28px vote button. */
+    padding-top: 3px;
+}
+
+.moi-poll-names {
+    color: var(--moi-muted);
+    font-size: 13px;
+}
+
+.moi-todo-task {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    cursor: pointer;
+
+    &.done > span {
+        color: var(--moi-muted);
+        text-decoration: line-through;
+    }
+}
+
+.moi-todo-check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    /* Centers the 16px box on the first 22px line. */
+    margin: 3px 0 0;
+    accent-color: var(--moi-brand);
+    cursor: pointer;
+}
+
+.moi-widget-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.moi-widget-input {
+    flex: 1 1 120px;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 14px;
+
+    &:focus {
+        border-color: var(--moi-brand);
+        outline: none;
+    }
+}
+
+.moi-widget-button {
+    flex: none;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 8px;
+    background-color: var(--moi-brand);
+    color: var(--moi-surface);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
 /* Scheduled messages view */
 
 .moi-scheduled-list {

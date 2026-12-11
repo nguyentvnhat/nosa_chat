@@ -5,6 +5,7 @@
 //
 // Text may use **bold** and `keys`.
 
+import binh_chon from "../../images/huong-dan/binh-chon.webp";
 import composer from "../../images/huong-dan/composer.webp";
 import danh_ba from "../../images/huong-dan/danh-ba.webp";
 import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
@@ -18,6 +19,7 @@ import lenh from "../../images/huong-dan/lenh.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
+import viec_can_lam from "../../images/huong-dan/viec-can-lam.webp";
 import type {IconName} from "../moi/Icon.tsx";
 
 export type Block =
@@ -397,6 +399,32 @@ export const groups: Group[] = [
                     {
                         type: "list",
                         items: ["`/poll Trưa nay ăn gì?`", "`Phở`", "`Bún chả`", "`Cơm văn phòng`"],
+                    },
+                    {type: "image", src: binh_chon, alt: "Một bình chọn trong tin nhắn"},
+                    {
+                        type: "text",
+                        text: "Khi bình chọn đã gửi, ai trong nhóm cũng có thể:",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Bấm vào **ô số** bên trái một lựa chọn để chọn nó. Ô chuyển sang màu xanh. Bấm lại để bỏ chọn.",
+                            "Xem ai đã chọn gì: tên người chọn hiện ngay sau lựa chọn.",
+                            "Gõ vào ô **Lựa chọn mới** rồi bấm **Thêm lựa chọn** để thêm ý mới.",
+                        ],
+                    },
+                    {
+                        type: "image",
+                        src: viec_can_lam,
+                        alt: "Một danh sách việc cần làm trong tin nhắn",
+                    },
+                    {
+                        type: "text",
+                        text: "Với danh sách việc, bấm vào **ô vuông** trước mỗi việc để đánh dấu đã xong (chữ bị gạch ngang). Bấm lại để bỏ đánh dấu. Muốn thêm việc, gõ tên vào ô **Việc mới**, thêm mô tả nếu cần, rồi bấm **Thêm việc**.",
+                    },
+                    {
+                        type: "text",
+                        text: "Người gửi bình chọn hoặc danh sách có thể bấm **hình cây bút** cạnh tiêu đề để sửa câu hỏi hoặc tên danh sách.",
                     },
                     {
                         type: "tip",

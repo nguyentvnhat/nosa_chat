@@ -126,7 +126,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Hẹn giờ gửi — `/scheduled_messages`
 - [ ] Nhắc lại tin, làm cùng thanh thao tác của tin (nút "Nhắc tôi về tin này" nằm trong
   menu đó) — `/reminders`
-- [ ] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
+- [x] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
 - [ ] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`
 - [ ] Giờ toàn cầu, GIF, mẫu câu lưu sẵn — `/saved_snippets`
 - [ ] Trả lời trích dẫn — `GET /messages/{id}`

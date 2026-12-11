@@ -35,6 +35,8 @@ const user_group_schema = z.object({
     description: z.string(),
     is_system_group: z.boolean(),
     deactivated: z.optional(z.boolean()),
+    members: z.array(z.number()),
+    direct_subgroup_ids: z.array(z.number()),
 });
 
 const realm_emoji_schema = z.object({
@@ -179,6 +181,7 @@ export const message_schema = z.object({
 
 export type Message = z.infer<typeof message_schema>;
 export type User = z.infer<typeof user_schema>;
+export type UserGroup = z.infer<typeof user_group_schema>;
 export type Subscription = z.infer<typeof subscription_schema>;
 export type ChannelFolder = z.infer<typeof channel_folder_schema>;
 
@@ -286,6 +289,18 @@ const event_schema = z.discriminatedUnion("type", [
         property: z.optional(z.string()),
         value: z.optional(z.unknown()),
     }),
+    z.object({
+        type: z.literal("user_group"),
+        id: z.number(),
+        op: z.string(),
+        group: z.optional(user_group_schema),
+        group_id: z.optional(z.number()),
+        user_ids: z.optional(z.array(z.number())),
+        direct_subgroup_ids: z.optional(z.array(z.number())),
+        data: z.optional(
+            z.object({name: z.optional(z.string()), deactivated: z.optional(z.boolean())}),
+        ),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -336,7 +351,7 @@ export type State = {
     web_mark_read_on_scroll_policy: number;
     web_home_view: "inbox" | "recent_topics" | "all_messages";
     users: Map<number, User>;
-    user_groups: z.infer<typeof user_group_schema>[];
+    user_groups: UserGroup[];
     realm_emoji: z.infer<typeof realm_emoji_schema>[];
     subscriptions: Subscription[];
     channel_folders: Map<number, ChannelFolder>;
@@ -469,6 +484,26 @@ const MENTION_FLAGS = new Set([
 
 export function is_mention(flags: string[]): boolean {
     return flags.some((flag) => MENTION_FLAGS.has(flag));
+}
+
+// Whether the user is in the group or, recursively, in one of its
+// subgroups.
+export function is_user_in_group(state: State, group_id: number, user_id: number): boolean {
+    const seen = new Set<number>();
+    const pending = [group_id];
+    while (pending.length > 0) {
+        const id = pending.pop()!;
+        const group = state.user_groups.find((user_group) => user_group.id === id);
+        if (group === undefined || seen.has(id)) {
+            continue;
+        }
+        seen.add(id);
+        if (group.members.includes(user_id)) {
+            return true;
+        }
+        pending.push(...group.direct_subgroup_ids);
+    }
+    return false;
 }
 
 function handle_event(event: z.infer<typeof event_schema>): void {
@@ -638,6 +673,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             }
             break;
         }
+        case "user_group": {
+            handle_user_group_event(state, event);
+            notify();
+            break;
+        }
         case "scheduled_messages": {
             for (const scheduled_message of [
                 ...(event.scheduled_messages ?? []),
@@ -718,6 +758,58 @@ export async function send_presence(
     }
     // Statuses also change as time passes, so redraw after every ping.
     notify();
+}
+
+// Groups are replaced rather than changed in place, like subscriptions.
+function handle_user_group_event(
+    state: State,
+    event: Extract<z.infer<typeof event_schema>, {type: "user_group"}>,
+): void {
+    if (event.op === "add" && event.group !== undefined) {
+        state.user_groups = [...state.user_groups, event.group];
+        return;
+    }
+    if (event.op === "remove") {
+        state.user_groups = state.user_groups.filter((group) => group.id !== event.group_id);
+        return;
+    }
+    const user_ids = event.user_ids ?? [];
+    const subgroup_ids = event.direct_subgroup_ids ?? [];
+    state.user_groups = state.user_groups.map((group) => {
+        if (group.id !== event.group_id) {
+            return group;
+        }
+        switch (event.op) {
+            case "update":
+                return {
+                    ...group,
+                    ...(event.data?.name !== undefined && {name: event.data.name}),
+                    ...(event.data?.deactivated !== undefined && {
+                        deactivated: event.data.deactivated,
+                    }),
+                };
+            case "add_members":
+                return {...group, members: [...group.members, ...user_ids]};
+            case "remove_members":
+                return {
+                    ...group,
+                    members: group.members.filter((user_id) => !user_ids.includes(user_id)),
+                };
+            case "add_subgroups":
+                return {
+                    ...group,
+                    direct_subgroup_ids: [...group.direct_subgroup_ids, ...subgroup_ids],
+                };
+            case "remove_subgroups":
+                return {
+                    ...group,
+                    direct_subgroup_ids: group.direct_subgroup_ids.filter(
+                        (id) => !subgroup_ids.includes(id),
+                    ),
+                };
+        }
+        return group;
+    });
 }
 
 // Folders are replaced rather than changed in place, like subscriptions.
@@ -874,6 +966,7 @@ export async function load(): Promise<State> {
                 "submessage",
                 "saved_snippets",
                 "realm",
+                "user_group",
                 "has_google_meet_token",
                 "has_webex_token",
                 "has_zoom_token",

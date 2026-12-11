@@ -3,9 +3,9 @@ import {useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {PollData} from "../poll_data.ts";
 
 import {Icon} from "./Icon.tsx";
-import {useAppState, user_names} from "./hooks.ts";
+import {useAppState, useStoreVersion, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
-import {show_global_times} from "./rendered_markdown.ts";
+import {show_global_times, update_elements} from "./rendered_markdown.ts";
 import type {Message} from "./store.ts";
 import type {TodoList} from "./widgets.ts";
 import {message_widget, send_widget_event} from "./widgets.ts";
@@ -362,6 +362,13 @@ export function MessageContent({message}: {message: Message}) {
             show_global_times(content_ref.current);
         }
     }, [html, widget]);
+    // Names can change after the message is shown.
+    const version = useStoreVersion();
+    useLayoutEffect(() => {
+        if (content_ref.current !== null) {
+            update_elements(content_ref.current, state, message.flags ?? []);
+        }
+    }, [html, widget, version]);
     if (widget?.type === "poll") {
         return <Poll message={message} poll={widget.poll} />;
     }

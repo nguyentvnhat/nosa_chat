@@ -8,6 +8,8 @@
 //   node tools/nosa/guide-screenshots.cjs
 //
 // GUIDE_USER picks the dev user to log in as, and CHROME the browser.
+// GUIDE_ONLY, a comma-separated list of names like "hien-thi", saves
+// only those screenshots.
 // Nothing is sent: compose box screenshots only type into it.
 
 /* global document, NodeFilter */
@@ -20,6 +22,7 @@ const puppeteer = require("puppeteer");
 
 const base_url = process.env.GUIDE_URL ?? "http://localhost:9991";
 const user = process.env.GUIDE_USER ?? "dang.mai.linh@uway.asia";
+const only = process.env.GUIDE_ONLY?.split(",");
 const out_dir = path.join(__dirname, "../../web/images/huong-dan");
 
 async function main() {
@@ -55,6 +58,9 @@ async function main() {
     // Saves a screenshot of `selector`, or of its last `bottom` pixels;
     // `margin` adds space around it.
     async function shot(name, selector, {bottom, height, margin = 0} = {}) {
+        if (only !== undefined && !only.includes(name)) {
+            return;
+        }
         // The dev server's users have zulipdev.com emails.
         await page.evaluate(() => {
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -92,12 +98,14 @@ async function main() {
     fs.mkdirSync(out_dir, {recursive: true});
 
     await open("#inbox");
-    await page.screenshot({
-        path: path.join(out_dir, "tong-quan.webp"),
-        type: "webp",
-        quality: 80,
-    });
-    console.log("tong-quan.webp");
+    if (only === undefined || only.includes("tong-quan")) {
+        await page.screenshot({
+            path: path.join(out_dir, "tong-quan.webp"),
+            type: "webp",
+            quality: 80,
+        });
+        console.log("tong-quan.webp");
+    }
     await shot("hop-thu", ".moi-chat", {height: 560});
 
     await open("#recent");
@@ -123,6 +131,29 @@ async function main() {
     await page.click(`${channel_row} .moi-row-menu button`);
     await page.waitForSelector(".moi-menu-item");
     await shot("danh-dau-da-doc", `${channel_row} .moi-popover`, {margin: 60});
+
+    // A preview, so that nothing is sent.
+    await open(channel_hash);
+    await page.waitForSelector(".moi-compose-input");
+    await page.focus(".moi-compose-input");
+    await page.keyboard.sendCharacter(
+        [
+            "```quote",
+            "Báo giá gửi khách trước thứ Sáu nhé.",
+            "```",
+            "Đã gửi **bản nháp 2**, giảm thêm $$10\\%$$ nếu ký 12 tháng:",
+            "```python",
+            "gia_moi = gia_cu * 0.9",
+            "```",
+            "| Gói | Giá |",
+            "|---|---|",
+            "| 6 tháng | 12 triệu |",
+            "| 12 tháng | 21,6 triệu |",
+        ].join("\n"),
+    );
+    await page.click('.moi-compose-tool[aria-label="Chế độ xem trước"]');
+    await page.waitForSelector(".moi-compose-preview .rendered_markdown table");
+    await shot("hien-thi", ".moi-compose-preview", {margin: 8});
 
     await open(channel_hash);
     await page.waitForSelector(".moi-compose-input");

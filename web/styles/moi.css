@@ -910,6 +910,20 @@ body {
     }
 }
 
+/* Quotes, including quoted replies, look like the mockup's reply. */
+.moi-bubble,
+.moi-compose-preview {
+    .rendered_markdown blockquote {
+        margin-inline-start: 0;
+        padding: 2px 8px;
+        border-inline-start: 3px solid var(--moi-brand);
+        border-radius: 4px;
+        background-color: hsl(212deg 50% 50% / 8%);
+        color: var(--moi-muted);
+        font-size: 13px;
+    }
+}
+
 .moi-who {
     margin-bottom: 1px;
     color: var(--moi-brand);

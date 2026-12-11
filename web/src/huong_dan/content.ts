@@ -15,6 +15,7 @@ import goi_video from "../../images/huong-dan/goi-video.webp";
 import goi_y from "../../images/huong-dan/goi-y.webp";
 import gui_file from "../../images/huong-dan/gui-file.webp";
 import hen_gio from "../../images/huong-dan/hen-gio.webp";
+import hien_thi from "../../images/huong-dan/hien-thi.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
@@ -238,6 +239,33 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: 'Ví dụ: `channel:Kinh doanh has:attachment hợp đồng` tìm các file có chữ "hợp đồng" trong nhóm Kinh doanh.',
+                    },
+                ],
+            },
+            {
+                id: "hien-thi",
+                title: "Tin nhắn hiện ra thế nào",
+                icon: "chat",
+                summary: "Chữ đậm, trích dẫn, đoạn mã, công thức toán và link trong tin.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: hien_thi,
+                        alt: "Một tin nhắn có trích dẫn, đoạn mã, công thức và bảng",
+                    },
+                    {
+                        type: "text",
+                        text: "Tin của bạn nằm **bên phải, nền xanh**. Tin của người khác nằm **bên trái, nền trắng**, có tên người gửi ở trên. Tin có nhắc đến bạn có **nền vàng**.",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "**Trích dẫn** hiện thành một khung có vạch xanh bên trái.",
+                            "**Đoạn mã** hiện trong khung riêng, có tô màu cho dễ đọc.",
+                            "**Công thức toán** hiện đúng như viết tay.",
+                            "**Ảnh** và **link** hiện ngay trong tin. Link tới một nhóm hay chủ đề trong Uway Chat sẽ mở ngay trong Uway Chat.",
+                            "Tên được **@nhắc** luôn là tên mới nhất, kể cả khi người đó đã đổi tên sau khi tin được gửi. Nếu tin nhắc đến bạn, tên được tô đậm hơn.",
+                        ],
                     },
                 ],
             },

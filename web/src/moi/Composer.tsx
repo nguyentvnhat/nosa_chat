@@ -9,6 +9,15 @@ import {Icon} from "./Icon.tsx";
 import {SendMenu} from "./SendMenu.tsx";
 import {Typeahead} from "./Typeahead.tsx";
 import {ApiError, api_post} from "./api.ts";
+import {
+    call_link,
+    create_call_url,
+    needs_oauth,
+    oauth_call_provider,
+    open_oauth_window,
+    show_video_call_button,
+    show_voice_call_button,
+} from "./calls.ts";
 import {channel_name, topic_name} from "./conversation.ts";
 import {get_draft, save_draft} from "./drafts.ts";
 import {format_full_date_time} from "./format.ts";
@@ -134,6 +143,17 @@ export function Composer({target}: {target: ComposeTarget}) {
         timestamp: number;
         moved_to_earliest: boolean;
     }>();
+    // A call to add once the user connects their account with the
+    // call provider in the window opened for it.
+    const [call_after_oauth, setCallAfterOAuth] = useState<{
+        provider: store.OAuthCallProvider;
+        is_voice_call: boolean;
+    }>();
+    // A Google Meet call waiting for the user to confirm that they
+    // will sign in with the organization's Google Workspace.
+    const [google_confirm, setGoogleConfirm] = useState<{
+        is_voice_call: boolean;
+    }>();
     const [topics, setTopics] = useState<store.Topic[]>([]);
     const [error, setError] = useState<string>();
     const [sending, setSending] = useState(false);
@@ -162,6 +182,16 @@ export function Composer({target}: {target: ComposeTarget}) {
     useEffect(() => {
         save_draft(target, {content, topic, unscheduled_timestamp});
     }, [content, topic, unscheduled_timestamp]);
+
+    const call_token_ready =
+        call_after_oauth !== undefined &&
+        state.video_calls.has_token[call_after_oauth.provider];
+    useEffect(() => {
+        if (call_after_oauth !== undefined && call_token_ready) {
+            setCallAfterOAuth(undefined);
+            void add_call(call_after_oauth.is_voice_call);
+        }
+    }, [call_token_ready]);
 
     const [uploads, setUploads] = useState<Upload[]>([]);
     const [upload_errors, setUploadErrors] = useState<UploadError[]>([]);
@@ -504,19 +534,69 @@ export function Composer({target}: {target: ComposeTarget}) {
     }
 
     let placeholder;
+    // Names the meeting for call providers that show a name.
+    let call_label: string;
     if (target.type === "dm") {
-        placeholder = t("compose_to", {
-            recipient: user_names(
-                state,
-                store.dm_user_ids(target.user_ids, state.user_id),
-            ),
-        });
+        const user_ids = store.dm_user_ids(target.user_ids, state.user_id);
+        placeholder = t("compose_to", {recipient: user_names(state, user_ids)});
+        call_label =
+            user_ids.length === 1 && user_ids[0] === state.user_id
+                ? ""
+                : user_names(state, user_ids);
     } else {
         const recipient = `#${channel_name(state, target.stream_id)}`;
-        const send_topic = target.topic ?? topic.trim();
+        const send_topic = topic_name(target.topic ?? topic.trim());
         placeholder = t("compose_to", {
-            recipient: `${recipient} › ${topic_name(send_topic)}`,
+            recipient: `${recipient} › ${send_topic}`,
         });
+        call_label = `${recipient} > ${send_topic}`;
+    }
+
+    async function add_call(is_voice_call: boolean): Promise<void> {
+        setError(undefined);
+        try {
+            const url = await create_call_url(
+                state.video_calls,
+                is_voice_call,
+                call_label,
+            );
+            const textarea = textarea_ref.current;
+            if (textarea !== null) {
+                apply_text_change(
+                    insert_block(
+                        text_state(textarea),
+                        call_link(url, is_voice_call),
+                    ),
+                );
+            }
+        } catch (call_error) {
+            if (
+                call_error instanceof ApiError &&
+                typeof call_error.data === "object" &&
+                call_error.data !== null &&
+                "code" in call_error.data &&
+                call_error.data.code === "INVALID_VIDEO_CALL_PROVIDER_TOKEN"
+            ) {
+                // The next call asks the user to connect again.
+                store.forget_call_token(oauth_call_provider(state.video_calls));
+            }
+            setError(api_error_message(call_error) ?? t("call_error"));
+        }
+    }
+
+    function start_call(is_voice_call: boolean): void {
+        const provider = oauth_call_provider(state.video_calls);
+        if (provider === undefined || !needs_oauth(state.video_calls)) {
+            void add_call(is_voice_call);
+        } else if (
+            provider === "google_meet" &&
+            state.video_calls.google_meet_app_internal
+        ) {
+            setGoogleConfirm({is_voice_call});
+        } else {
+            open_oauth_window(provider);
+            setCallAfterOAuth({provider, is_voice_call});
+        }
     }
 
     async function send(): Promise<void> {
@@ -732,6 +812,37 @@ export function Composer({target}: {target: ComposeTarget}) {
                     </a>
                 </div>
             )}
+            {google_confirm !== undefined && (
+                <div className="moi-compose-notice" role="alertdialog">
+                    <span className="moi-compose-notice-text">
+                        <strong>{t("continue_with_google")}</strong>{" "}
+                        {t("google_meet_internal")}
+                    </span>
+                    <button
+                        type="button"
+                        className="moi-compose-notice-button"
+                        onClick={() => {
+                            setGoogleConfirm(undefined);
+                        }}
+                    >
+                        {t("cancel")}
+                    </button>
+                    <button
+                        type="button"
+                        className="moi-compose-notice-button"
+                        onClick={() => {
+                            setGoogleConfirm(undefined);
+                            open_oauth_window("google_meet");
+                            setCallAfterOAuth({
+                                provider: "google_meet",
+                                is_voice_call: google_confirm.is_voice_call,
+                            });
+                        }}
+                    >
+                        {t("continue")}
+                    </button>
+                </div>
+            )}
             {error !== undefined && (
                 <div className="moi-compose-error" role="alert">
                     {error}
@@ -782,6 +893,34 @@ export function Composer({target}: {target: ComposeTarget}) {
                             }}
                         />
                     </>
+                )}
+                {show_video_call_button(state.video_calls) && (
+                    <button
+                        type="button"
+                        className="moi-compose-tool"
+                        aria-label={t("add_video_call")}
+                        title={t("add_video_call")}
+                        disabled={in_preview}
+                        onClick={() => {
+                            start_call(false);
+                        }}
+                    >
+                        <Icon name="video" />
+                    </button>
+                )}
+                {show_voice_call_button(state.video_calls) && (
+                    <button
+                        type="button"
+                        className="moi-compose-tool"
+                        aria-label={t("add_voice_call")}
+                        title={t("add_voice_call")}
+                        disabled={in_preview}
+                        onClick={() => {
+                            start_call(true);
+                        }}
+                    >
+                        <Icon name="phone" />
+                    </button>
                 )}
                 <button
                     type="button"

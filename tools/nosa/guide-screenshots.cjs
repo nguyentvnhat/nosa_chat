@@ -165,6 +165,11 @@ async function main() {
     await page.mouse.move(0, 0);
     await shot("hen-gio", ".moi-chat", {bottom: 420});
 
+    await open(channel_hash);
+    await page.type(".moi-compose-input", "Cả nhà vào họp nhanh 15 phút nhé:");
+    await page.click('.moi-compose-tool[aria-label="Thêm cuộc gọi video"]');
+    await shot("goi-video", ".moi-chat", {bottom: 300});
+
     // A large file on a slow connection, so its progress shows.
     await open(channel_hash);
     const file = path.join(os.tmpdir(), "Bao gia Phuc An.pdf");

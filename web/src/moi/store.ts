@@ -79,6 +79,17 @@ const register_schema = z.object({
     last_event_id: z.number(),
     user_id: z.number(),
     realm_name: z.string(),
+    realm_video_chat_provider: z.number(),
+    realm_available_video_chat_providers: z.record(
+        z.string(),
+        z.object({id: z.number(), name: z.string()}),
+    ),
+    realm_jitsi_server_url: z.nullable(z.string()),
+    server_jitsi_server_url: z.nullable(z.string()),
+    server_google_meet_app_internal: z.boolean(),
+    has_google_meet_token: z.boolean(),
+    has_webex_token: z.boolean(),
+    has_zoom_token: z.boolean(),
     max_topic_length: z.number(),
     max_message_length: z.number(),
     max_file_upload_size_mib: z.number(),
@@ -246,6 +257,18 @@ const event_schema = z.discriminatedUnion("type", [
         msg_type: z.string(),
         content: z.string(),
     }),
+    z.object({
+        type: z.enum(["has_google_meet_token", "has_webex_token", "has_zoom_token"]),
+        id: z.number(),
+        value: z.boolean(),
+    }),
+    z.object({
+        type: z.literal("realm"),
+        id: z.number(),
+        op: z.string(),
+        property: z.optional(z.string()),
+        value: z.optional(z.unknown()),
+    }),
     z.object({type: z.literal("heartbeat"), id: z.number()}),
 ]);
 
@@ -266,9 +289,22 @@ export function conversation_key(conversation: Conversation): string {
     return `dm:${conversation.user_ids.join(",")}`;
 }
 
+export type OAuthCallProvider = "google_meet" | "webex" | "zoom";
+
+export type VideoCalls = {
+    provider: number;
+    // The ids of the providers this server supports, by name.
+    provider_ids: Map<string, number>;
+    jitsi_server_url: string | null;
+    google_meet_app_internal: boolean;
+    // Whether the user has connected their account with each provider.
+    has_token: Record<OAuthCallProvider, boolean>;
+};
+
 export type State = {
     user_id: number;
     realm_name: string;
+    video_calls: VideoCalls;
     max_topic_length: number;
     max_message_length: number;
     max_file_upload_size_mib: number;
@@ -312,6 +348,8 @@ type MessageListener = (message: Message) => void;
 type SubmessageListener = (submessage: Submessage) => void;
 
 let state: State | undefined;
+// The server's Jitsi server, used when the organization sets none.
+let server_jitsi_server_url: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 const message_listeners = new Set<MessageListener>();
@@ -340,6 +378,14 @@ export function get_state(): State | undefined {
 export function on_new_message(listener: MessageListener): () => void {
     message_listeners.add(listener);
     return () => message_listeners.delete(listener);
+}
+
+// After the server rejects the user's account with a call provider.
+export function forget_call_token(provider: OAuthCallProvider | undefined): void {
+    if (state !== undefined && provider !== undefined) {
+        state.video_calls.has_token[provider] = false;
+        notify();
+    }
 }
 
 export function on_submessage(listener: SubmessageListener): () => void {
@@ -525,6 +571,34 @@ function handle_event(event: z.infer<typeof event_schema>): void {
         case "user_settings": {
             if (event.property === "enter_sends" && typeof event.value === "boolean") {
                 state.enter_sends = event.value;
+                notify();
+            }
+            break;
+        }
+        case "has_google_meet_token":
+        case "has_webex_token":
+        case "has_zoom_token": {
+            const provider = (
+                {
+                    has_google_meet_token: "google_meet",
+                    has_webex_token: "webex",
+                    has_zoom_token: "zoom",
+                } as const
+            )[event.type];
+            state.video_calls.has_token[provider] = event.value;
+            notify();
+            break;
+        }
+        case "realm": {
+            if (event.op !== "update") {
+                break;
+            }
+            if (event.property === "video_chat_provider" && typeof event.value === "number") {
+                state.video_calls.provider = event.value;
+                notify();
+            } else if (event.property === "jitsi_server_url") {
+                state.video_calls.jitsi_server_url =
+                    typeof event.value === "string" ? event.value : server_jitsi_server_url;
                 notify();
             }
             break;
@@ -743,6 +817,7 @@ export async function load(): Promise<State> {
             },
             fetch_event_types: [
                 "realm",
+                "video_calls",
                 "realm_user",
                 "realm_user_groups",
                 "realm_emoji",
@@ -768,6 +843,10 @@ export async function load(): Promise<State> {
                 "scheduled_messages",
                 "user_settings",
                 "submessage",
+                "realm",
+                "has_google_meet_token",
+                "has_webex_token",
+                "has_zoom_token",
             ],
         }),
     );
@@ -790,9 +869,26 @@ export async function load(): Promise<State> {
         }
     }
 
+    server_jitsi_server_url = data.server_jitsi_server_url;
     state = {
         user_id: data.user_id,
         realm_name: data.realm_name,
+        video_calls: {
+            provider: data.realm_video_chat_provider,
+            provider_ids: new Map(
+                Object.entries(data.realm_available_video_chat_providers).map(([name, {id}]) => [
+                    name,
+                    id,
+                ]),
+            ),
+            jitsi_server_url: data.realm_jitsi_server_url ?? data.server_jitsi_server_url,
+            google_meet_app_internal: data.server_google_meet_app_internal,
+            has_token: {
+                google_meet: data.has_google_meet_token,
+                webex: data.has_webex_token,
+                zoom: data.has_zoom_token,
+            },
+        },
         max_topic_length: data.max_topic_length,
         max_message_length: data.max_message_length,
         max_file_upload_size_mib: data.max_file_upload_size_mib,

@@ -10,6 +10,7 @@ import composer from "../../images/huong-dan/composer.webp";
 import danh_ba from "../../images/huong-dan/danh-ba.webp";
 import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
 import dinh_dang from "../../images/huong-dan/dinh-dang.webp";
+import goi_video from "../../images/huong-dan/goi-video.webp";
 import goi_y from "../../images/huong-dan/goi-y.webp";
 import gui_file from "../../images/huong-dan/gui-file.webp";
 import hen_gio from "../../images/huong-dan/hen-gio.webp";
@@ -496,6 +497,32 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Cũng trong menu mũi tên đó, bạn chọn được bấm `Enter` để gửi hay để xuống dòng.",
+                    },
+                ],
+            },
+            {
+                id: "goi-video",
+                title: "Gọi video, gọi thoại",
+                icon: "video",
+                summary: "Mời mọi người vào cuộc gọi bằng một đường link.",
+                blocks: [
+                    {type: "image", src: goi_video, alt: "Link cuộc gọi trong ô soạn tin"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Mở nhóm, chủ đề hoặc người bạn muốn gọi.",
+                            "Bấm nút **máy quay** để gọi video, hoặc nút **điện thoại** để gọi thoại (chỉ có tiếng). Hai nút nằm trên ô soạn tin.",
+                            "Ô soạn tin hiện dòng **Tham gia cuộc gọi video.** (hoặc **thoại**). Bạn có thể gõ thêm lời nhắn, rồi bấm **Gửi**.",
+                            "Bấm vào link trong tin vừa gửi để vào cuộc gọi. Người khác cũng bấm vào link đó để vào cùng.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Lần đầu dùng, trình duyệt sẽ hỏi cho phép dùng micro và camera. Hãy bấm **Cho phép**.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Không thấy hai nút này? Công ty đã tắt tính năng gọi. Hãy hỏi quản trị viên.",
                     },
                 ],
             },

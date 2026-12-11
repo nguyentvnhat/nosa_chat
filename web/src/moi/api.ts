@@ -44,14 +44,33 @@ export async function api_get(
     return parse_response(response);
 }
 
-export async function api_post(
+async function api_send(
+    method: "POST" | "PATCH" | "DELETE",
     path: string,
-    params: Record<string, ParamValue> = {},
+    params: Record<string, ParamValue>,
 ): Promise<unknown> {
     const response = await fetch(`/json/${path}`, {
-        method: "POST",
+        method,
         headers: {"X-CSRFToken": get_csrf_token()},
         body: encode_params(params),
     });
     return parse_response(response);
+}
+
+export async function api_post(
+    path: string,
+    params: Record<string, ParamValue> = {},
+): Promise<unknown> {
+    return api_send("POST", path, params);
+}
+
+export async function api_patch(
+    path: string,
+    params: Record<string, ParamValue> = {},
+): Promise<unknown> {
+    return api_send("PATCH", path, params);
+}
+
+export async function api_delete(path: string): Promise<unknown> {
+    return api_send("DELETE", path, {});
 }

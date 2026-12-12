@@ -199,6 +199,7 @@ const register_schema = z.object({
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
     muted_users: z.array(z.object({id: z.number(), timestamp: z.number()})),
+    alert_words: z.array(z.string()),
     channel_folders: z.array(channel_folder_schema),
     scheduled_messages: z.array(scheduled_message_schema),
     saved_snippets: z.array(saved_snippet_schema),
@@ -341,6 +342,11 @@ const event_schema = z.discriminatedUnion("type", [
         type: z.literal("muted_users"),
         id: z.number(),
         muted_users: z.array(z.object({id: z.number(), timestamp: z.number()})),
+    }),
+    z.object({
+        type: z.literal("alert_words"),
+        id: z.number(),
+        alert_words: z.array(z.string()),
     }),
     z.object({
         type: z.literal("scheduled_messages"),
@@ -531,6 +537,7 @@ export type State = {
     unread_mentions: Set<number>;
     starred: Set<number>;
     muted_users: Set<number>;
+    alert_words: string[];
     // Topic visibility policies, by "<stream id>:<topic>".
     user_topics: Map<string, number>;
     presence_enabled: boolean;
@@ -814,6 +821,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
         }
         case "muted_users": {
             state.muted_users = new Set(event.muted_users.map(({id}) => id));
+            notify();
+            break;
+        }
+        case "alert_words": {
+            state.alert_words = event.alert_words;
             notify();
             break;
         }
@@ -1345,6 +1357,7 @@ export async function load(): Promise<State> {
                 "user_settings",
                 "starred_messages",
                 "muted_users",
+                "alert_words",
                 "user_topic",
                 "recent_private_conversations",
                 "channel_folders",
@@ -1456,6 +1469,7 @@ export async function load(): Promise<State> {
         unread_mentions: new Set(data.unread_msgs.mentions),
         starred: new Set(data.starred_messages),
         muted_users: new Set(data.muted_users.map(({id}) => id)),
+        alert_words: data.alert_words,
         user_topics: new Map(
             data.user_topics.map((user_topic) => [
                 user_topic_key(user_topic.stream_id, user_topic.topic_name),

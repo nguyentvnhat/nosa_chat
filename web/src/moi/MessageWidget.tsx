@@ -3,6 +3,7 @@ import {useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {PollData} from "../poll_data.ts";
 
 import {Icon} from "./Icon.tsx";
+import {highlight_alert_words} from "./alert_words.ts";
 import {display_names, useAppState, useStoreVersion} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import * as lightbox from "./lightbox.ts";
@@ -364,10 +365,13 @@ export function MessageContent({message}: {message: Message}) {
     );
     const content_ref = useRef<HTMLDivElement>(null);
     const raw_html = message.match_content ?? message.content;
-    const html = useMemo(
-        () => postprocess_content(raw_html, state.media),
-        [raw_html, state.media],
-    );
+    const alerted = message.flags?.includes("has_alert_word") === true;
+    const html = useMemo(() => {
+        const postprocessed = postprocess_content(raw_html, state.media);
+        return alerted
+            ? highlight_alert_words(postprocessed, state.alert_words)
+            : postprocessed;
+    }, [raw_html, state.media, alerted, state.alert_words]);
     useLayoutEffect(() => {
         if (content_ref.current !== null) {
             show_global_times(content_ref.current);

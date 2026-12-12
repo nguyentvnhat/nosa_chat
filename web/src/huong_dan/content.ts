@@ -389,6 +389,30 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "tu-khoa-canh-bao",
+                title: "Từ khóa cảnh báo",
+                icon: "eye",
+                summary: "Tô sáng và báo cho bạn khi có người nhắc tới từ bạn quan tâm.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Bạn có thể đặt vài từ khóa (ví dụ tên khách hàng, tên dự án). Mỗi khi ai đó viết từ đó trong tin, bạn nhận thông báo như khi được nhắc tên, và từ đó được **tô nền sáng** trong tin để bạn thấy ngay.",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Từ khóa không phân biệt chữ hoa, chữ thường.",
+                            "Chỉ tô khi đó là cả một từ, không tô nếu nằm giữa từ khác.",
+                            "Tin do chính bạn viết không gửi thông báo cho bạn.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Thêm hoặc xóa từ khóa ở Cài đặt cá nhân, mục **Từ khóa cảnh báo**.",
+                    },
+                ],
+            },
+            {
                 id: "phim-tat",
                 title: "Phím tắt",
                 icon: "feed",

@@ -2,7 +2,7 @@ import {useState} from "react";
 
 import {Emoji} from "./EmojiPicker.tsx";
 import {show_feedback} from "./feedback.ts";
-import {useAppState, user_names} from "./hooks.ts";
+import {display_names, useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {group_reactions, toggle_reaction} from "./reactions.ts";
 import type {EmojiChoice} from "./reactions.ts";
@@ -29,7 +29,7 @@ export function Reactions({message}: {message: Message}) {
         <div className="moi-reacts">
             {group_reactions(message.reactions).map((group) => {
                 const mine = group.user_ids.includes(state.user_id);
-                const names = user_names(state, group.user_ids);
+                const names = display_names(state, group.user_ids);
                 const label = t("reacted_with", {
                     names,
                     emoji: `:${group.emoji_name}:`,

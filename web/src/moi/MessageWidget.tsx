@@ -3,7 +3,7 @@ import {useLayoutEffect, useMemo, useRef, useState} from "react";
 import type {PollData} from "../poll_data.ts";
 
 import {Icon} from "./Icon.tsx";
-import {useAppState, useStoreVersion, user_names} from "./hooks.ts";
+import {display_names, useAppState, useStoreVersion} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {show_global_times, update_elements} from "./rendered_markdown.ts";
 import type {Message} from "./store.ts";
@@ -351,7 +351,7 @@ export function MessageContent({message}: {message: Message}) {
     const widget = useMemo(
         () =>
             message_widget(message, state.user_id, (user_ids) =>
-                user_names(state, user_ids),
+                display_names(state, user_ids),
             ),
         [message, state],
     );

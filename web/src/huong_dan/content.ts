@@ -23,6 +23,7 @@ import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
+import tat_tieng from "../../images/huong-dan/tat-tieng.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
 import trich_dan from "../../images/huong-dan/trich-dan.webp";
@@ -328,6 +329,35 @@ export const groups: Group[] = [
                             "**Xem xác nhận đã đọc**: xem danh sách những ai đã đọc tin. Danh sách tự cập nhật mỗi phút khi đang mở. Mục này chỉ có khi công ty bật xác nhận đã đọc.",
                             "**Báo cáo**: báo một tin không phù hợp (spam, quấy rối...) cho quản trị viên. Chọn lý do, viết thêm nếu cần, rồi bấm **Gửi báo cáo**. Người gửi tin không biết bạn đã báo cáo. Mục này chỉ có khi công ty đã chọn nhóm nhận báo cáo.",
                         ],
+                    },
+                ],
+            },
+            {
+                id: "tat-tieng",
+                title: "Tin của người đã tắt tiếng",
+                icon: "eye",
+                summary: "Không phải đọc tin của người bạn đã tắt tiếng.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Khi bạn tắt tiếng một người, tin của họ bị che lại: không hiện tên, ảnh, nội dung và cảm xúc, chỉ còn dòng **Tin nhắn từ người dùng đã tắt tiếng**. Bạn cũng không nhận thông báo và tin của họ không tính là chưa đọc.",
+                    },
+                    {
+                        type: "image",
+                        src: tat_tieng,
+                        alt: "Tin nhắn bị che vì người gửi đã bị tắt tiếng",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Muốn đọc một tin bị che, bấm **Hiện** ở cuối dòng đó.",
+                            "Muốn che lại, đưa chuột vào tin, bấm **⋯** rồi chọn **Ẩn lại tin của người đã tắt tiếng**.",
+                            "Người đã tắt tiếng không hiện trong **Danh bạ**, và cuộc trò chuyện riêng chỉ với họ không hiện ở thanh bên và trong **Hội thoại gần đây**.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Xem và bỏ tắt tiếng ở Cài đặt cá nhân, mục **Người dùng đã tắt tiếng**. Người bị tắt tiếng không biết bạn đã tắt tiếng họ.",
                     },
                 ],
             },

@@ -137,6 +137,7 @@ export function get_suggestions(
                       );
             const users = state.users
                 .values()
+                .filter((user) => !state.muted_users.has(user.user_id))
                 .map((user): Suggestion => ({
                     type: "user",
                     user_id: user.user_id,

@@ -17,7 +17,7 @@ import {ApiError, api_error_message} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
 import {day_key, format_day, format_time} from "./format.ts";
-import {useAppState, user_names} from "./hooks.ts";
+import {display_names, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {can_resolve_topics} from "./permissions.ts";
 import {apply_reaction_event} from "./reactions.ts";
@@ -60,6 +60,28 @@ function api_narrow(route: MessageListRoute, my_user_id: number): object[] {
         narrow.push({operator: "topic", operand: route.topic});
     }
     return narrow;
+}
+
+// Like the old web app's Filter.excludes_muted_users: views of a
+// muted user's messages still show them.
+function excludes_muted_users(
+    route: MessageListRoute,
+    my_user_id: number,
+): boolean {
+    if (route.view === "dm" || route.view === "starred") {
+        return false;
+    }
+    if (route.view !== "search") {
+        return true;
+    }
+    return parse_search(route.query, my_user_id).every(
+        ({operator, operand, negated}) =>
+            !(["dm", "dm-including", "sender"].includes(operator) ||
+            (!negated &&
+                operator === "is" &&
+                ["starred", "muted"].includes(String(operand))) ||
+            (negated && operator === "in" && operand === "home")),
+    );
 }
 
 // Whether a newly sent message belongs at the bottom of the view. New
@@ -218,7 +240,9 @@ function ConversationLabel({
 }) {
     let label;
     if (conversation.type === "dm") {
-        label = t("dm_with", {names: user_names(state, conversation.user_ids)});
+        label = t("dm_with", {
+            names: display_names(state, conversation.user_ids),
+        });
     } else if (show_channel) {
         label = `# ${channel_name(state, conversation.stream_id)} › ${topic_name(conversation.topic)}`;
     } else {
@@ -249,6 +273,8 @@ export function MessageView({route}: {route: MessageListRoute}) {
     // Like the old web app, after "Mark as unread from here" the view
     // stops marking messages as read until the user leaves it.
     const [reading_prevented, setReadingPrevented] = useState(false);
+    // Messages from muted users that the user chose to show.
+    const [revealed_ids, setRevealedIds] = useState(new Set<number>());
 
     useEffect(() => {
         void (async () => {
@@ -429,6 +455,17 @@ export function MessageView({route}: {route: MessageListRoute}) {
         mark_seen_as_read_ref.current();
     }, [messages]);
 
+    const shown_messages =
+        messages !== undefined && excludes_muted_users(route, state.user_id)
+            ? messages.filter(
+                  (message) =>
+                      !store.is_dm_with_only_muted_users(
+                          state,
+                          store.message_conversation(message, state.user_id),
+                      ),
+              )
+            : messages;
+
     let avatar;
     let title;
     let subtitle;
@@ -453,14 +490,21 @@ export function MessageView({route}: {route: MessageListRoute}) {
         empty_text = t(header.empty);
     } else if (route.view === "dm") {
         const user = state.users.get(route.user_ids[0] ?? 0);
-        avatar = user && (
-            <Avatar
-                user_id={user.user_id}
-                name={user.full_name}
-                url={user.avatar_url}
-            />
-        );
-        title = user_names(state, route.user_ids);
+        avatar =
+            user && state.muted_users.has(user.user_id) ? (
+                <span className="moi-av sm moi-av-group">
+                    <Icon name="eye-off" size={16} />
+                </span>
+            ) : (
+                user && (
+                    <Avatar
+                        user_id={user.user_id}
+                        name={user.full_name}
+                        url={user.avatar_url}
+                    />
+                )
+            );
+        title = display_names(state, route.user_ids);
     } else {
         const channel = channel_name(state, route.stream_id);
         avatar = (
@@ -501,11 +545,11 @@ export function MessageView({route}: {route: MessageListRoute}) {
                 {!failed && messages === undefined && (
                     <div className="moi-empty">{t("loading")}</div>
                 )}
-                {messages?.length === 0 && (
+                {shown_messages?.length === 0 && (
                     <div className="moi-empty">{empty_text}</div>
                 )}
-                {messages?.map((message, index) => {
-                    const previous = messages[index - 1];
+                {shown_messages?.map((message, index) => {
+                    const previous = shown_messages[index - 1];
                     const conversation = store.message_conversation(
                         message,
                         state.user_id,
@@ -522,6 +566,12 @@ export function MessageView({route}: {route: MessageListRoute}) {
                         ) === store.conversation_key(conversation) &&
                         message.timestamp - previous.timestamp < GROUP_SECONDS;
                     const is_mine = message.sender_id === state.user_id;
+                    // Like the old web app, a muted user's message shows
+                    // no sender, content, reactions or mention highlight
+                    // until revealed.
+                    const is_hidden =
+                        state.muted_users.has(message.sender_id) &&
+                        !revealed_ids.has(message.id);
                     // Views of more than one conversation label each
                     // group of messages with its conversation.
                     const show_conversation =
@@ -531,8 +581,12 @@ export function MessageView({route}: {route: MessageListRoute}) {
                     const row_classes = [
                         "moi-row",
                         is_mine ? "mine" : "",
-                        message.reactions.length > 0 ? "has-react" : "",
-                        store.is_mention(message.flags ?? []) ? "mention" : "",
+                        message.reactions.length > 0 && !is_hidden
+                            ? "has-react"
+                            : "",
+                        store.is_mention(message.flags ?? []) && !is_hidden
+                            ? "mention"
+                            : "",
                     ];
                     return (
                         <Fragment key={message.id}>
@@ -545,6 +599,10 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                 {!is_mine &&
                                     (continues_group ? (
                                         <span className="moi-row-spacer" />
+                                    ) : is_hidden ? (
+                                        <span className="moi-av sm moi-av-group">
+                                            <Icon name="eye-off" size={16} />
+                                        </span>
                                     ) : (
                                         <Avatar
                                             user_id={message.sender_id}
@@ -555,7 +613,9 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                 <div className="moi-bubble">
                                     {!is_mine && !continues_group && (
                                         <div className="moi-who">
-                                            {message.sender_full_name}
+                                            {is_hidden
+                                                ? t("muted_user")
+                                                : message.sender_full_name}
                                         </div>
                                     )}
                                     {show_conversation && (
@@ -567,7 +627,27 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                             }
                                         />
                                     )}
-                                    {editing_id === message.id ? (
+                                    {is_hidden ? (
+                                        <p className="moi-muted-notice">
+                                            {t("muted_message_notice")}{" "}
+                                            <button
+                                                type="button"
+                                                className="moi-expander"
+                                                aria-label={t(
+                                                    "reveal_muted_message",
+                                                )}
+                                                onClick={() => {
+                                                    setRevealedIds((current) =>
+                                                        new Set(current).add(
+                                                            message.id,
+                                                        ),
+                                                    );
+                                                }}
+                                            >
+                                                {t("reveal")}
+                                            </button>
+                                        </p>
+                                    ) : editing_id === message.id ? (
                                         <MessageEditor
                                             message={message}
                                             read_only={
@@ -618,37 +698,59 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                         )}
                                         {format_time(message.timestamp)}
                                     </div>
-                                    {message.reactions.length > 0 && (
-                                        <Reactions message={message} />
-                                    )}
-                                    {editing_id !== message.id && (
-                                        <MessageActions
-                                            message={message}
-                                            move_mode={move_mode(
-                                                route,
-                                                messages,
-                                                index,
-                                            )}
-                                            on_edit={(read_only) => {
-                                                setEditing({
-                                                    message_id: message.id,
-                                                    read_only,
-                                                });
-                                            }}
-                                            on_mark_unread={() => {
-                                                setReadingPrevented(true);
-                                                void read_flags.mark_as_unread_from_here(
-                                                    api_narrow(
-                                                        route,
-                                                        state.user_id,
-                                                    ),
-                                                    messages
-                                                        .slice(index)
-                                                        .map(({id}) => id),
-                                                );
-                                            }}
-                                        />
-                                    )}
+                                    {message.reactions.length > 0 &&
+                                        !is_hidden && (
+                                            <Reactions message={message} />
+                                        )}
+                                    {editing_id !== message.id &&
+                                        !is_hidden && (
+                                            <MessageActions
+                                                message={message}
+                                                move_mode={move_mode(
+                                                    route,
+                                                    shown_messages,
+                                                    index,
+                                                )}
+                                                on_edit={(read_only) => {
+                                                    setEditing({
+                                                        message_id: message.id,
+                                                        read_only,
+                                                    });
+                                                }}
+                                                on_hide={
+                                                    state.muted_users.has(
+                                                        message.sender_id,
+                                                    )
+                                                        ? () => {
+                                                              setRevealedIds(
+                                                                  (current) => {
+                                                                      const ids =
+                                                                          new Set(
+                                                                              current,
+                                                                          );
+                                                                      ids.delete(
+                                                                          message.id,
+                                                                      );
+                                                                      return ids;
+                                                                  },
+                                                              );
+                                                          }
+                                                        : undefined
+                                                }
+                                                on_mark_unread={() => {
+                                                    setReadingPrevented(true);
+                                                    void read_flags.mark_as_unread_from_here(
+                                                        api_narrow(
+                                                            route,
+                                                            state.user_id,
+                                                        ),
+                                                        shown_messages
+                                                            .slice(index)
+                                                            .map(({id}) => id),
+                                                    );
+                                                }}
+                                            />
+                                        )}
                                 </div>
                             </div>
                         </Fragment>

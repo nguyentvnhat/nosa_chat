@@ -24,7 +24,7 @@ export function People() {
     const state = useAppState();
     const people = state.users
         .values()
-        .filter((user) => !user.is_bot)
+        .filter((user) => !user.is_bot && !state.muted_users.has(user.user_id))
         .map((user) => ({
             user,
             status: store.presence_status(state, user.user_id),

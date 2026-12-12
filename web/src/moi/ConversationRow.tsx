@@ -1,7 +1,8 @@
 import {Avatar, initials} from "./Avatar.tsx";
+import {Icon} from "./Icon.tsx";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {format_date_time} from "./format.ts";
-import {useAppState, user_names} from "./hooks.ts";
+import {display_names, useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import * as read_flags from "./read_flags.ts";
 import {route_hash} from "./route.ts";
@@ -30,15 +31,22 @@ export function ConversationRow({
         name = `#${channel} › ${topic_name(conversation.topic)}`;
     } else {
         const user = state.users.get(conversation.user_ids[0] ?? 0);
-        avatar = user && (
-            <Avatar
-                user_id={user.user_id}
-                name={user.full_name}
-                url={user.avatar_url}
-                size="md"
-            />
-        );
-        name = user_names(state, conversation.user_ids);
+        avatar =
+            user && state.muted_users.has(user.user_id) ? (
+                <span className="moi-av md moi-av-group">
+                    <Icon name="eye-off" size={18} />
+                </span>
+            ) : (
+                user && (
+                    <Avatar
+                        user_id={user.user_id}
+                        name={user.full_name}
+                        url={user.avatar_url}
+                        size="md"
+                    />
+                )
+            );
+        name = display_names(state, conversation.user_ids);
     }
 
     // The name links to the conversation and stretches over the row, so
@@ -55,7 +63,10 @@ export function ConversationRow({
             <span className="moi-conv-time">
                 {latest !== undefined && format_date_time(latest.timestamp)}
             </span>
-            <span className="moi-conv-preview">{latest?.sender_full_name}</span>
+            <span className="moi-conv-preview">
+                {latest !== undefined &&
+                    display_names(state, [latest.sender_id])}
+            </span>
             {unread > 0 && (
                 <button
                     className="moi-count"

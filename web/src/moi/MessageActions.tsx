@@ -32,6 +32,7 @@ export function MessageActions({
     move_mode,
     on_edit,
     on_mark_unread,
+    on_hide,
 }: {
     message: Message;
     // Which messages the move dialog offers to move at first.
@@ -39,6 +40,8 @@ export function MessageActions({
     // Opens the message's Markdown, read only when the user can't edit it.
     on_edit: (read_only: boolean) => void;
     on_mark_unread: () => void;
+    // Hides a revealed message from a muted user again.
+    on_hide?: (() => void) | undefined;
 }) {
     const state = useAppState();
     const [confirm_delete, setConfirmDelete] = useState(false);
@@ -187,6 +190,19 @@ export function MessageActions({
                             )}
                         </span>
                     </button>
+                    {on_hide !== undefined && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={on_hide}
+                        >
+                            <Icon name="eye-off" />
+                            <span className="moi-srow-name">
+                                {t("hide_muted_message")}
+                            </span>
+                        </button>
+                    )}
                     {state.enable_read_receipts && (
                         <button
                             className="moi-srow moi-menu-item"

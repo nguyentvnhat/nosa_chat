@@ -393,6 +393,14 @@ function DirectMessageList({
             : undefined;
     const conversations = state.recent_dms
         .entries()
+        .filter(
+            ([key, {user_ids}]) =>
+                key === open_key ||
+                !store.is_dm_with_only_muted_users(state, {
+                    type: "dm",
+                    user_ids,
+                }),
+        )
         .toArray()
         .toSorted(([, a], [, b]) => b.max_message_id - a.max_message_id)
         .map(([key, {user_ids}]) => ({

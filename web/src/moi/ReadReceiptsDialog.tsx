@@ -54,6 +54,7 @@ export function ReadReceiptsDialog({
     }, []);
 
     const readers = (user_ids ?? [])
+        .filter((user_id) => !state.muted_users.has(user_id))
         .map((user_id) => state.users.get(user_id))
         .filter((user) => user !== undefined)
         .toSorted((a, b) => a.full_name.localeCompare(b.full_name));

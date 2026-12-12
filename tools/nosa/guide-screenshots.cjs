@@ -214,6 +214,48 @@ async function main() {
         await shot("lich-su-sua", ".moi-dialog", {margin: 12});
     }
 
+    // Mutes the sender of the channel's newest message from someone
+    // else while taking the screenshot, then unmutes them.
+    if (only === undefined || only.includes("tat-tieng")) {
+        await open(channel_hash);
+        const stream_id = Number(channel_hash.split("/", 2)[1]);
+        const mute = (op, stream_id) =>
+            page.evaluate(
+                async (op, stream_id) => {
+                    const headers = {
+                        "X-CSRFToken": document.querySelector('input[name="csrfmiddlewaretoken"]')
+                            .value,
+                    };
+                    const me = await (await fetch("/json/users/me")).json();
+                    const narrow = JSON.stringify([
+                        {operator: "channel", operand: stream_id},
+                        {operator: "sender", operand: me.user_id, negated: true},
+                    ]);
+                    const {messages} = await (
+                        await fetch(
+                            `/json/messages?anchor=newest&num_before=1&num_after=0&narrow=${encodeURIComponent(narrow)}`,
+                        )
+                    ).json();
+                    await fetch(`/json/users/me/muted_users/${messages[0].sender_id}`, {
+                        method: op,
+                        headers,
+                    });
+                },
+                op,
+                stream_id,
+            );
+        await mute("POST", stream_id);
+        try {
+            await page.waitForSelector(".moi-muted-notice");
+            await page.$eval(".moi-row:has(.moi-muted-notice)", (row) => {
+                row.scrollIntoView({block: "center"});
+            });
+            await shot("tat-tieng", ".moi-row:has(.moi-muted-notice)", {margin: 12});
+        } finally {
+            await mute("DELETE", stream_id);
+        }
+    }
+
     await open(channel_hash);
     await page.type(".moi-compose-input", "Nhắc cả nhà: sáng mai họp giao ban lúc 9h.");
     await page.click(".moi-send-more");

@@ -188,6 +188,7 @@ const register_schema = z.object({
     cross_realm_bots: z.array(user_schema),
     subscriptions: z.array(subscription_schema),
     starred_messages: z.array(z.number()),
+    muted_users: z.array(z.object({id: z.number(), timestamp: z.number()})),
     channel_folders: z.array(channel_folder_schema),
     scheduled_messages: z.array(scheduled_message_schema),
     saved_snippets: z.array(saved_snippet_schema),
@@ -325,6 +326,11 @@ const event_schema = z.discriminatedUnion("type", [
         op: z.literal("update"),
         property: z.string(),
         value: z.unknown(),
+    }),
+    z.object({
+        type: z.literal("muted_users"),
+        id: z.number(),
+        muted_users: z.array(z.object({id: z.number(), timestamp: z.number()})),
     }),
     z.object({
         type: z.literal("scheduled_messages"),
@@ -482,6 +488,7 @@ export type State = {
     // "Mentions" view of the old web app.
     unread_mentions: Set<number>;
     starred: Set<number>;
+    muted_users: Set<number>;
     // Topic visibility policies, by "<stream id>:<topic>".
     user_topics: Map<string, number>;
     presence_enabled: boolean;
@@ -644,6 +651,16 @@ const MENTION_FLAGS = new Set([
     "topic_wildcard_mentioned",
 ]);
 
+// Like the old web app, direct message conversations with only muted
+// users are hidden from lists of conversations and from views of more
+// than one conversation.
+export function is_dm_with_only_muted_users(state: State, conversation: Conversation): boolean {
+    return (
+        conversation.type === "dm" &&
+        conversation.user_ids.every((user_id) => state.muted_users.has(user_id))
+    );
+}
+
 export function is_mention(flags: string[]): boolean {
     return flags.some((flag) => MENTION_FLAGS.has(flag));
 }
@@ -750,6 +767,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                 }
                 notify();
             }
+            break;
+        }
+        case "muted_users": {
+            state.muted_users = new Set(event.muted_users.map(({id}) => id));
+            notify();
             break;
         }
         case "user_topic": {
@@ -1266,6 +1288,7 @@ export async function load(): Promise<State> {
                 "update_message_flags",
                 "user_settings",
                 "starred_messages",
+                "muted_users",
                 "user_topic",
                 "recent_private_conversations",
                 "channel_folders",
@@ -1277,6 +1300,7 @@ export async function load(): Promise<State> {
                 "message",
                 "update_message_flags",
                 "user_topic",
+                "muted_users",
                 "subscription",
                 "stream",
                 "channel_folder",
@@ -1375,6 +1399,7 @@ export async function load(): Promise<State> {
         unread,
         unread_mentions: new Set(data.unread_msgs.mentions),
         starred: new Set(data.starred_messages),
+        muted_users: new Set(data.muted_users.map(({id}) => id)),
         user_topics: new Map(
             data.user_topics.map((user_topic) => [
                 user_topic_key(user_topic.stream_id, user_topic.topic_name),

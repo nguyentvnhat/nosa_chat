@@ -45,6 +45,10 @@ export function RecentConversations() {
     }
     const rows = latest
         .entries()
+        .filter(
+            ([, {conversation}]) =>
+                !store.is_dm_with_only_muted_users(state, conversation),
+        )
         .toArray()
         .toSorted(([, a], [, b]) => b.message.id - a.message.id);
 

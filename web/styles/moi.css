@@ -475,6 +475,11 @@ body {
     box-shadow: var(--moi-shadow-lg);
 }
 
+.moi-popover-up {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
+
 .moi-srow-end {
     display: flex;
     flex: none;

@@ -1,5 +1,5 @@
 import type {ReactNode, RefObject} from "react";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useRef, useState} from "react";
 
 import {Icon} from "./Icon.tsx";
 
@@ -48,11 +48,48 @@ export function Menu({
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const [up, setUp] = useState(false);
     const menu_ref = useRef<HTMLDivElement>(null);
+    const popover_ref = useRef<HTMLDivElement>(null);
 
     useDismiss(open, menu_ref, () => {
         setOpen(false);
     });
+
+    // Opens above its button when the area that scrolls it, such as
+    // the message list, would clip it below.
+    useLayoutEffect(() => {
+        const popover = popover_ref.current;
+        const button = menu_ref.current?.firstElementChild;
+        if (
+            !open ||
+            popover === null ||
+            button === null ||
+            button === undefined
+        ) {
+            setUp(false);
+            return;
+        }
+        let top = 0;
+        let bottom = window.innerHeight;
+        for (
+            let parent = popover.parentElement;
+            parent !== null;
+            parent = parent.parentElement
+        ) {
+            if (getComputedStyle(parent).overflowY !== "visible") {
+                const rect = parent.getBoundingClientRect();
+                top = Math.max(top, rect.top);
+                bottom = Math.min(bottom, rect.bottom);
+            }
+        }
+        const button_rect = button.getBoundingClientRect();
+        const height = popover.offsetHeight;
+        setUp(
+            button_rect.bottom + height > bottom &&
+                button_rect.top - height >= top,
+        );
+    }, [open]);
 
     return (
         <div
@@ -73,7 +110,10 @@ export function Menu({
             </button>
             {open && (
                 <div
-                    className="moi-popover"
+                    className={
+                        up ? "moi-popover moi-popover-up" : "moi-popover"
+                    }
+                    ref={popover_ref}
                     role="menu"
                     onClick={() => {
                         setOpen(false);

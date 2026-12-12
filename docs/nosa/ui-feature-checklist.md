@@ -78,6 +78,29 @@ file này theo.
   màn hình. Chỉ tiếng Việt, viết đơn giản, dễ hiểu, để gửi thẳng cho
   người dùng đọc.
 
+## Chờ quyết (2026-12-12)
+
+Việc chưa rõ thì ghi vào đây, làm các việc rõ trước, rồi quyết một lượt.
+
+- **Thao tác với tin trên điện thoại**: đề xuất nhấn giữ vào tin để mở
+  bảng từ dưới lên (hàng emoji nhanh, Trả lời trích dẫn, Tạo việc từ tin
+  này, Sửa, Di chuyển, Xóa). Đã vẽ màn "Nhấn giữ vào tin (chờ duyệt)" trong
+  [Uway Chat điện thoại](https://claude.ai/artifact/B7dSRK8t7bkePvnNJRwVB2).
+  Trước khi chốt, trên điện thoại chưa dùng được trích dẫn, sửa, xóa, dời
+  tin, thả cảm xúc (chỉ hiện khi rê chuột).
+- **Nút "Tạo việc từ tin này"** (mục 5, API `POST /viec/api/boards/{id}/tasks`
+  đã có, không cần sửa backend). Cần quyết:
+  - Làm ngay hay chờ tới mục 5 như thứ tự đã chốt.
+  - Tiêu đề việc lấy sẵn từ nội dung tin (cắt ngắn) hay để trống.
+  - Có ghi "Từ tin của …" kèm link tới tin vào mô tả việc không (API tạo việc
+    không nhận mô tả, phải sửa việc ngay sau khi tạo).
+  - Tin nhắn riêng thì chọn bảng việc nào (tin trong nhóm thì dùng bảng của
+    nhóm đó).
+  - Trên máy tính: khung tạo việc dạng hộp thoại giữa màn hình theo các ô
+    của màn "Việc · Tạo việc" (mockup máy tính chưa vẽ).
+- **Hộp thoại "Xóa tin nhắn?" và "Di chuyển tin nhắn"**: mockup chưa vẽ, đã
+  làm theo màu và bo góc của mockup; cần duyệt.
+
 Cách dùng: mỗi dòng là một việc, tick `[x]` khi xong và đã kiểm tra
 trên giao diện (máy tính và điện thoại). Dòng ghi **[Không đổi]** là
 server tự lo, chỉ cần kiểm tra vẫn chạy. Mọi dòng còn lại phải làm lại

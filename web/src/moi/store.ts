@@ -125,6 +125,17 @@ const scheduled_message_schema = z.intersection(
 
 export type ScheduledMessage = z.infer<typeof scheduled_message_schema>;
 
+const reminder_schema = z.object({
+    reminder_id: z.number(),
+    content: z.string(),
+    rendered_content: z.string(),
+    scheduled_delivery_timestamp: z.number(),
+    failed: z.boolean(),
+    reminder_target_message_id: z.number(),
+});
+
+export type Reminder = z.infer<typeof reminder_schema>;
+
 const register_schema = z.object({
     queue_id: z.string(),
     last_event_id: z.number(),
@@ -142,6 +153,7 @@ const register_schema = z.object({
     has_webex_token: z.boolean(),
     has_zoom_token: z.boolean(),
     max_topic_length: z.number(),
+    max_reminder_note_length: z.number(),
     max_message_length: z.number(),
     realm_allow_message_editing: z.boolean(),
     realm_enable_read_receipts: z.boolean(),
@@ -202,6 +214,7 @@ const register_schema = z.object({
     alert_words: z.array(z.string()),
     channel_folders: z.array(channel_folder_schema),
     scheduled_messages: z.array(scheduled_message_schema),
+    reminders: z.array(reminder_schema),
     saved_snippets: z.array(saved_snippet_schema),
     recent_private_conversations: z.array(
         z.object({max_message_id: z.number(), user_ids: z.array(z.number())}),
@@ -355,6 +368,13 @@ const event_schema = z.discriminatedUnion("type", [
         scheduled_messages: z.optional(z.array(scheduled_message_schema)),
         scheduled_message: z.optional(scheduled_message_schema),
         scheduled_message_id: z.optional(z.number()),
+    }),
+    z.object({
+        type: z.literal("reminders"),
+        id: z.number(),
+        op: z.enum(["add", "remove"]),
+        reminders: z.optional(z.array(reminder_schema)),
+        reminder_id: z.optional(z.number()),
     }),
     z.object({
         type: z.literal("saved_snippets"),
@@ -513,6 +533,7 @@ export type State = {
     realm_name: string;
     video_calls: VideoCalls;
     max_topic_length: number;
+    max_reminder_note_length: number;
     max_message_length: number;
     max_file_upload_size_mib: number;
     language: string;
@@ -551,6 +572,7 @@ export type State = {
     // conversation key.
     recent_dms: Map<string, {user_ids: number[]; max_message_id: number}>;
     scheduled_messages: Map<number, ScheduledMessage>;
+    reminders: Map<number, Reminder>;
     saved_snippets: Map<number, SavedSnippet>;
     typing: TypingSettings;
     message_permissions: MessagePermissions;
@@ -1087,6 +1109,17 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             notify();
             break;
         }
+        case "reminders": {
+            const added_reminders = event.reminders ?? [];
+            for (const reminder of added_reminders) {
+                state.reminders.set(reminder.reminder_id, reminder);
+            }
+            if (event.op === "remove" && event.reminder_id !== undefined) {
+                state.reminders.delete(event.reminder_id);
+            }
+            notify();
+            break;
+        }
         case "scheduled_messages": {
             for (const scheduled_message of [
                 ...(event.scheduled_messages ?? []),
@@ -1363,6 +1396,7 @@ export async function load(): Promise<State> {
                 "channel_folders",
                 "presence",
                 "scheduled_messages",
+                "reminders",
                 "saved_snippets",
             ],
             event_types: [
@@ -1375,6 +1409,7 @@ export async function load(): Promise<State> {
                 "channel_folder",
                 "presence",
                 "scheduled_messages",
+                "reminders",
                 "user_settings",
                 "submessage",
                 "saved_snippets",
@@ -1431,6 +1466,7 @@ export async function load(): Promise<State> {
             },
         },
         max_topic_length: data.max_topic_length,
+        max_reminder_note_length: data.max_reminder_note_length,
         max_message_length: data.max_message_length,
         max_file_upload_size_mib: data.max_file_upload_size_mib,
         language: data.user_settings.default_language,
@@ -1529,6 +1565,7 @@ export async function load(): Promise<State> {
                 scheduled_message,
             ]),
         ),
+        reminders: new Map(data.reminders.map((reminder) => [reminder.reminder_id, reminder])),
     };
     void poll_events(data.queue_id, data.last_event_id);
     notify();

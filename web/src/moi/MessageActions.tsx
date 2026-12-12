@@ -8,6 +8,7 @@ import type {PropagateMode} from "./MoveMessageDialog.tsx";
 import {MoveMessageDialog} from "./MoveMessageDialog.tsx";
 import {toggle_or_report} from "./Reactions.tsx";
 import {ReadReceiptsDialog} from "./ReadReceiptsDialog.tsx";
+import {RemindDialog} from "./RemindDialog.tsx";
 import {ReportMessageDialog} from "./ReportMessageDialog.tsx";
 import {insert_into_compose} from "./compose_actions.ts";
 import {conversation_route} from "./conversation.ts";
@@ -55,6 +56,7 @@ export function MessageActions({
     const [moving, setMoving] = useState(false);
     const [showing_receipts, setShowingReceipts] = useState(false);
     const [reporting, setReporting] = useState(false);
+    const [reminding, setReminding] = useState(false);
     // The reaction button's position while the emoji picker is open.
     const [picker_anchor, setPickerAnchor] = useState<DOMRect>();
     const picking = picker_anchor !== undefined;
@@ -234,6 +236,17 @@ export function MessageActions({
                             </span>
                         </button>
                     )}
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            setReminding(true);
+                        }}
+                    >
+                        <Icon name="bell" />
+                        <span className="moi-srow-name">{t("remind_me")}</span>
+                    </button>
                     {state.enable_read_receipts && (
                         <button
                             className="moi-srow moi-menu-item"
@@ -311,6 +324,14 @@ export function MessageActions({
                 </Menu>
             </div>
             {/* Outside the bar, which hides when the pointer leaves. */}
+            {reminding && (
+                <RemindDialog
+                    message_id={message.id}
+                    on_close={() => {
+                        setReminding(false);
+                    }}
+                />
+            )}
             {reporting && (
                 <ReportMessageDialog
                     message_id={message.id}

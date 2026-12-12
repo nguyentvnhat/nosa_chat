@@ -218,11 +218,32 @@ async function main() {
         ["binh-chon", ".moi-row:has(.moi-poll-vote)"],
         ["viec-can-lam", ".moi-row:has(.moi-todo-check)"],
     ]) {
+        if (only !== undefined && !only.includes(name)) {
+            continue;
+        }
         await open(channel_hash);
         await page.$eval(selector, (row) => {
             row.scrollIntoView({block: "center"});
         });
         await shot(name, selector, {margin: 12});
+    }
+
+    // The reminder dialog, opened from the last message's menu.
+    if (only === undefined || only.includes("nhac-lai")) {
+        await open(channel_hash);
+        await page.$$eval(".moi-quick", (bars) => {
+            bars.at(-1).querySelector('[aria-label="Thêm"]').click();
+        });
+        await page.waitForFunction(() =>
+            [...document.querySelectorAll(".moi-menu-item")].some((item) =>
+                item.textContent.includes("Nhắc tôi về tin này"),
+            ),
+        );
+        await page.$$eval(".moi-menu-item", (items) => {
+            items.find((item) => item.textContent.includes("Nhắc tôi về tin này")).click();
+        });
+        await page.waitForSelector(".moi-dialog");
+        await shot("nhac-lai", ".moi-dialog", {margin: 12});
     }
 
     // Needs an edited message in the same channel.

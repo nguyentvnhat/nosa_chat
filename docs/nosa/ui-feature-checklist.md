@@ -151,7 +151,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
   hình danh sách bản nháp (mở lại, xóa), tự xóa sau 30 ngày, đồng bộ lên server theo cài
   đặt "Đồng bộ bản nháp" — `/drafts`
 - [x] Hẹn giờ gửi — `/scheduled_messages`
-- [ ] Nhắc lại tin, làm cùng thanh thao tác của tin (nút "Nhắc tôi về tin này" nằm trong
+- [x] Nhắc lại tin, làm cùng thanh thao tác của tin (nút "Nhắc tôi về tin này" nằm trong
   menu đó) — `/reminders`
 - [x] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
 - [x] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`

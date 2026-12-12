@@ -655,7 +655,8 @@ type NavigationView = {
         | "mentions"
         | "reactions"
         | "starred"
-        | "scheduled";
+        | "scheduled"
+        | "reminders";
     icon: IconName;
     name: string;
     count: number;
@@ -726,6 +727,18 @@ function navigation_views(state: State): NavigationView[] {
                       icon: "clock" as const,
                       name: t("scheduled_messages"),
                       count: state.scheduled_messages.size,
+                      quiet: true,
+                      in_condensed: false,
+                  },
+              ]
+            : []),
+        ...(state.reminders.size > 0
+            ? [
+                  {
+                      view: "reminders" as const,
+                      icon: "bell" as const,
+                      name: t("reminders"),
+                      count: state.reminders.size,
                       quiet: true,
                       in_condensed: false,
                   },

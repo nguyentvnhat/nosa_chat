@@ -7,6 +7,7 @@ import {Lightbox} from "./Lightbox.tsx";
 import {MessageView} from "./MessageView.tsx";
 import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
+import {Reminders} from "./Reminders.tsx";
 import {ScheduledMessages} from "./ScheduledMessages.tsx";
 import {Sidebar} from "./Sidebar.tsx";
 import {TopicsView} from "./TopicsView.tsx";
@@ -72,6 +73,7 @@ export function App() {
                 {route.view === "recent" && <RecentConversations />}
                 {route.view === "people" && <People />}
                 {route.view === "scheduled" && <ScheduledMessages />}
+                {route.view === "reminders" && <Reminders />}
                 {route.view === "topics" && (
                     <TopicsView
                         key={route.stream_id}
@@ -82,6 +84,7 @@ export function App() {
                     main_route.view !== "recent" &&
                     main_route.view !== "people" &&
                     main_route.view !== "scheduled" &&
+                    main_route.view !== "reminders" &&
                     main_route.view !== "topics" && (
                         <MessageView
                             key={JSON.stringify(main_route)}

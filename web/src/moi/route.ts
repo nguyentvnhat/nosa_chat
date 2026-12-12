@@ -10,6 +10,7 @@ export type Route =
     | {view: "recent"}
     | {view: "people"}
     | {view: "scheduled"}
+    | {view: "reminders"}
     | {view: "search"; query: string}
     | {view: "feed"}
     | {view: "mentions"}
@@ -47,6 +48,9 @@ export function parse_hash(hash: string): Route {
     }
     if (view === "scheduled") {
         return {view: "scheduled"};
+    }
+    if (view === "reminders") {
+        return {view: "reminders"};
     }
     if (view === "search" && first !== undefined && first !== "") {
         return {view: "search", query: decodeURIComponent(first)};

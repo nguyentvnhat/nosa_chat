@@ -23,6 +23,7 @@ import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
+import nhac_lai from "../../images/huong-dan/nhac-lai.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tab_chu_de from "../../images/huong-dan/tab-chu-de.webp";
@@ -864,6 +865,28 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Cũng trong menu mũi tên đó, bạn chọn được bấm `Enter` để gửi hay để xuống dòng.",
+                    },
+                ],
+            },
+            {
+                id: "nhac-lai-tin",
+                title: "Nhắc lại một tin",
+                icon: "bell",
+                summary: "Nhờ Uway Chat nhắc bạn đọc lại một tin vào giờ bạn chọn.",
+                blocks: [
+                    {type: "image", src: nhac_lai, alt: "Hộp đặt lời nhắc"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Rê chuột vào tin cần nhắc, bấm nút **ba chấm** (Thêm).",
+                            "Chọn **Nhắc tôi về tin này**.",
+                            "Chọn giờ nhắc. Muốn giờ khác thì chọn **Tùy chọn thời gian…** rồi chọn ngày giờ. Có thể gõ thêm ghi chú.",
+                            "Bấm **Đặt lời nhắc**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Đến giờ, Uway Chat gửi cho bạn một tin riêng có link về tin đó. Để xem hoặc xóa các lời nhắc chưa đến giờ, bấm **Lời nhắc** ở thanh bên trái (chỉ hiện khi bạn có lời nhắc). Bấm **hình thùng rác** để xóa.",
                     },
                 ],
             },

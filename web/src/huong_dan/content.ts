@@ -409,6 +409,31 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "sua-xoa",
+                title: "Sửa và xóa tin nhắn",
+                icon: "edit",
+                summary: "Sửa lỗi chính tả hoặc xóa tin đã gửi.",
+                blocks: [
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tin của bạn. Một thanh nút nhỏ hiện ra ở góc tin.",
+                            "Bấm nút **⋯** (Thêm).",
+                            "Chọn **Sửa tin nhắn** để sửa: tin biến thành ô chữ, sửa xong bấm **Lưu** (hoặc `Enter`). Bấm **Hủy** hoặc `Esc` để thôi.",
+                            "Hoặc chọn **Xóa tin nhắn**, rồi bấm **Xóa** để xác nhận.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Tin đã sửa có chữ **Đã sửa** cạnh giờ gửi. Tin đã xóa biến mất với tất cả mọi người, không lấy lại được.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Không thấy nút sửa hoặc xóa? Công ty có thể chỉ cho sửa, xóa tin trong một khoảng thời gian sau khi gửi, hoặc chỉ quản trị viên mới được xóa. Bình chọn và danh sách việc thì không sửa được nội dung.",
+                    },
+                ],
+            },
+            {
                 id: "nhac-ten",
                 title: "Nhắc tên, nhắc nhóm và emoji",
                 icon: "at",

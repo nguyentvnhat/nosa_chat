@@ -170,6 +170,15 @@ const vi = {
     quote_error: "Không trích dẫn được tin này. Hãy thử lại.",
     user_typing: "{name} đang gõ…",
     several_typing: "Một số người đang gõ…",
+    more_actions: "Thêm",
+    edit_message: "Sửa tin nhắn",
+    edit_message_error: "Lỗi khi sửa tin nhắn",
+    saving: "Đang lưu…",
+    edited: "Đã sửa",
+    delete_message: "Xóa tin nhắn",
+    delete_message_title: "Xóa tin nhắn?",
+    delete_message_text: "Xóa tin nhắn sẽ xóa vĩnh viễn tin nhắn đó với tất cả mọi người.",
+    delete_message_error: "Lỗi khi xóa tin nhắn",
 };
 
 type MessageKey = keyof typeof vi;
@@ -342,6 +351,15 @@ const en: Record<MessageKey, string> = {
     quote_error: "Could not quote this message. Please try again.",
     user_typing: "{name} is typing…",
     several_typing: "Several people are typing…",
+    more_actions: "More",
+    edit_message: "Edit message",
+    edit_message_error: "Error editing message",
+    saving: "Saving…",
+    edited: "Edited",
+    delete_message: "Delete message",
+    delete_message_title: "Delete message?",
+    delete_message_text: "Deleting a message permanently removes it for everyone.",
+    delete_message_error: "Error deleting message",
 };
 
 let current_language = "vi";

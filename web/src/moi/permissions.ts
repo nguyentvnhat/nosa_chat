@@ -1,0 +1,111 @@
+// Which message actions the user may take, following the old web
+// app's message_edit.ts, message_delete.ts and settings_data.ts. The
+// server checks again; these only decide which buttons to show.
+
+import type {GroupSettingValue, Message, State, Subscription} from "./store.ts";
+import * as store from "./store.ts";
+
+// Values of a user's role in the API.
+const ROLE_MODERATOR = 300;
+const ROLE_GUEST = 600;
+
+function my_role(state: State): number | undefined {
+    return state.users.get(state.user_id)?.role;
+}
+
+export function is_moderator(state: State): boolean {
+    const role = my_role(state);
+    return role !== undefined && role <= ROLE_MODERATOR;
+}
+
+export function is_user_in_setting_group(
+    state: State,
+    setting: GroupSettingValue,
+    user_id: number,
+): boolean {
+    if (typeof setting === "number") {
+        return store.is_user_in_group(state, setting, user_id);
+    }
+    return (
+        setting.direct_members.includes(user_id) ||
+        setting.direct_subgroups.some((group_id) =>
+            store.is_user_in_group(state, group_id, user_id),
+        )
+    );
+}
+
+// `allow_guests` is false for the settings whose configuration does
+// not allow the everyone group, which guests never get, even through
+// a group they are in.
+export function has_permission(
+    state: State,
+    setting: GroupSettingValue,
+    allow_guests = true,
+): boolean {
+    if (!allow_guests && my_role(state) === ROLE_GUEST) {
+        return false;
+    }
+    return is_user_in_setting_group(state, setting, state.user_id);
+}
+
+export function message_subscription(state: State, message: Message): Subscription | undefined {
+    if (message.type !== "stream") {
+        return undefined;
+    }
+    return state.subscriptions.find(({stream_id}) => stream_id === message.stream_id);
+}
+
+function is_in_archived_channel(state: State, message: Message): boolean {
+    return message_subscription(state, message)?.is_archived ?? false;
+}
+
+// Whether `limit_seconds` (null for no limit) has not yet passed since
+// the message was sent.
+export function within_limit(message: Message, limit_seconds: number | null): boolean {
+    return limit_seconds === null || limit_seconds + (message.timestamp - Date.now() / 1000) > 0;
+}
+
+export function can_edit_content(state: State, message: Message): boolean {
+    const permissions = state.message_permissions;
+    return (
+        permissions.allow_message_editing &&
+        message.sender_id === state.user_id &&
+        // Polls and to-do lists can't be edited.
+        message.submessages.length === 0 &&
+        !is_in_archived_channel(state, message) &&
+        within_limit(message, permissions.message_content_edit_limit_seconds)
+    );
+}
+
+function is_sent_by_my_bot(state: State, message: Message): boolean {
+    const sender = state.users.get(message.sender_id);
+    return sender?.is_bot === true && sender.bot_owner_id === state.user_id;
+}
+
+export function can_delete(state: State, message: Message): boolean {
+    if (is_in_archived_channel(state, message)) {
+        return false;
+    }
+    const permissions = state.message_permissions;
+    if (has_permission(state, permissions.can_delete_any_message_group, false)) {
+        return true;
+    }
+    const subscription = message_subscription(state, message);
+    if (
+        subscription !== undefined &&
+        has_permission(state, subscription.can_delete_any_message_group)
+    ) {
+        return true;
+    }
+    if (message.sender_id !== state.user_id && !is_sent_by_my_bot(state, message)) {
+        return false;
+    }
+    if (
+        !has_permission(state, permissions.can_delete_own_message_group) &&
+        (subscription === undefined ||
+            !has_permission(state, subscription.can_delete_own_message_group))
+    ) {
+        return false;
+    }
+    return within_limit(message, permissions.message_content_delete_limit_seconds);
+}

@@ -1717,3 +1717,67 @@ body {
         display: none;
     }
 }
+
+/* Editing and deleting messages */
+
+.moi-message-edit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: min(420px, 60vw);
+}
+
+.moi-message-edit-input {
+    box-sizing: border-box;
+    width: 100%;
+    max-height: 50vh;
+    padding: 6px 8px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    font: inherit;
+    resize: none;
+}
+
+.moi-message-edit-buttons,
+.moi-dialog-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.moi-edited {
+    margin-right: 6px;
+}
+
+.moi-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 20px;
+    border: 1px solid var(--moi-border);
+    border-radius: 14px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    box-shadow: var(--moi-shadow-lg);
+    font: 15px/1.5 var(--moi-font);
+
+    &::backdrop {
+        background-color: hsl(222deg 25% 14% / 40%);
+    }
+}
+
+.moi-dialog-title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.moi-dialog-text {
+    margin: 0 0 16px;
+    color: var(--moi-muted);
+}
+
+.moi-dialog-error {
+    margin: 0 0 12px;
+    color: var(--moi-red);
+}

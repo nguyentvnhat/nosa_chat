@@ -5,6 +5,7 @@ import {ChatHeader} from "./ChatHeader.tsx";
 import {Composer} from "./Composer.tsx";
 import {Icon} from "./Icon.tsx";
 import {MessageActions} from "./MessageActions.tsx";
+import {MessageEditor} from "./MessageEditor.tsx";
 import {MessageContent} from "./MessageWidget.tsx";
 import {ApiError} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
@@ -132,6 +133,7 @@ export function MessageView({route}: {route: MessageListRoute}) {
     const [failed, setFailed] = useState(false);
     const list_ref = useRef<HTMLDivElement>(null);
     const typists = useTypists(route, state.user_id);
+    const [editing_id, setEditingId] = useState<number>();
 
     useEffect(() => {
         void (async () => {
@@ -170,9 +172,22 @@ export function MessageView({route}: {route: MessageListRoute}) {
                 ),
             );
         });
+        const stop_updates = store.on_message_update((update) => {
+            const ids = new Set(update.message_ids);
+            setMessages((current) =>
+                update.type === "delete"
+                    ? current?.filter((message) => !ids.has(message.id))
+                    : current?.map((message) =>
+                          ids.has(message.id)
+                              ? {...message, ...update.changes}
+                              : message,
+                      ),
+            );
+        });
         return () => {
             stop_new_messages();
             stop_submessages();
+            stop_updates();
         };
         // The route is the component's key, so it never changes.
     }, []);
@@ -357,11 +372,33 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                             }
                                         />
                                     )}
-                                    <MessageContent message={message} />
+                                    {editing_id === message.id ? (
+                                        <MessageEditor
+                                            message={message}
+                                            on_done={() => {
+                                                setEditingId(undefined);
+                                            }}
+                                        />
+                                    ) : (
+                                        <MessageContent message={message} />
+                                    )}
                                     <div className="moi-foot">
+                                        {message.last_edit_timestamp !==
+                                            undefined && (
+                                            <span className="moi-edited">
+                                                {t("edited")}
+                                            </span>
+                                        )}
                                         {format_time(message.timestamp)}
                                     </div>
-                                    <MessageActions message={message} />
+                                    {editing_id !== message.id && (
+                                        <MessageActions
+                                            message={message}
+                                            on_edit={() => {
+                                                setEditingId(message.id);
+                                            }}
+                                        />
+                                    )}
                                 </div>
                             </div>
                         </Fragment>

@@ -10,7 +10,35 @@ const user_schema = z.object({
     full_name: z.string(),
     avatar_url: z.nullable(z.string()),
     is_bot: z.boolean(),
+    role: z.optional(z.number()),
+    bot_owner_id: z.optional(z.nullable(z.number())),
 });
+
+// Who has a permission: a user group's id, or the members and
+// subgroups of an unnamed group.
+export const group_setting_schema = z.union([
+    z.number(),
+    z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
+]);
+
+export type GroupSettingValue = z.infer<typeof group_setting_schema>;
+
+// The organization's settings for editing, deleting and moving
+// messages, under their names in the API without the "realm_" prefix.
+const message_permissions_schema = z.object({
+    allow_message_editing: z.boolean(),
+    message_content_edit_limit_seconds: z.nullable(z.number()),
+    message_content_delete_limit_seconds: z.nullable(z.number()),
+    move_messages_within_stream_limit_seconds: z.nullable(z.number()),
+    move_messages_between_streams_limit_seconds: z.nullable(z.number()),
+    can_delete_any_message_group: group_setting_schema,
+    can_delete_own_message_group: group_setting_schema,
+    can_move_messages_between_topics_group: group_setting_schema,
+    can_move_messages_between_channels_group: group_setting_schema,
+    can_resolve_topics_group: group_setting_schema,
+});
+
+export type MessagePermissions = z.infer<typeof message_permissions_schema>;
 
 const subscription_schema = z.object({
     stream_id: z.number(),
@@ -22,6 +50,12 @@ const subscription_schema = z.object({
     is_archived: z.boolean(),
     is_recently_active: z.boolean(),
     folder_id: z.nullable(z.number()),
+    can_administer_channel_group: group_setting_schema,
+    can_delete_any_message_group: group_setting_schema,
+    can_delete_own_message_group: group_setting_schema,
+    can_move_messages_out_of_channel_group: group_setting_schema,
+    can_move_messages_within_channel_group: group_setting_schema,
+    can_resolve_topics_group: group_setting_schema,
 });
 
 const channel_folder_schema = z.object({
@@ -105,6 +139,16 @@ const register_schema = z.object({
     has_zoom_token: z.boolean(),
     max_topic_length: z.number(),
     max_message_length: z.number(),
+    realm_allow_message_editing: z.boolean(),
+    realm_message_content_edit_limit_seconds: z.nullable(z.number()),
+    realm_message_content_delete_limit_seconds: z.nullable(z.number()),
+    realm_move_messages_within_stream_limit_seconds: z.nullable(z.number()),
+    realm_move_messages_between_streams_limit_seconds: z.nullable(z.number()),
+    realm_can_delete_any_message_group: group_setting_schema,
+    realm_can_delete_own_message_group: group_setting_schema,
+    realm_can_move_messages_between_topics_group: group_setting_schema,
+    realm_can_move_messages_between_channels_group: group_setting_schema,
+    realm_can_resolve_topics_group: group_setting_schema,
     max_file_upload_size_mib: z.number(),
     presences: presences_schema,
     presence_last_update_id: z.number(),
@@ -184,6 +228,8 @@ export const message_schema = z.object({
     submessages: z.array(submessage_schema),
     // In search results, the content with the matching words highlighted.
     match_content: z.optional(z.string()),
+    last_edit_timestamp: z.optional(z.number()),
+    last_moved_timestamp: z.optional(z.number()),
 });
 
 export type Message = z.infer<typeof message_schema>;
@@ -295,6 +341,31 @@ const event_schema = z.discriminatedUnion("type", [
         op: z.string(),
         property: z.optional(z.string()),
         value: z.optional(z.unknown()),
+        data: z.optional(z.record(z.string(), z.unknown())),
+    }),
+    z.object({
+        type: z.literal("realm_user"),
+        id: z.number(),
+        op: z.string(),
+        person: z.object({
+            user_id: z.number(),
+            full_name: z.optional(z.string()),
+            role: z.optional(z.number()),
+        }),
+    }),
+    z.object({
+        type: z.literal("update_message"),
+        id: z.number(),
+        message_id: z.number(),
+        message_ids: z.array(z.number()),
+        rendered_content: z.optional(z.string()),
+        edit_timestamp: z.number(),
+        rendering_only: z.optional(z.boolean()),
+    }),
+    z.object({
+        type: z.literal("delete_message"),
+        id: z.number(),
+        message_ids: z.array(z.number()),
     }),
     z.object({
         type: z.literal("user_group"),
@@ -393,9 +464,14 @@ export type State = {
     scheduled_messages: Map<number, ScheduledMessage>;
     saved_snippets: Map<number, SavedSnippet>;
     typing: TypingSettings;
+    message_permissions: MessagePermissions;
 };
 
 type MessageListener = (message: Message) => void;
+export type MessageUpdate =
+    | {type: "update"; message_ids: number[]; changes: Partial<Message>}
+    | {type: "delete"; message_ids: number[]};
+type MessageUpdateListener = (update: MessageUpdate) => void;
 type SubmessageListener = (submessage: Submessage) => void;
 
 let state: State | undefined;
@@ -404,6 +480,7 @@ let server_jitsi_server_url: string | null = null;
 let version = 0;
 const listeners = new Set<() => void>();
 const message_listeners = new Set<MessageListener>();
+const message_update_listeners = new Set<MessageUpdateListener>();
 const submessage_listeners = new Set<SubmessageListener>();
 
 function notify(): void {
@@ -429,6 +506,18 @@ export function get_state(): State | undefined {
 export function on_new_message(listener: MessageListener): () => void {
     message_listeners.add(listener);
     return () => message_listeners.delete(listener);
+}
+
+// For changes to messages that views may be showing.
+export function on_message_update(listener: MessageUpdateListener): () => void {
+    message_update_listeners.add(listener);
+    return () => message_update_listeners.delete(listener);
+}
+
+function update_messages(update: MessageUpdate): void {
+    for (const listener of message_update_listeners) {
+        listener(update);
+    }
 }
 
 // After the server rejects the user's account with a call provider.
@@ -462,6 +551,17 @@ export function message_conversation(message: Message, my_user_id: number): Conv
         ),
     };
 }
+
+// The channel permissions that the app reads, from the subscription
+// object; changes come as stream events.
+const channel_group_settings = [
+    "can_administer_channel_group",
+    "can_delete_any_message_group",
+    "can_delete_own_message_group",
+    "can_move_messages_out_of_channel_group",
+    "can_move_messages_within_channel_group",
+    "can_resolve_topics_group",
+] as const;
 
 // Values of a topic's visibility_policy in the API.
 export const TOPIC_MUTED = 1;
@@ -624,6 +724,13 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                     (typeof value === "number" || value === null)
                 ) {
                     update_subscription(state, stream_id, {folder_id: value});
+                } else if (
+                    channel_group_settings.some((setting) => setting === property) &&
+                    group_setting_schema.safeParse(value).success
+                ) {
+                    update_subscription(state, stream_id, {
+                        [property!]: group_setting_schema.parse(value),
+                    });
                 }
                 notify();
             }
@@ -695,7 +802,29 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "realm": {
+            if (event.op === "update_dict") {
+                const changes = z
+                    .partial(message_permissions_schema)
+                    .safeParse(
+                        Object.fromEntries(
+                            Object.entries(event.data ?? {}).map(([key, value]) => [
+                                key.replace(/^realm_/, ""),
+                                value,
+                            ]),
+                        ),
+                    );
+                if (changes.success) {
+                    Object.assign(state.message_permissions, changes.data);
+                    notify();
+                }
+                break;
+            }
             if (event.op !== "update") {
+                break;
+            }
+            if (event.property === "allow_message_editing" && typeof event.value === "boolean") {
+                state.message_permissions.allow_message_editing = event.value;
+                notify();
                 break;
             }
             if (event.property === "video_chat_provider" && typeof event.value === "number") {
@@ -706,6 +835,43 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                     typeof event.value === "string" ? event.value : server_jitsi_server_url;
                 notify();
             }
+            break;
+        }
+        case "realm_user": {
+            const {user_id, full_name, role} = event.person;
+            const user = state.users.get(user_id);
+            if (event.op === "update" && user !== undefined) {
+                state.users.set(user_id, {
+                    ...user,
+                    ...(full_name !== undefined && {full_name}),
+                    ...(role !== undefined && {role}),
+                });
+                notify();
+            }
+            break;
+        }
+        case "update_message": {
+            // Other changes, like moves, are not shown yet.
+            if (event.rendered_content !== undefined) {
+                update_messages({
+                    type: "update",
+                    message_ids: [event.message_id],
+                    changes: {
+                        content: event.rendered_content,
+                        ...(!event.rendering_only && {last_edit_timestamp: event.edit_timestamp}),
+                    },
+                });
+            }
+            break;
+        }
+        case "delete_message": {
+            for (const message_id of event.message_ids) {
+                state.unread.delete(message_id);
+                state.unread_mentions.delete(message_id);
+                state.starred.delete(message_id);
+            }
+            update_messages({type: "delete", message_ids: event.message_ids});
+            notify();
             break;
         }
         case "saved_snippets": {
@@ -986,6 +1152,7 @@ export async function load(): Promise<State> {
             client_capabilities: {
                 notification_settings_null: false,
                 simplified_presence_events: true,
+                bulk_message_deletion: true,
             },
             fetch_event_types: [
                 "realm",
@@ -1020,6 +1187,9 @@ export async function load(): Promise<State> {
                 "realm",
                 "user_group",
                 "typing",
+                "realm_user",
+                "update_message",
+                "delete_message",
                 "has_google_meet_token",
                 "has_webex_token",
                 "has_zoom_token",
@@ -1122,6 +1292,22 @@ export async function load(): Promise<State> {
             }),
         ),
         saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
+        message_permissions: {
+            allow_message_editing: data.realm_allow_message_editing,
+            message_content_edit_limit_seconds: data.realm_message_content_edit_limit_seconds,
+            message_content_delete_limit_seconds: data.realm_message_content_delete_limit_seconds,
+            move_messages_within_stream_limit_seconds:
+                data.realm_move_messages_within_stream_limit_seconds,
+            move_messages_between_streams_limit_seconds:
+                data.realm_move_messages_between_streams_limit_seconds,
+            can_delete_any_message_group: data.realm_can_delete_any_message_group,
+            can_delete_own_message_group: data.realm_can_delete_own_message_group,
+            can_move_messages_between_topics_group:
+                data.realm_can_move_messages_between_topics_group,
+            can_move_messages_between_channels_group:
+                data.realm_can_move_messages_between_channels_group,
+            can_resolve_topics_group: data.realm_can_resolve_topics_group,
+        },
         typing: {
             send_private_typing_notifications: data.user_settings.send_private_typing_notifications,
             send_stream_typing_notifications: data.user_settings.send_stream_typing_notifications,

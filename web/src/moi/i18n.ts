@@ -222,6 +222,11 @@ const vi = {
     delete_message_title: "Xóa tin nhắn?",
     delete_message_text: "Xóa tin nhắn sẽ xóa vĩnh viễn tin nhắn đó với tất cả mọi người.",
     delete_message_error: "Lỗi khi xóa tin nhắn",
+    delete_topic: "Xóa chủ đề",
+    delete_topic_text:
+        "Xóa chủ đề sẽ xóa ngay chủ đề và các tin trong đó với tất cả mọi người. Người khác có thể thấy khó hiểu, nhất là khi họ đã nhận email hoặc thông báo về các tin này.",
+    delete_topic_confirm: "Bạn có chắc muốn xóa vĩnh viễn chủ đề {topic}?",
+    delete_topic_error: "Lỗi khi xóa chủ đề",
     move_messages: "Di chuyển",
     move_error: "Lỗi khi di chuyển tin nhắn",
     channel: "Nhóm",
@@ -524,6 +529,11 @@ const en: Record<MessageKey, string> = {
     delete_message_title: "Delete message?",
     delete_message_text: "Deleting a message permanently removes it for everyone.",
     delete_message_error: "Error deleting message",
+    delete_topic: "Delete topic",
+    delete_topic_text:
+        "Deleting a topic will immediately remove it and its messages for everyone. Other users may find this confusing, especially if they had received an email or push notification related to the deleted messages.",
+    delete_topic_confirm: "Are you sure you want to permanently delete {topic}?",
+    delete_topic_error: "Error deleting topic",
     move_messages: "Move messages",
     move_error: "Error moving messages",
     channel: "Channel",

@@ -186,7 +186,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Tham gia/rời nhóm, duyệt nhóm — `/users/me/subscriptions`, `GET /streams`
 - [x] Ghim nhóm, tắt tiếng nhóm — `POST /users/me/subscriptions/properties`
 - [ ] Màu nhóm, thông báo riêng từng nhóm
-- [ ] Xóa chủ đề — `POST /streams/{id}/delete_topic`
+- [x] Xóa chủ đề — `POST /streams/{id}/delete_topic`
 - [ ] Tab "File & link" — `GET /messages` (has:attachment, has:link)
 
 ### Thông báo

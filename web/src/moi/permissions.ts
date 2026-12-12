@@ -6,11 +6,17 @@ import type {GroupSettingValue, Message, State, Subscription} from "./store.ts";
 import * as store from "./store.ts";
 
 // Values of a user's role in the API.
+const ROLE_ADMIN = 200;
 const ROLE_MODERATOR = 300;
 export const ROLE_GUEST = 600;
 
 function my_role(state: State): number | undefined {
     return state.users.get(state.user_id)?.role;
+}
+
+export function is_admin(state: State): boolean {
+    const role = my_role(state);
+    return role !== undefined && role <= ROLE_ADMIN;
 }
 
 export function is_moderator(state: State): boolean {

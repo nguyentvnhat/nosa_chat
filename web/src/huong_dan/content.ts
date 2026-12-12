@@ -23,6 +23,7 @@ import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
+import xoa_chu_de from "../../images/huong-dan/xoa-chu-de.webp";
 import nhac_lai from "../../images/huong-dan/nhac-lai.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
@@ -267,6 +268,27 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Nhóm riêng tư mà bạn chưa tham gia sẽ không hiện trong danh sách. Tài khoản khách cũng không có nút Duyệt nhóm.",
+                    },
+                ],
+            },
+            {
+                id: "xoa-chu-de",
+                title: "Xóa một chủ đề",
+                icon: "trash",
+                summary: "Xóa hẳn một chủ đề cùng mọi tin trong đó (chỉ quản trị viên).",
+                blocks: [
+                    {type: "image", src: xoa_chu_de, alt: "Hộp hỏi xác nhận xóa chủ đề"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Mở nhóm có chủ đề cần xóa, để chủ đề hiện ở thanh bên trái.",
+                            "Rê chuột vào chủ đề, bấm nút **ba chấm**.",
+                            "Chọn **Xóa chủ đề**, rồi bấm **Xóa** để xác nhận.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Chủ đề và mọi tin trong đó bị xóa vĩnh viễn với tất cả mọi người, không lấy lại được. Chỉ quản trị viên mới thấy mục này. Nếu bạn chỉ muốn chủ đề không làm phiền mình, hãy **tắt tiếng** chủ đề thay vì xóa.",
                     },
                 ],
             },

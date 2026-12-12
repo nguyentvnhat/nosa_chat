@@ -7,6 +7,7 @@ import {
     LeaveChannelDialog,
     leave_channel,
 } from "./ChannelMembership.tsx";
+import {DeleteTopicDialog, can_delete_topic} from "./DeleteTopicDialog.tsx";
 import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
 import {Menu} from "./Menu.tsx";
@@ -536,6 +537,7 @@ function ChannelTopics({
 }) {
     const state = useAppState();
     const [topics, setTopics] = useState<Topic[]>([]);
+    const [deleting_topic, setDeletingTopic] = useState<string>();
 
     useEffect(() => {
         void (async () => {
@@ -616,6 +618,21 @@ function ChannelTopics({
                                 stream_id={stream_id}
                                 topic={topic.name}
                             />
+                            {can_delete_topic(state, stream_id) && (
+                                <button
+                                    className="moi-srow moi-menu-item"
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setDeletingTopic(topic.name);
+                                    }}
+                                >
+                                    <Icon name="trash" />
+                                    <span className="moi-srow-name">
+                                        {t("delete_topic")}
+                                    </span>
+                                </button>
+                            )}
                             <ReadFlagsMenuItem
                                 has_unread={unread > 0}
                                 mark_as_read={async () =>
@@ -642,6 +659,22 @@ function ChannelTopics({
                 >
                     {t("see_all_topics", {count: listed.length})}
                 </a>
+            )}
+            {deleting_topic !== undefined && (
+                <DeleteTopicDialog
+                    stream_id={stream_id}
+                    topic={deleting_topic}
+                    on_close={(deleted) => {
+                        if (deleted) {
+                            setTopics((current) =>
+                                current.filter(
+                                    (topic) => topic.name !== deleting_topic,
+                                ),
+                            );
+                        }
+                        setDeletingTopic(undefined);
+                    }}
+                />
             )}
         </div>
     );

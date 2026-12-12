@@ -246,6 +246,17 @@ async function main() {
         await shot("nhac-lai", ".moi-dialog", {margin: 12});
     }
 
+    // Needs an administrator, e.g. GUIDE_USER=nhatnguyen@uway.asia.
+    if (only?.includes("xoa-chu-de")) {
+        await open(channel_hash);
+        await page.click('.moi-subs [aria-label="Thao tác chủ đề"]');
+        await page.$$eval(".moi-menu-item", (items) => {
+            items.find((item) => item.textContent.includes("Xóa chủ đề")).click();
+        });
+        await page.waitForSelector(".moi-dialog");
+        await shot("xoa-chu-de", ".moi-dialog", {margin: 12});
+    }
+
     // Needs an edited message in the same channel.
     if (only === undefined || only.includes("lich-su-sua")) {
         await open(channel_hash);

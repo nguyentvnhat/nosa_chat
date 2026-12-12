@@ -23,9 +23,8 @@ import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
-import xoa_chu_de from "../../images/huong-dan/xoa-chu-de.webp";
-import nhac_lai from "../../images/huong-dan/nhac-lai.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
+import nhac_lai from "../../images/huong-dan/nhac-lai.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tab_chu_de from "../../images/huong-dan/tab-chu-de.webp";
 import tat_tieng from "../../images/huong-dan/tat-tieng.webp";
@@ -34,6 +33,7 @@ import tong_quan from "../../images/huong-dan/tong-quan.webp";
 import trich_dan from "../../images/huong-dan/trich-dan.webp";
 import viec_can_lam from "../../images/huong-dan/viec-can-lam.webp";
 import xem_anh from "../../images/huong-dan/xem-anh.webp";
+import xoa_chu_de from "../../images/huong-dan/xoa-chu-de.webp";
 import type {IconName} from "../moi/Icon.tsx";
 
 export type Block =

@@ -14,6 +14,7 @@ const users = [
 ];
 const state = {
     users: new Map(users.map((user) => [user.user_id, user])),
+    muted_users: new Set(),
     user_groups: [
         {id: 1, name: "Kế toán", description: "Tổ kế toán", is_system_group: false},
         {id: 2, name: "role:members", description: "", is_system_group: true},

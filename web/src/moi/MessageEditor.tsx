@@ -14,11 +14,15 @@ const SAVE_WAIT_MS = 5000;
 // Edits a message in place, as the old web app's message_edit.ts does:
 // Esc cancels, the send key saves, and saving it empty offers to
 // delete the message.
+// With `read_only`, it shows the message's Markdown without letting
+// the user change it, as the old web app's "View original message".
 export function MessageEditor({
     message,
+    read_only = false,
     on_done,
 }: {
     message: Message;
+    read_only?: boolean;
     on_done: () => void;
 }) {
     const state = useAppState();
@@ -98,8 +102,9 @@ export function MessageEditor({
                 className="moi-message-edit-input"
                 value={original === undefined ? t("loading") : content}
                 disabled={original === undefined || saving}
+                readOnly={read_only}
                 maxLength={state.max_message_length}
-                aria-label={t("edit_message")}
+                aria-label={read_only ? t("view_original") : t("edit_message")}
                 onChange={(event) => {
                     setContent(event.target.value);
                     event.target.style.height = "auto";
@@ -109,7 +114,11 @@ export function MessageEditor({
                     if (event.key === "Escape") {
                         event.preventDefault();
                         on_done();
-                    } else if (event.key === "Enter" && !event.shiftKey) {
+                    } else if (
+                        !read_only &&
+                        event.key === "Enter" &&
+                        !event.shiftKey
+                    ) {
                         const modified = is_mac ? event.metaKey : event.ctrlKey;
                         if (state.enter_sends !== modified) {
                             event.preventDefault();
@@ -129,15 +138,17 @@ export function MessageEditor({
                     className="moi-compose-notice-button"
                     onClick={on_done}
                 >
-                    {t("cancel")}
+                    {read_only ? t("close") : t("cancel")}
                 </button>
-                <button
-                    type="submit"
-                    className="moi-widget-button"
-                    disabled={original === undefined || saving}
-                >
-                    {saving ? t("saving") : t("save")}
-                </button>
+                {!read_only && (
+                    <button
+                        type="submit"
+                        className="moi-widget-button"
+                        disabled={original === undefined || saving}
+                    >
+                        {saving ? t("saving") : t("save")}
+                    </button>
+                )}
             </div>
             {confirm_delete && (
                 <DeleteMessageDialog

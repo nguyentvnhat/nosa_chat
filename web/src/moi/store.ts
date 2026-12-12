@@ -37,6 +37,7 @@ const message_permissions_schema = z.object({
     can_move_messages_between_channels_group: group_setting_schema,
     can_resolve_topics_group: group_setting_schema,
     topics_policy: z.string(),
+    message_edit_history_visibility_policy: z.enum(["all", "moves", "none"]),
 });
 
 export type MessagePermissions = z.infer<typeof message_permissions_schema>;
@@ -154,6 +155,7 @@ const register_schema = z.object({
     realm_can_move_messages_between_channels_group: group_setting_schema,
     realm_can_resolve_topics_group: group_setting_schema,
     realm_topics_policy: z.string(),
+    realm_message_edit_history_visibility_policy: z.enum(["all", "moves", "none"]),
     max_file_upload_size_mib: z.number(),
     presences: presences_schema,
     presence_last_update_id: z.number(),
@@ -848,21 +850,22 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "realm": {
+            // Changes to the message permissions come one at a time
+            // ("update") or several together ("update_dict").
+            const permission_changes = z
+                .partial(message_permissions_schema)
+                .safeParse(
+                    event.op === "update_dict"
+                        ? (event.data ?? {})
+                        : event.property === undefined
+                          ? {}
+                          : {[event.property]: event.value},
+                );
+            if (permission_changes.success && Object.keys(permission_changes.data).length > 0) {
+                Object.assign(state.message_permissions, permission_changes.data);
+                notify();
+            }
             if (event.op === "update_dict") {
-                const changes = z
-                    .partial(message_permissions_schema)
-                    .safeParse(
-                        Object.fromEntries(
-                            Object.entries(event.data ?? {}).map(([key, value]) => [
-                                key.replace(/^realm_/, ""),
-                                value,
-                            ]),
-                        ),
-                    );
-                if (changes.success) {
-                    Object.assign(state.message_permissions, changes.data);
-                    notify();
-                }
                 break;
             }
             if (event.op !== "update") {
@@ -870,11 +873,6 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             }
             if (event.property === "enable_read_receipts" && typeof event.value === "boolean") {
                 state.enable_read_receipts = event.value;
-                notify();
-                break;
-            }
-            if (event.property === "allow_message_editing" && typeof event.value === "boolean") {
-                state.message_permissions.allow_message_editing = event.value;
                 notify();
                 break;
             }
@@ -1400,6 +1398,8 @@ export async function load(): Promise<State> {
                 data.realm_can_move_messages_between_channels_group,
             can_resolve_topics_group: data.realm_can_resolve_topics_group,
             topics_policy: data.realm_topics_policy,
+            message_edit_history_visibility_policy:
+                data.realm_message_edit_history_visibility_policy,
         },
         typing: {
             send_private_typing_notifications: data.user_settings.send_private_typing_notifications,

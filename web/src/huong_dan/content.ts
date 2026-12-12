@@ -20,6 +20,7 @@ import hien_thi from "../../images/huong-dan/hien-thi.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
+import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
@@ -448,6 +449,15 @@ export const groups: Group[] = [
                     {
                         type: "text",
                         text: "Tin đã sửa có chữ **Đã sửa** cạnh giờ gửi. Tin đã xóa biến mất với tất cả mọi người, không lấy lại được.",
+                    },
+                    {
+                        type: "text",
+                        text: "Bấm chữ **Đã sửa** (hoặc **Đã chuyển**) để xem lịch sử: tin lúc mới gửi và từng lần sửa. Chữ mới thêm tô xanh, chữ bị bỏ tô đỏ và gạch ngang.",
+                    },
+                    {type: "image", src: lich_su_sua, alt: "Lịch sử chỉnh sửa của một tin nhắn"},
+                    {
+                        type: "text",
+                        text: "Muốn xem tin của người khác được gõ thế nào (chữ đậm, link, biểu tượng)? Bấm **⋯** rồi chọn **Xem tin nhắn gốc**.",
                     },
                     {
                         type: "tip",

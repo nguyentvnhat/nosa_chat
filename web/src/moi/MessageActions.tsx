@@ -35,7 +35,8 @@ export function MessageActions({
     message: Message;
     // Which messages the move dialog offers to move at first.
     move_mode: PropagateMode;
-    on_edit: () => void;
+    // Opens the message's Markdown, read only when the user can't edit it.
+    on_edit: (read_only: boolean) => void;
     on_mark_unread: () => void;
 }) {
     const state = useAppState();
@@ -199,22 +200,20 @@ export function MessageActions({
                             </span>
                         </button>
                     )}
-                    {(can_edit || movable || deletable) && (
-                        <hr className="moi-popover-separator" />
-                    )}
-                    {can_edit && (
-                        <button
-                            className="moi-srow moi-menu-item"
-                            type="button"
-                            role="menuitem"
-                            onClick={on_edit}
-                        >
-                            <Icon name="edit" />
-                            <span className="moi-srow-name">
-                                {t("edit_message")}
-                            </span>
-                        </button>
-                    )}
+                    <hr className="moi-popover-separator" />
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            on_edit(!can_edit);
+                        }}
+                    >
+                        <Icon name={can_edit ? "edit" : "code"} />
+                        <span className="moi-srow-name">
+                            {can_edit ? t("edit_message") : t("view_original")}
+                        </span>
+                    </button>
                     {movable && (
                         <button
                             className="moi-srow moi-menu-item"

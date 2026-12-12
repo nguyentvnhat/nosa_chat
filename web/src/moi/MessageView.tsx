@@ -3,6 +3,10 @@ import {Fragment, useEffect, useLayoutEffect, useRef, useState} from "react";
 import {Avatar, initials} from "./Avatar.tsx";
 import {ChatHeader} from "./ChatHeader.tsx";
 import {Composer} from "./Composer.tsx";
+import {
+    EditHistoryDialog,
+    can_view_edit_history,
+} from "./EditHistoryDialog.tsx";
 import {Icon} from "./Icon.tsx";
 import {MessageActions} from "./MessageActions.tsx";
 import {MessageEditor} from "./MessageEditor.tsx";
@@ -165,6 +169,33 @@ function ResolveTopicButton({
     );
 }
 
+// "Edited" or "Moved", which opens the message's history when the
+// organization lets users see it, as in the old web app.
+function EditedLabel({
+    message,
+    on_show_history,
+}: {
+    message: Message;
+    on_show_history: () => void;
+}) {
+    const state = useAppState();
+    const label =
+        message.last_edit_timestamp === undefined ? t("moved") : t("edited");
+    if (!can_view_edit_history(state, message)) {
+        return <span className="moi-edited">{label}</span>;
+    }
+    return (
+        <button
+            type="button"
+            className="moi-edited"
+            title={t("edit_history")}
+            onClick={on_show_history}
+        >
+            {label}
+        </button>
+    );
+}
+
 // Consecutive messages from one sender within five minutes share one
 // avatar and name, as in the old web app.
 const GROUP_SECONDS = 5 * 60;
@@ -209,7 +240,12 @@ export function MessageView({route}: {route: MessageListRoute}) {
     const [failed, setFailed] = useState(false);
     const list_ref = useRef<HTMLDivElement>(null);
     const typists = useTypists(route, state.user_id);
-    const [editing_id, setEditingId] = useState<number>();
+    const [editing, setEditing] = useState<{
+        message_id: number;
+        read_only: boolean;
+    }>();
+    const editing_id = editing?.message_id;
+    const [history_message, setHistoryMessage] = useState<Message>();
     // Like the old web app, after "Mark as unread from here" the view
     // stops marking messages as read until the user leaves it.
     const [reading_prevented, setReadingPrevented] = useState(false);
@@ -534,8 +570,11 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                     {editing_id === message.id ? (
                                         <MessageEditor
                                             message={message}
+                                            read_only={
+                                                editing?.read_only ?? false
+                                            }
                                             on_done={() => {
-                                                setEditingId(undefined);
+                                                setEditing(undefined);
                                             }}
                                         />
                                     ) : message.flags?.includes("collapsed") ? (
@@ -570,12 +609,12 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                             undefined ||
                                             message.last_moved_timestamp !==
                                                 undefined) && (
-                                            <span className="moi-edited">
-                                                {message.last_edit_timestamp ===
-                                                undefined
-                                                    ? t("moved")
-                                                    : t("edited")}
-                                            </span>
+                                            <EditedLabel
+                                                message={message}
+                                                on_show_history={() => {
+                                                    setHistoryMessage(message);
+                                                }}
+                                            />
                                         )}
                                         {format_time(message.timestamp)}
                                     </div>
@@ -590,8 +629,11 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                                 messages,
                                                 index,
                                             )}
-                                            on_edit={() => {
-                                                setEditingId(message.id);
+                                            on_edit={(read_only) => {
+                                                setEditing({
+                                                    message_id: message.id,
+                                                    read_only,
+                                                });
                                             }}
                                             on_mark_unread={() => {
                                                 setReadingPrevented(true);
@@ -613,6 +655,14 @@ export function MessageView({route}: {route: MessageListRoute}) {
                     );
                 })}
             </div>
+            {history_message !== undefined && (
+                <EditHistoryDialog
+                    message={history_message}
+                    on_close={() => {
+                        setHistoryMessage(undefined);
+                    }}
+                />
+            )}
             {typists.length > 0 && (
                 <ul className="moi-typing" aria-live="polite">
                     {typists.length > MAX_TYPISTS_SHOWN ? (

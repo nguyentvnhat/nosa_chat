@@ -169,7 +169,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Cảm xúc — `/messages/{id}/reactions`
 - [x] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
 - [x] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
-- [ ] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
+- [x] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
 - [ ] Báo cáo tin vi phạm — `POST /messages/{id}/report`
 - [ ] Tắt tiếng người dùng — `/users/me/muted_users`
 - [ ] Xem ảnh phóng to, video, spoiler, copy code

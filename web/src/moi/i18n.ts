@@ -222,6 +222,14 @@ const vi = {
     read_receipts_error: "Không thể tải xác nhận đã đọc.",
     read_receipts_notification_bot: "Không có xác nhận đã đọc cho tin nhắn của Bot thông báo.",
     close: "Đóng",
+    view_original: "Xem tin nhắn gốc",
+    edit_history: "Lịch sử chỉnh sửa tin nhắn",
+    posted_by: "Được đăng bởi {name}",
+    edited_by: "Được chỉnh sửa bởi {name}",
+    moved_by: "Được chuyển bởi {name}",
+    history_topic: "Chủ đề: {topic}",
+    history_topic_change: "Chủ đề: {from} → {to}",
+    history_channel_change: "Nhóm: #{from} → #{to}",
 };
 
 type MessageKey = keyof typeof vi;
@@ -447,6 +455,14 @@ const en: Record<MessageKey, string> = {
     read_receipts_notification_bot:
         "Read receipts are not available for Notification Bot messages.",
     close: "Close",
+    view_original: "View original message",
+    edit_history: "Message edit history",
+    posted_by: "Posted by {name}",
+    edited_by: "Edited by {name}",
+    moved_by: "Moved by {name}",
+    history_topic: "Topic: {topic}",
+    history_topic_change: "Topic: {from} → {to}",
+    history_channel_change: "Channel: #{from} → #{to}",
 };
 
 let current_language = "vi";

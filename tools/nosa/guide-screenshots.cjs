@@ -204,6 +204,16 @@ async function main() {
         await shot(name, selector, {margin: 12});
     }
 
+    // Needs an edited message in the same channel.
+    if (only === undefined || only.includes("lich-su-sua")) {
+        await open(channel_hash);
+        await page.$$eval("button.moi-edited", (buttons) => {
+            buttons.at(-1).click();
+        });
+        await page.waitForSelector(".moi-history-item");
+        await shot("lich-su-sua", ".moi-dialog", {margin: 12});
+    }
+
     await open(channel_hash);
     await page.type(".moi-compose-input", "Nhắc cả nhà: sáng mai họp giao ban lúc 9h.");
     await page.click(".moi-send-more");

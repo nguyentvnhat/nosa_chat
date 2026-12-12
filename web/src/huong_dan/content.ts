@@ -322,9 +322,9 @@ export const groups: Group[] = [
                     {
                         type: "list",
                         items: [
-                            "**Gắn sao tin nhắn**: tin có ngôi sao nhỏ cạnh giờ gửi. Xem lại mọi tin đã gắn sao ở mục **Tin nhắn gắn sao** trên thanh bên. Chỉ mình bạn thấy sao của bạn.",
+                            "**Gắn sao**: tin có ngôi sao nhỏ cạnh giờ gửi. Xem lại mọi tin đã gắn sao ở mục **Tin nhắn gắn sao** trên thanh bên. Chỉ mình bạn thấy sao của bạn.",
                             "**Đánh dấu chưa đọc từ đây**: tin này và các tin sau nó trở lại chưa đọc, để nhớ đọc lại sau. Trong lúc bạn còn ở màn đó, các tin không tự đánh dấu đã đọc nữa.",
-                            "**Thu gọn tin nhắn**: ẩn nội dung tin, chỉ còn nút **Hiển thị thêm**. Bấm nút đó để xem lại.",
+                            "**Thu gọn**: ẩn nội dung tin, chỉ còn nút **Hiển thị thêm**. Bấm nút đó để xem lại.",
                             "**Xem xác nhận đã đọc**: xem danh sách những ai đã đọc tin. Danh sách tự cập nhật mỗi phút khi đang mở. Mục này chỉ có khi công ty bật xác nhận đã đọc.",
                         ],
                     },
@@ -442,8 +442,8 @@ export const groups: Group[] = [
                         items: [
                             "Đưa chuột vào tin của bạn. Một thanh nút nhỏ hiện ra ở góc tin.",
                             "Bấm nút **⋯** (Thêm).",
-                            "Chọn **Sửa tin nhắn** để sửa: tin biến thành ô chữ, sửa xong bấm **Lưu** (hoặc `Enter`). Bấm **Hủy** hoặc `Esc` để thôi.",
-                            "Hoặc chọn **Xóa tin nhắn**, rồi bấm **Xóa** để xác nhận.",
+                            "Chọn **Sửa** để sửa: tin biến thành ô chữ, sửa xong bấm **Lưu** (hoặc `Enter`). Bấm **Hủy** hoặc `Esc` để thôi.",
+                            "Hoặc chọn **Xóa**, rồi bấm **Xóa** để xác nhận.",
                         ],
                     },
                     {
@@ -457,7 +457,7 @@ export const groups: Group[] = [
                     {type: "image", src: lich_su_sua, alt: "Lịch sử chỉnh sửa của một tin nhắn"},
                     {
                         type: "text",
-                        text: "Muốn xem tin của người khác được gõ thế nào (chữ đậm, link, biểu tượng)? Bấm **⋯** rồi chọn **Xem tin nhắn gốc**.",
+                        text: "Muốn xem tin của người khác được gõ thế nào (chữ đậm, link, biểu tượng)? Bấm **⋯** rồi chọn **Xem bản gốc**.",
                     },
                     {
                         type: "tip",
@@ -478,7 +478,7 @@ export const groups: Group[] = [
                     {
                         type: "steps",
                         items: [
-                            "Đưa chuột vào tin, bấm nút **⋯**, chọn **Di chuyển tin nhắn**.",
+                            "Đưa chuột vào tin, bấm nút **⋯**, chọn **Di chuyển**.",
                             "Chọn **Nhóm** mới, hoặc gõ tên **Chủ đề** mới.",
                             "Chọn dời **chỉ tin này**, **tin này và các tin sau**, hay **cả chủ đề**.",
                             "Bấm **Xác nhận**.",

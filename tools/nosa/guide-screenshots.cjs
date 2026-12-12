@@ -163,13 +163,19 @@ async function main() {
     await open(channel_hash);
     const last_row = ".moi-stream > .moi-row:last-child";
     await page.hover(last_row);
-    await page.click(`${last_row} .moi-quick button`);
+    await page.click(`${last_row} .moi-quick .moi-iconbtn[aria-label="Trích dẫn tin nhắn"]`);
     await page.waitForFunction(() =>
         document.querySelector(".moi-compose-input").value.includes("quote"),
     );
     await page.type(".moi-compose-input", "Mình đồng ý, chốt vậy nhé.");
     await page.hover(last_row);
     await shot("trich-dan", ".moi-chat", {bottom: 520});
+
+    await open(channel_hash);
+    await page.hover(last_row);
+    await page.click(`${last_row} .moi-quick .moi-iconbtn[aria-label="Thêm biểu cảm emoji"]`);
+    await page.waitForSelector(".moi-emoji-picker");
+    await shot("cam-xuc", ".moi-chat", {height: 520});
 
     await open(channel_hash);
     await page.type(".moi-compose-input", "Nhờ @Ho");

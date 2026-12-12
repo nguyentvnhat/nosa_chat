@@ -85,6 +85,9 @@ export async function api_patch(
     return api_send("PATCH", path, params);
 }
 
-export async function api_delete(path: string): Promise<unknown> {
-    return api_send("DELETE", path, {});
+export async function api_delete(
+    path: string,
+    params: Record<string, ParamValue> = {},
+): Promise<unknown> {
+    return api_send("DELETE", path, params);
 }

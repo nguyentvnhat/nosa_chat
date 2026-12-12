@@ -192,6 +192,21 @@ const vi = {
     mark_resolved: "Đánh dấu là đã giải quyết",
     mark_unresolved: "Bỏ đánh dấu đã giải quyết",
     resolve_error: "Lỗi khi đổi trạng thái chủ đề",
+    add_reaction: "Thêm biểu cảm emoji",
+    reaction_error: "Không thả được cảm xúc. Hãy thử lại.",
+    reacted_with: "{names} đã thả {emoji}",
+    no_matching_results: "Không có kết quả khớp",
+    emoji_popular: "Phổ biến",
+    emoji_smileys: "Mặt cười & Cảm xúc",
+    emoji_people: "Người & Cơ thể",
+    emoji_animals: "Động vật & Thiên nhiên",
+    emoji_food: "Đồ ăn & Đồ uống",
+    emoji_activities: "Hoạt động",
+    emoji_travel: "Du lịch & Địa điểm",
+    emoji_objects: "Đồ vật",
+    emoji_symbols: "Ký hiệu",
+    emoji_flags: "Cờ",
+    emoji_custom: "Tùy chỉnh",
 };
 
 type MessageKey = keyof typeof vi;
@@ -386,6 +401,21 @@ const en: Record<MessageKey, string> = {
     mark_resolved: "Mark as resolved",
     mark_unresolved: "Mark as unresolved",
     resolve_error: "Error changing the topic's status",
+    add_reaction: "Add emoji reaction",
+    reaction_error: "Could not add the reaction. Please try again.",
+    reacted_with: "{names} reacted with {emoji}",
+    no_matching_results: "No matching results",
+    emoji_popular: "Popular",
+    emoji_smileys: "Smileys & Emotion",
+    emoji_people: "People & Body",
+    emoji_animals: "Animals & Nature",
+    emoji_food: "Food & Drink",
+    emoji_activities: "Activities",
+    emoji_travel: "Travel & Places",
+    emoji_objects: "Objects",
+    emoji_symbols: "Symbols",
+    emoji_flags: "Flags",
+    emoji_custom: "Custom",
 };
 
 let current_language = "vi";

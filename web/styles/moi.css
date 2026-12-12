@@ -1843,3 +1843,112 @@ body {
     align-items: center;
     font-size: 14px;
 }
+
+/* Reactions, overlapping the bubble's bottom edge as in the mockup. */
+.moi-row.has-react {
+    margin-bottom: 10px;
+}
+
+.moi-reacts {
+    position: absolute;
+    bottom: -12px;
+    left: 10px;
+    display: flex;
+    gap: 4px;
+
+    .mine & {
+        right: 10px;
+        left: auto;
+    }
+}
+
+.moi-react {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 0 7px;
+    border: 1px solid var(--moi-border);
+    border-radius: 999px;
+    background-color: var(--moi-surface);
+    box-shadow: var(--moi-shadow);
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 12px;
+    line-height: 20px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+        border-color: var(--moi-brand);
+        background-color: var(--moi-brand-subtle);
+        color: var(--moi-brand);
+    }
+
+    .emoji {
+        width: 16px;
+        height: 16px;
+    }
+}
+
+/* Placed by EmojiPicker, whose PICKER_WIDTH and PICKER_HEIGHT match. */
+.moi-emoji-picker {
+    position: fixed;
+    right: auto;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 320px;
+    height: 340px;
+}
+
+.moi-emoji-search {
+    padding: 6px 10px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 14px;
+}
+
+.moi-emoji-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.moi-emoji-category {
+    margin: 6px 4px 2px;
+    color: var(--moi-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.moi-emoji-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+}
+
+.moi-emoji-button {
+    display: grid;
+    place-items: center;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background-color: var(--moi-hover);
+    }
+
+    .emoji {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+.moi-emoji-empty {
+    margin: 8px;
+    color: var(--moi-muted);
+    font-size: 13px;
+}

@@ -8,6 +8,7 @@ import {MessageActions} from "./MessageActions.tsx";
 import {MessageEditor} from "./MessageEditor.tsx";
 import {MessageContent} from "./MessageWidget.tsx";
 import type {PropagateMode} from "./MoveMessageDialog.tsx";
+import {Reactions} from "./Reactions.tsx";
 import {ApiError, api_error_message} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
@@ -15,6 +16,7 @@ import {day_key, format_day, format_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {can_resolve_topics} from "./permissions.ts";
+import {apply_reaction_event} from "./reactions.ts";
 import * as read_flags from "./read_flags.ts";
 import {is_resolved, toggle_resolved} from "./resolved_topic.ts";
 import type {Route} from "./route.ts";
@@ -254,6 +256,23 @@ export function MessageView({route}: {route: MessageListRoute}) {
                 );
                 return;
             }
+            if (update.type === "reaction") {
+                setMessages((current) =>
+                    current?.map((message) =>
+                        ids.has(message.id)
+                            ? {
+                                  ...message,
+                                  reactions: apply_reaction_event(
+                                      message.reactions,
+                                      update.op,
+                                      update.reaction,
+                                  ),
+                              }
+                            : message,
+                    ),
+                );
+                return;
+            }
             // Like the old web app, the view of a topic whose messages
             // all move follows them.
             const {move} = update;
@@ -451,6 +470,7 @@ export function MessageView({route}: {route: MessageListRoute}) {
                     const row_classes = [
                         "moi-row",
                         is_mine ? "mine" : "",
+                        message.reactions.length > 0 ? "has-react" : "",
                         store.is_mention(message.flags ?? []) ? "mention" : "",
                     ];
                     return (
@@ -510,6 +530,9 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                         )}
                                         {format_time(message.timestamp)}
                                     </div>
+                                    {message.reactions.length > 0 && (
+                                        <Reactions message={message} />
+                                    )}
                                     {editing_id !== message.id && (
                                         <MessageActions
                                             message={message}

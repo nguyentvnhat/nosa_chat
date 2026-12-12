@@ -78,6 +78,7 @@ const user_group_schema = z.object({
 });
 
 const realm_emoji_schema = z.object({
+    id: z.string(),
     name: z.string(),
     source_url: z.string(),
     deactivated: z.boolean(),
@@ -215,6 +216,15 @@ const submessage_schema = z.object({
 
 export type Submessage = z.infer<typeof submessage_schema>;
 
+const reaction_schema = z.object({
+    emoji_name: z.string(),
+    emoji_code: z.string(),
+    reaction_type: z.enum(["unicode_emoji", "realm_emoji", "zulip_extra_emoji"]),
+    user_id: z.number(),
+});
+
+export type Reaction = z.infer<typeof reaction_schema>;
+
 export const message_schema = z.object({
     id: z.number(),
     sender_id: z.number(),
@@ -233,6 +243,7 @@ export const message_schema = z.object({
     match_content: z.optional(z.string()),
     last_edit_timestamp: z.optional(z.number()),
     last_moved_timestamp: z.optional(z.number()),
+    reactions: z.array(reaction_schema),
 });
 
 export type Message = z.infer<typeof message_schema>;
@@ -372,6 +383,13 @@ const event_schema = z.discriminatedUnion("type", [
         propagate_mode: z.optional(z.string()),
     }),
     z.object({
+        type: z.literal("reaction"),
+        id: z.number(),
+        op: z.enum(["add", "remove"]),
+        message_id: z.number(),
+        ...reaction_schema.shape,
+    }),
+    z.object({
         type: z.literal("delete_message"),
         id: z.number(),
         message_ids: z.array(z.number()),
@@ -484,7 +502,8 @@ export type MessageMove = {
 };
 export type MessageUpdate =
     | {type: "update"; message_ids: number[]; changes: Partial<Message>; move?: MessageMove}
-    | {type: "delete"; message_ids: number[]};
+    | {type: "delete"; message_ids: number[]}
+    | {type: "reaction"; message_ids: number[]; op: "add" | "remove"; reaction: Reaction};
 type MessageUpdateListener = (update: MessageUpdate) => void;
 type SubmessageListener = (submessage: Submessage) => void;
 
@@ -907,6 +926,16 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             }
             break;
         }
+        case "reaction": {
+            const {op, message_id, emoji_name, emoji_code, reaction_type, user_id} = event;
+            update_messages({
+                type: "reaction",
+                message_ids: [message_id],
+                op,
+                reaction: {emoji_name, emoji_code, reaction_type, user_id},
+            });
+            break;
+        }
         case "delete_message": {
             for (const message_id of event.message_ids) {
                 state.unread.delete(message_id);
@@ -1233,6 +1262,7 @@ export async function load(): Promise<State> {
                 "realm_user",
                 "update_message",
                 "delete_message",
+                "reaction",
                 "has_google_meet_token",
                 "has_webex_token",
                 "has_zoom_token",

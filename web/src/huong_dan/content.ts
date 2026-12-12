@@ -6,6 +6,7 @@
 // Text may use **bold** and `keys`.
 
 import binh_chon from "../../images/huong-dan/binh-chon.webp";
+import cam_xuc from "../../images/huong-dan/cam-xuc.webp";
 import composer from "../../images/huong-dan/composer.webp";
 import danh_ba from "../../images/huong-dan/danh-ba.webp";
 import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
@@ -459,6 +460,26 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Không thấy các nút này? Công ty có thể chỉ cho một số người dời tin hoặc đánh dấu đã giải quyết, hoặc chỉ cho dời tin trong một khoảng thời gian sau khi gửi.",
+                    },
+                ],
+            },
+            {
+                id: "cam-xuc",
+                title: "Thả cảm xúc",
+                icon: "smile",
+                summary: "Trả lời nhanh một tin bằng emoji.",
+                blocks: [
+                    {type: "image", src: cam_xuc, alt: "Bảng chọn emoji để thả cảm xúc"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tin, bấm nút **mặt cười** ở góc tin.",
+                            "Chọn một emoji, hoặc gõ tên tiếng Anh của emoji vào ô tìm (ví dụ `tada`, `heart`, `ok`).",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Cảm xúc hiện thành ô nhỏ dưới tin, kèm số người đã thả. Đưa chuột vào ô để xem ai đã thả. Bấm vào ô để thả cùng emoji đó; ô của bạn có viền xanh, bấm lại để bỏ.",
                     },
                 ],
             },

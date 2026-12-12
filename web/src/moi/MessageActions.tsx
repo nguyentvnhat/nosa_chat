@@ -1,10 +1,12 @@
-import {useState} from "react";
+import {useCallback, useRef, useState} from "react";
 
 import {DeleteMessageDialog} from "./DeleteMessageDialog.tsx";
+import {EmojiPicker} from "./EmojiPicker.tsx";
 import {Icon} from "./Icon.tsx";
-import {Menu} from "./Menu.tsx";
+import {Menu, useDismiss} from "./Menu.tsx";
 import type {PropagateMode} from "./MoveMessageDialog.tsx";
 import {MoveMessageDialog} from "./MoveMessageDialog.tsx";
+import {toggle_or_report} from "./Reactions.tsx";
 import {insert_into_compose} from "./compose_actions.ts";
 import {conversation_route} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
@@ -41,6 +43,14 @@ export function MessageActions({
         can_move_to_topic(state, message) ||
         can_move_to_channel(state, message);
     const [moving, setMoving] = useState(false);
+    // The reaction button's position while the emoji picker is open.
+    const [picker_anchor, setPickerAnchor] = useState<DOMRect>();
+    const picking = picker_anchor !== undefined;
+    const picker_ref = useRef<HTMLDivElement>(null);
+    const close_picker = useCallback(() => {
+        setPickerAnchor(undefined);
+    }, []);
+    useDismiss(picking, picker_ref, close_picker);
 
     async function quote(): Promise<void> {
         let raw_content;
@@ -68,6 +78,33 @@ export function MessageActions({
                 role="toolbar"
                 aria-label={t("message_actions")}
             >
+                <div className="moi-menu" ref={picker_ref}>
+                    <button
+                        type="button"
+                        className="moi-iconbtn"
+                        aria-label={t("add_reaction")}
+                        title={t("add_reaction")}
+                        aria-expanded={picking}
+                        onClick={(event) => {
+                            setPickerAnchor(
+                                picking
+                                    ? undefined
+                                    : event.currentTarget.getBoundingClientRect(),
+                            );
+                        }}
+                    >
+                        <Icon name="smile" size={17} />
+                    </button>
+                    {picker_anchor !== undefined && (
+                        <EmojiPicker
+                            anchor={picker_anchor}
+                            on_choose={(emoji) => {
+                                setPickerAnchor(undefined);
+                                void toggle_or_report(state, message, emoji);
+                            }}
+                        />
+                    )}
+                </div>
                 <button
                     type="button"
                     className="moi-iconbtn"

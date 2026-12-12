@@ -5,7 +5,14 @@ import type {PollData} from "../poll_data.ts";
 import {Icon} from "./Icon.tsx";
 import {display_names, useAppState, useStoreVersion} from "./hooks.ts";
 import {t} from "./i18n.ts";
-import {show_global_times, update_elements} from "./rendered_markdown.ts";
+import * as lightbox from "./lightbox.ts";
+import {postprocess_content} from "./postprocess_content.ts";
+import {
+    add_content_controls,
+    handle_content_click,
+    show_global_times,
+    update_elements,
+} from "./rendered_markdown.ts";
 import type {Message} from "./store.ts";
 import type {TodoList} from "./widgets.ts";
 import {message_widget, send_widget_event} from "./widgets.ts";
@@ -356,10 +363,15 @@ export function MessageContent({message}: {message: Message}) {
         [message, state],
     );
     const content_ref = useRef<HTMLDivElement>(null);
-    const html = message.match_content ?? message.content;
+    const raw_html = message.match_content ?? message.content;
+    const html = useMemo(
+        () => postprocess_content(raw_html, state.media),
+        [raw_html, state.media],
+    );
     useLayoutEffect(() => {
         if (content_ref.current !== null) {
             show_global_times(content_ref.current);
+            add_content_controls(content_ref.current);
         }
     }, [html, widget]);
     // Names can change after the message is shown.
@@ -379,6 +391,14 @@ export function MessageContent({message}: {message: Message}) {
         <div
             ref={content_ref}
             className="rendered_markdown"
+            data-sender={message.sender_full_name}
+            onClick={(event) => {
+                if (
+                    handle_content_click(event.nativeEvent, lightbox.open_media)
+                ) {
+                    event.stopPropagation();
+                }
+            }}
             dangerouslySetInnerHTML={{__html: html}}
         />
     );

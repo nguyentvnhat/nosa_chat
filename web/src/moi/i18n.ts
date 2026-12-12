@@ -248,6 +248,15 @@ const vi = {
     history_topic: "Chủ đề: {topic}",
     history_topic_change: "Chủ đề: {from} → {to}",
     history_channel_change: "Nhóm: #{from} → #{to}",
+    spoiler: "Nội dung ẩn",
+    download_file: "Tải về {filename}",
+    copy_code: "Chép code",
+    copied: "Đã chép!",
+    download: "Tải về",
+    reset_zoom: "Đặt lại cỡ",
+    open: "Mở",
+    previous: "Trước",
+    next: "Sau",
 };
 
 type MessageKey = keyof typeof vi;
@@ -500,6 +509,15 @@ const en: Record<MessageKey, string> = {
     history_topic: "Topic: {topic}",
     history_topic_change: "Topic: {from} → {to}",
     history_channel_change: "Channel: #{from} → #{to}",
+    spoiler: "Spoiler",
+    download_file: "Download {filename}",
+    copy_code: "Copy code",
+    copied: "Copied!",
+    download: "Download",
+    reset_zoom: "Reset zoom",
+    open: "Open",
+    previous: "Previous",
+    next: "Next",
 };
 
 let current_language = "vi";

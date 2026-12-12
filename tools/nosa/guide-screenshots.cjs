@@ -47,10 +47,13 @@ async function main() {
         // not load it again.
         await page.reload({waitUntil: "domcontentloaded"});
         await page.waitForSelector(".moi-app");
-        // Lets avatars and emoji images finish loading.
+        // Lets avatars and emoji images finish loading; image previews
+        // load only once scrolled into view.
         await page.waitForFunction(
             () =>
-                [...document.images].every((image) => image.complete) &&
+                [...document.images].every(
+                    (image) => image.complete || image.loading === "lazy",
+                ) &&
                 !document.body.textContent.includes("Đang tải"),
         );
     }
@@ -212,6 +215,18 @@ async function main() {
         });
         await page.waitForSelector(".moi-history-item");
         await shot("lich-su-sua", ".moi-dialog", {margin: 12});
+    }
+
+    // Needs a message with an image the user can see.
+    if (only === undefined || only.includes("xem-anh")) {
+        await open(`#search/${encodeURIComponent("has:image")}`);
+        await page.$$eval(".moi-stream .message-media-preview-image img", (images) => {
+            images.at(-1).click();
+        });
+        await page.waitForSelector(".moi-lightbox-image");
+        await page.waitForFunction(() => document.querySelector(".moi-lightbox-image").complete);
+        await shot("xem-anh", ".moi-lightbox");
+        await page.keyboard.press("Escape");
     }
 
     // Mutes the sender of the channel's newest message from someone

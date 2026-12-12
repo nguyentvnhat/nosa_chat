@@ -173,7 +173,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Báo cáo tin vi phạm — `POST /messages/{id}/report`
 - [x] Tắt tiếng người dùng — `/users/me/muted_users`: ẩn tin, danh bạ, tin riêng như web cũ;
   nút "Tắt tiếng" đặt trong thẻ hồ sơ người dùng (làm cùng mục đó), trước mắt tắt/bỏ ở `/cai-dat`
-- [ ] Xem ảnh phóng to, video, spoiler, copy code
+- [x] Xem ảnh phóng to, video, spoiler, copy code
 - [ ] Từ khóa cảnh báo: hiển thị — `/users/me/alert_words`
 - [ ] Thanh thao tác nổi khi rê chuột (cảm xúc, trả lời, tạo việc, thêm)
 

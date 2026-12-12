@@ -28,7 +28,13 @@ import type {FormatType, TextState} from "./format_text.ts";
 import {format_text, indent_list} from "./format_text.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
-import {show_global_times} from "./rendered_markdown.ts";
+import * as lightbox from "./lightbox.ts";
+import {postprocess_content} from "./postprocess_content.ts";
+import {
+    add_content_controls,
+    handle_content_click,
+    show_global_times,
+} from "./rendered_markdown.ts";
 import {
     MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
     delete_scheduled_message,
@@ -163,6 +169,7 @@ export function Composer({target}: {target: ComposeTarget}) {
     useLayoutEffect(() => {
         if (preview_content_ref.current !== null) {
             show_global_times(preview_content_ref.current);
+            add_content_controls(preview_content_ref.current);
         }
     }, [preview]);
     const in_preview = preview !== undefined;
@@ -1075,7 +1082,25 @@ export function Composer({target}: {target: ComposeTarget}) {
                             <div
                                 ref={preview_content_ref}
                                 className="rendered_markdown"
-                                dangerouslySetInnerHTML={{__html: preview.html}}
+                                data-sender={
+                                    state.users.get(state.user_id)?.full_name
+                                }
+                                onClick={(event) => {
+                                    if (
+                                        handle_content_click(
+                                            event.nativeEvent,
+                                            lightbox.open_media,
+                                        )
+                                    ) {
+                                        event.stopPropagation();
+                                    }
+                                }}
+                                dangerouslySetInnerHTML={{
+                                    __html: postprocess_content(
+                                        preview.html,
+                                        state.media,
+                                    ),
+                                }}
                             />
                         ) : (
                             <p className="moi-compose-preview-notice">

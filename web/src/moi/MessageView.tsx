@@ -20,6 +20,7 @@ import {day_key, format_day, format_time} from "./format.ts";
 import {display_names, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {can_resolve_topics} from "./permissions.ts";
+import {media_preview_size_em} from "./postprocess_content.ts";
 import {apply_reaction_event} from "./reactions.ts";
 import * as read_flags from "./read_flags.ts";
 import {is_resolved, toggle_resolved} from "./resolved_topic.ts";
@@ -76,11 +77,13 @@ function excludes_muted_users(
     }
     return parse_search(route.query, my_user_id).every(
         ({operator, operand, negated}) =>
-            !(["dm", "dm-including", "sender"].includes(operator) ||
-            (!negated &&
-                operator === "is" &&
-                ["starred", "muted"].includes(String(operand))) ||
-            (negated && operator === "in" && operand === "home")),
+            !(
+                ["dm", "dm-including", "sender"].includes(operator) ||
+                (!negated &&
+                    operator === "is" &&
+                    ["starred", "muted"].includes(String(operand))) ||
+                (negated && operator === "in" && operand === "home")
+            ),
     );
 }
 
@@ -275,6 +278,13 @@ export function MessageView({route}: {route: MessageListRoute}) {
     const [reading_prevented, setReadingPrevented] = useState(false);
     // Messages from muted users that the user chose to show.
     const [revealed_ids, setRevealedIds] = useState(new Set<number>());
+    const preview_size_em = media_preview_size_em(state.media);
+    useEffect(() => {
+        document.documentElement.style.setProperty(
+            "--media-preview-max-height",
+            `${preview_size_em}em`,
+        );
+    }, [preview_size_em]);
 
     useEffect(() => {
         void (async () => {

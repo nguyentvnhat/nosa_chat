@@ -28,6 +28,7 @@ import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
 import trich_dan from "../../images/huong-dan/trich-dan.webp";
 import viec_can_lam from "../../images/huong-dan/viec-can-lam.webp";
+import xem_anh from "../../images/huong-dan/xem-anh.webp";
 import type {IconName} from "../moi/Icon.tsx";
 
 export type Block =
@@ -247,6 +248,30 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "xem-anh",
+                title: "Xem ảnh và video",
+                icon: "image",
+                summary: "Bấm vào ảnh hay video trong tin để xem lớn.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: xem_anh,
+                        alt: "Một ảnh đang mở lớn, có nút Mở, Tải về và dãy ảnh bên dưới",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "Bấm vào **ảnh** trong tin. Ảnh mở to, che cả màn hình.",
+                            "Lăn chuột (hoặc chụm hai ngón tay trên điện thoại) để **phóng to**. Khi đã phóng to, giữ chuột và kéo để xem chỗ khác. Bấm **Đặt lại cỡ** để về như cũ.",
+                            "Dãy ảnh nhỏ ở dưới là các ảnh khác trong cuộc trò chuyện. Bấm vào một ảnh, hoặc bấm mũi tên trái phải, để xem ảnh đó.",
+                            "Bấm **Mở** để mở ảnh ở tab mới, **Tải về** để lưu ảnh vào máy.",
+                            "**Video** và link YouTube, Vimeo cũng mở như vậy và phát ngay.",
+                            "Bấm **X** ở góc trên, bấm vào chỗ trống, hoặc bấm phím **Esc** để đóng.",
+                        ],
+                    },
+                ],
+            },
+            {
                 id: "hien-thi",
                 title: "Tin nhắn hiện ra thế nào",
                 icon: "chat",
@@ -267,7 +292,9 @@ export const groups: Group[] = [
                             "**Trích dẫn** hiện thành một khung có vạch xanh bên trái.",
                             "**Đoạn mã** hiện trong khung riêng, có tô màu cho dễ đọc.",
                             "**Công thức toán** hiện đúng như viết tay.",
-                            "**Ảnh** và **link** hiện ngay trong tin. Link tới một nhóm hay chủ đề trong Uway Chat sẽ mở ngay trong Uway Chat.",
+                            "**Ảnh** hiện thu nhỏ ngay trong tin, nhiều ảnh liền nhau thì xếp thành một hàng. **Link** tới một nhóm hay chủ đề trong Uway Chat sẽ mở ngay trong Uway Chat, link khác mở ở tab mới.",
+                            "**Nội dung ẩn** hiện thành một khung có mũi tên. Bấm vào khung để xem, bấm lần nữa để ẩn lại.",
+                            "Rê chuột vào **đoạn mã** sẽ thấy nút chép ở góc phải. Bấm nút đó để chép cả đoạn mã.",
                             "Tên được **@nhắc** luôn là tên mới nhất, kể cả khi người đó đã đổi tên sau khi tin được gửi. Nếu tin nhắc đến bạn, tên được tô đậm hơn.",
                         ],
                     },

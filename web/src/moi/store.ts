@@ -145,6 +145,15 @@ const register_schema = z.object({
     max_message_length: z.number(),
     realm_allow_message_editing: z.boolean(),
     realm_enable_read_receipts: z.boolean(),
+    realm_media_preview_size: z.number(),
+    server_thumbnail_formats: z.array(
+        z.object({
+            name: z.string(),
+            max_width: z.number(),
+            format: z.string(),
+            animated: z.boolean(),
+        }),
+    ),
     realm_moderation_request_channel_id: z.number(),
     server_report_message_types: z.array(z.object({key: z.string(), name: z.string()})),
     realm_message_content_edit_limit_seconds: z.nullable(z.number()),
@@ -181,6 +190,7 @@ const register_schema = z.object({
         web_home_view: z.enum(["inbox", "recent_topics", "all_messages"]),
         send_private_typing_notifications: z.boolean(),
         send_stream_typing_notifications: z.boolean(),
+        web_animate_image_previews: z.enum(["always", "on_hover", "never"]),
     }),
     realm_users: z.array(user_schema),
     realm_user_groups: z.array(user_group_schema),
@@ -460,6 +470,38 @@ export type VideoCalls = {
     has_token: Record<OAuthCallProvider, boolean>;
 };
 
+// What the server's rendered message HTML needs to show image
+// previews, as in the old web app's thumbnail.ts.
+export type MediaSettings = {
+    // A percentage of the default preview height.
+    media_preview_size: number;
+    thumbnail_name: string;
+    animated_thumbnail_name: string;
+    animate_image_previews: "always" | "on_hover" | "never";
+};
+
+// Like the old web app, picks the thumbnail sizes closest to 840px
+// wide, preferring webp.
+function thumbnail_names(
+    formats: {name: string; max_width: number; format: string; animated: boolean}[],
+): {thumbnail_name: string; animated_thumbnail_name: string} {
+    const format_preferences = ["webp", "jpg", "gif"];
+    const rank = (format: string): number => {
+        const index = format_preferences.indexOf(format);
+        return index === -1 ? format_preferences.length : index;
+    };
+    const sorted = formats.toSorted((a, b) => {
+        if (a.max_width !== b.max_width) {
+            return Math.abs(a.max_width - 840) < Math.abs(b.max_width - 840) ? -1 : 1;
+        }
+        return rank(a.format) - rank(b.format);
+    });
+    return {
+        thumbnail_name: sorted.find((format) => !format.animated)?.name ?? "",
+        animated_thumbnail_name: sorted.find((format) => format.animated)?.name ?? "",
+    };
+}
+
 export type State = {
     user_id: number;
     realm_name: string;
@@ -506,6 +548,7 @@ export type State = {
     typing: TypingSettings;
     message_permissions: MessagePermissions;
     enable_read_receipts: boolean;
+    media: MediaSettings;
     // -1 when the organization has no moderation requests channel.
     moderation_request_channel_id: number;
     report_message_types: {key: string; name: string}[];
@@ -822,6 +865,14 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "user_settings": {
+            if (
+                event.property === "web_animate_image_previews" &&
+                (event.value === "always" || event.value === "on_hover" || event.value === "never")
+            ) {
+                state.media = {...state.media, animate_image_previews: event.value};
+                notify();
+                break;
+            }
             if (typeof event.value !== "boolean") {
                 break;
             }
@@ -896,6 +947,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                 break;
             }
             if (event.op !== "update") {
+                break;
+            }
+            if (event.property === "media_preview_size" && typeof event.value === "number") {
+                state.media = {...state.media, media_preview_size: event.value};
+                notify();
                 break;
             }
             if (event.property === "enable_read_receipts" && typeof event.value === "boolean") {
@@ -1420,6 +1476,11 @@ export async function load(): Promise<State> {
         ),
         saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
         enable_read_receipts: data.realm_enable_read_receipts,
+        media: {
+            media_preview_size: data.realm_media_preview_size,
+            animate_image_previews: data.user_settings.web_animate_image_previews,
+            ...thumbnail_names(data.server_thumbnail_formats),
+        },
         moderation_request_channel_id: data.realm_moderation_request_channel_id,
         report_message_types: data.server_report_message_types,
         message_permissions: {

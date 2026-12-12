@@ -3,6 +3,7 @@ import {useEffect, useState} from "react";
 import * as emojisets from "../emojisets.ts";
 
 import {Inbox} from "./Inbox.tsx";
+import {Lightbox} from "./Lightbox.tsx";
 import {MessageView} from "./MessageView.tsx";
 import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
@@ -74,6 +75,7 @@ export function App() {
                     </div>
                 )}
             </main>
+            <Lightbox />
         </div>
     );
 }

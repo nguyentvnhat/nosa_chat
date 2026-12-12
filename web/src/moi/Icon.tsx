@@ -1,6 +1,6 @@
 // Stroke icons from the agreed mockup; "star", "feed", "mail" and the
 // formatting icons are drawn in the same style.
-const paths = {
+export const paths = {
     home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
     chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.5A8 8 0 1 1 21 12z",
     chevron: "m6 9 6 6 6-6",
@@ -44,6 +44,11 @@ const paths = {
     trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
     flag: "M4 22V4m0 0h12l-2 4 2 4H4",
     back: "m15 18-6-6 6-6",
+    forward: "m9 18 6-6-6-6",
+    copy: "M9 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2zM5 15H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v1",
+    download: "M12 3v12M7 10l5 5 5-5M4 21h16",
+    external:
+        "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
     reply: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v4",
     move: "M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20",
     calendar:

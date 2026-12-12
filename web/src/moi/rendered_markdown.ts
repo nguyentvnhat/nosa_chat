@@ -5,6 +5,8 @@ import {isValid, parseISO} from "date-fns";
 
 import {decodeHashComponent} from "../internal_url.ts";
 
+import type {IconName} from "./Icon.tsx";
+import {paths} from "./Icon.tsx";
 import {format_global_time, utc_offset} from "./format.ts";
 import {t} from "./i18n.ts";
 import type {Route} from "./route.ts";
@@ -14,13 +16,13 @@ import * as store from "./store.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-function clock_icon(): SVGSVGElement {
+function icon(name: IconName, class_name: string): SVGSVGElement {
     const svg = document.createElementNS(SVG_NAMESPACE, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
-    svg.classList.add("moi-global-time-icon");
+    svg.classList.add(class_name);
     const path = document.createElementNS(SVG_NAMESPACE, "path");
-    path.setAttribute("d", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2");
+    path.setAttribute("d", paths[name]);
     svg.append(path);
     return svg;
 }
@@ -34,8 +36,140 @@ export function show_global_times(content: HTMLElement): void {
         }
         time.classList.add("moi-global-time");
         time.title = t("global_time_tooltip", {zone: utc_offset(date)});
-        time.replaceChildren(clock_icon(), format_global_time(date));
+        time.replaceChildren(icon("clock", "moi-global-time-icon"), format_global_time(date));
     }
+}
+
+// Like the old web app: gives spoilers their header and toggle
+// button, code blocks a copy button, and audio a download link, and
+// hides previews of videos the browser cannot play.
+export function add_content_controls(content: HTMLElement): void {
+    for (const header of content.querySelectorAll(".spoiler-header")) {
+        // The client adds the default header so that it is translated.
+        if (header.innerHTML.trim().length === 0) {
+            const text = document.createElement("p");
+            text.textContent = t("spoiler");
+            header.append(text);
+        }
+        for (const text of header.querySelectorAll("p")) {
+            text.classList.add("spoiler-header-text");
+        }
+        const button = document.createElement("span");
+        button.className = "spoiler-button";
+        button.setAttribute("aria-expanded", "false");
+        const arrow = document.createElement("span");
+        arrow.className = "spoiler-arrow";
+        button.append(arrow);
+        header.append(button);
+    }
+    for (const pre of content.querySelectorAll(":scope .codehilite > pre")) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "moi-copy-code";
+        button.title = t("copy_code");
+        button.setAttribute("aria-label", t("copy_code"));
+        button.append(icon("copy", "moi-copy-code-icon"));
+        pre.prepend(button);
+    }
+    for (const audio of content.querySelectorAll("audio")) {
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.classList.add("media-audio-element");
+        const wrapper = document.createElement("span");
+        wrapper.className = "media-audio-wrapper";
+        const download = document.createElement("a");
+        download.className = "moi-audio-download";
+        download.href = audio.src;
+        download.download = "";
+        download.title = t("download");
+        download.setAttribute("aria-label", t("download"));
+        download.append(icon("download", "moi-audio-download-icon"));
+        audio.replaceWith(wrapper);
+        wrapper.append(audio, download);
+    }
+    for (const video of content.querySelectorAll(":scope .message_inline_video video")) {
+        video.addEventListener("error", () => {
+            video.closest(".message_inline_video")!.classList.add("video-format-unsupported");
+        });
+    }
+}
+
+function toggle_spoiler(header: Element): void {
+    const content = header.nextElementSibling;
+    if (!(content instanceof HTMLElement) || !content.classList.contains("spoiler-content")) {
+        return;
+    }
+    const open = !content.classList.contains("spoiler-content-open");
+    header.querySelector(".spoiler-arrow")?.classList.toggle("spoiler-button-open", open);
+    header.querySelector(".spoiler-button")?.setAttribute("aria-expanded", String(open));
+    content.setAttribute("aria-hidden", String(!open));
+    // The height transition needs explicit heights at both ends, so
+    // the content's height is set before and cleared after it.
+    content.style.height = `${content.scrollHeight}px`;
+    if (open) {
+        content.classList.add("spoiler-content-open");
+        content.addEventListener(
+            "transitionend",
+            () => {
+                content.style.height = "";
+            },
+            {once: true},
+        );
+    } else {
+        requestAnimationFrame(() => {
+            content.classList.remove("spoiler-content-open");
+            content.style.height = "0px";
+        });
+    }
+}
+
+async function copy_code(button: HTMLElement): Promise<void> {
+    const code = button.parentElement?.querySelector("code")?.textContent ?? "";
+    await navigator.clipboard.writeText(code);
+    button.replaceChildren(icon("check", "moi-copy-code-icon"));
+    button.title = t("copied");
+    setTimeout(() => {
+        button.replaceChildren(icon("copy", "moi-copy-code-icon"));
+        button.title = t("copy_code");
+    }, 1000);
+}
+
+// Handles clicks on the controls that add_content_controls added
+// and on images and videos, which open in the lightbox; returns
+// whether it handled the click.
+export function handle_content_click(
+    event: MouseEvent,
+    open_media: (media: Element) => void,
+): boolean {
+    if (!(event.target instanceof Element)) {
+        return false;
+    }
+    const target = event.target;
+    const header = target.closest(".spoiler-header");
+    // Spoiler headers can contain links, and dragging selects text.
+    if (header !== null) {
+        if (target.closest("a") !== null || (window.getSelection()?.toString() ?? "") !== "") {
+            return false;
+        }
+        event.preventDefault();
+        toggle_spoiler(header);
+        return true;
+    }
+    const copy_button = target.closest<HTMLElement>(".moi-copy-code");
+    if (copy_button !== null) {
+        void copy_code(copy_button);
+        return true;
+    }
+    const media_link = target.closest(
+        ".message-media-inline-image a, .message-media-preview-image:not(.message_inline_video) a, .message_inline_video",
+    );
+    const media = media_link?.querySelector("img, video");
+    if (media !== null && media !== undefined) {
+        event.preventDefault();
+        open_media(media);
+        return true;
+    }
+    return false;
 }
 
 // The view here for a link to the old web app's view of a channel,

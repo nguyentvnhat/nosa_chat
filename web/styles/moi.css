@@ -2069,3 +2069,221 @@ button.moi-edited {
         word-break: break-all;
     }
 }
+
+/* Message content controls: the code block's copy button, shown on
+   hover like the old web app's, and the audio download link. */
+.rendered_markdown {
+    .moi-copy-code {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        visibility: hidden;
+        padding: 4px;
+        border: 1px solid var(--moi-border);
+        border-radius: 6px;
+        background-color: var(--moi-surface);
+        color: var(--moi-muted);
+        cursor: pointer;
+
+        &:hover {
+            color: var(--moi-fg);
+        }
+
+        &:focus-visible {
+            visibility: visible;
+        }
+    }
+
+    .codehilite:hover .moi-copy-code {
+        visibility: visible;
+    }
+
+    .moi-copy-code-icon,
+    .moi-audio-download-icon {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .moi-audio-download {
+        display: flex;
+        margin-left: 6px;
+        color: var(--moi-muted);
+    }
+}
+
+@media (hover: none) {
+    .rendered_markdown .moi-copy-code {
+        visibility: visible;
+    }
+}
+
+/* Lightbox for images and videos */
+.moi-lightbox {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background-color: hsl(222deg 25% 8%);
+    color: hsl(0deg 0% 100%);
+    font: 14px/1.4 var(--moi-font);
+
+    &[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &::backdrop {
+        background: none;
+    }
+}
+
+.moi-lightbox-bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 10px 12px 10px 16px;
+}
+
+.moi-lightbox-description {
+    flex: 1;
+    min-width: 0;
+
+    @media (width < 600px) {
+        flex-basis: 100%;
+        order: 1;
+    }
+}
+
+.moi-lightbox-title,
+.moi-lightbox-sender {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.moi-lightbox-title {
+    font-weight: 600;
+}
+
+.moi-lightbox-sender {
+    color: hsl(0deg 0% 100% / 70%);
+    font-size: 13px;
+}
+
+.moi-lightbox-action,
+.moi-lightbox-close,
+.moi-lightbox-arrow {
+    display: inline-flex;
+    flex: none;
+    gap: 6px;
+    align-items: center;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 999px;
+    background-color: hsl(0deg 0% 100% / 12%);
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background-color: hsl(0deg 0% 100% / 22%);
+        color: inherit;
+        text-decoration: none;
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+}
+
+.moi-lightbox-close,
+.moi-lightbox-arrow {
+    padding: 8px;
+}
+
+.moi-lightbox-stage {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 0 16px;
+    overflow: hidden;
+}
+
+.moi-lightbox-image {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    touch-action: none;
+    user-select: none;
+}
+
+.moi-lightbox-video {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.moi-lightbox-embed {
+    width: min(100%, 960px);
+    aspect-ratio: 16 / 9;
+    max-height: 100%;
+    border: none;
+}
+
+.moi-lightbox-nav {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+}
+
+.moi-lightbox-list {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.moi-lightbox-thumb {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    background-color: hsl(0deg 0% 100% / 8%);
+    overflow: hidden;
+    opacity: 0.6;
+    cursor: pointer;
+
+    &.selected {
+        border-color: var(--moi-brand);
+        opacity: 1;
+    }
+
+    & img,
+    & video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}

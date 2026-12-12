@@ -1847,7 +1847,8 @@ button.moi-edited {
     font-size: 13px;
 
     input,
-    select {
+    select,
+    textarea {
         padding: 6px 10px;
         border: 1px solid var(--moi-border);
         border-radius: 8px;

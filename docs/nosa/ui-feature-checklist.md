@@ -170,7 +170,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
 - [x] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
 - [x] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
-- [ ] Báo cáo tin vi phạm — `POST /messages/{id}/report`
+- [x] Báo cáo tin vi phạm — `POST /messages/{id}/report`
 - [ ] Tắt tiếng người dùng — `/users/me/muted_users`
 - [ ] Xem ảnh phóng to, video, spoiler, copy code
 - [ ] Từ khóa cảnh báo: hiển thị — `/users/me/alert_words`

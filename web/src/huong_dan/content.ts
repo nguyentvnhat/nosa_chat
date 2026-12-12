@@ -326,6 +326,7 @@ export const groups: Group[] = [
                             "**Đánh dấu chưa đọc từ đây**: tin này và các tin sau nó trở lại chưa đọc, để nhớ đọc lại sau. Trong lúc bạn còn ở màn đó, các tin không tự đánh dấu đã đọc nữa.",
                             "**Thu gọn**: ẩn nội dung tin, chỉ còn nút **Hiển thị thêm**. Bấm nút đó để xem lại.",
                             "**Xem xác nhận đã đọc**: xem danh sách những ai đã đọc tin. Danh sách tự cập nhật mỗi phút khi đang mở. Mục này chỉ có khi công ty bật xác nhận đã đọc.",
+                            "**Báo cáo**: báo một tin không phù hợp (spam, quấy rối...) cho quản trị viên. Chọn lý do, viết thêm nếu cần, rồi bấm **Gửi báo cáo**. Người gửi tin không biết bạn đã báo cáo. Mục này chỉ có khi công ty đã chọn nhóm nhận báo cáo.",
                         ],
                     },
                 ],

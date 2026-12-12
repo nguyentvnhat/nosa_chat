@@ -145,6 +145,8 @@ const register_schema = z.object({
     max_message_length: z.number(),
     realm_allow_message_editing: z.boolean(),
     realm_enable_read_receipts: z.boolean(),
+    realm_moderation_request_channel_id: z.number(),
+    server_report_message_types: z.array(z.object({key: z.string(), name: z.string()})),
     realm_message_content_edit_limit_seconds: z.nullable(z.number()),
     realm_message_content_delete_limit_seconds: z.nullable(z.number()),
     realm_move_messages_within_stream_limit_seconds: z.nullable(z.number()),
@@ -497,6 +499,9 @@ export type State = {
     typing: TypingSettings;
     message_permissions: MessagePermissions;
     enable_read_receipts: boolean;
+    // -1 when the organization has no moderation requests channel.
+    moderation_request_channel_id: number;
+    report_message_types: {key: string; name: string}[];
 };
 
 type MessageListener = (message: Message) => void;
@@ -873,6 +878,14 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             }
             if (event.property === "enable_read_receipts" && typeof event.value === "boolean") {
                 state.enable_read_receipts = event.value;
+                notify();
+                break;
+            }
+            if (
+                event.property === "moderation_request_channel_id" &&
+                typeof event.value === "number"
+            ) {
+                state.moderation_request_channel_id = event.value;
                 notify();
                 break;
             }
@@ -1382,6 +1395,8 @@ export async function load(): Promise<State> {
         ),
         saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
         enable_read_receipts: data.realm_enable_read_receipts,
+        moderation_request_channel_id: data.realm_moderation_request_channel_id,
+        report_message_types: data.server_report_message_types,
         message_permissions: {
             allow_message_editing: data.realm_allow_message_editing,
             message_content_edit_limit_seconds: data.realm_message_content_edit_limit_seconds,

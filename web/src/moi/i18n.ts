@@ -216,6 +216,19 @@ const vi = {
     show_more: "Hiển thị thêm",
     read_receipts: "Xác nhận đã đọc",
     view_read_receipts: "Xem xác nhận đã đọc",
+    report_message: "Báo cáo",
+    report_message_title: "Báo cáo tin nhắn",
+    report_message_text: "Báo cáo sẽ được gửi tới nhóm kiểm duyệt riêng của công ty.",
+    report_type: "Tin nhắn này có vấn đề gì?",
+    report_description: "Mô tả thêm",
+    report_description_required: "Hãy cho biết lý do bạn báo cáo tin nhắn này.",
+    report_error: "Không thể gửi báo cáo.",
+    report_submit: "Gửi báo cáo",
+    report_type_spam: "Spam",
+    report_type_harassment: "Quấy rối",
+    report_type_inappropriate: "Nội dung không phù hợp",
+    report_type_norms: "Vi phạm quy tắc cộng đồng",
+    report_type_other: "Lý do khác",
     read_receipts_none: "Chưa có ai đọc tin nhắn này.",
     read_receipts_count: "Tin nhắn này đã được đọc bởi {count} người:",
     read_receipts_count_one: "Tin nhắn này đã được đọc bởi 1 người:",
@@ -448,6 +461,20 @@ const en: Record<MessageKey, string> = {
     show_more: "Show more",
     read_receipts: "Read receipts",
     view_read_receipts: "View read receipts",
+    report_message: "Report message",
+    report_message_title: "Report a message",
+    report_message_text:
+        "Your report will be sent to the private moderation requests channel for this organization.",
+    report_type: "What's the problem with this message?",
+    report_description: "Can you provide more details?",
+    report_description_required: "Please explain why you are reporting this message.",
+    report_error: "Could not send the report.",
+    report_submit: "Submit",
+    report_type_spam: "Spam",
+    report_type_harassment: "Harassment",
+    report_type_inappropriate: "Inappropriate content",
+    report_type_norms: "Violates community norms",
+    report_type_other: "Other reason",
     read_receipts_none: "No one has read this message yet.",
     read_receipts_count: "This message has been read by {count} people:",
     read_receipts_count_one: "This message has been read by 1 person:",
@@ -473,6 +500,10 @@ export function set_language(language: string): void {
 
 export function get_language(): string {
     return current_language;
+}
+
+export function is_message_key(key: string): key is MessageKey {
+    return Object.hasOwn(vi, key);
 }
 
 export function t(key: MessageKey, values: Record<string, string | number> = {}): string {

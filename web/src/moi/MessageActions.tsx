@@ -8,6 +8,7 @@ import type {PropagateMode} from "./MoveMessageDialog.tsx";
 import {MoveMessageDialog} from "./MoveMessageDialog.tsx";
 import {toggle_or_report} from "./Reactions.tsx";
 import {ReadReceiptsDialog} from "./ReadReceiptsDialog.tsx";
+import {ReportMessageDialog} from "./ReportMessageDialog.tsx";
 import {insert_into_compose} from "./compose_actions.ts";
 import {conversation_route} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
@@ -50,6 +51,7 @@ export function MessageActions({
         can_move_to_channel(state, message);
     const [moving, setMoving] = useState(false);
     const [showing_receipts, setShowingReceipts] = useState(false);
+    const [reporting, setReporting] = useState(false);
     // The reaction button's position while the emoji picker is open.
     const [picker_anchor, setPickerAnchor] = useState<DOMRect>();
     const picking = picker_anchor !== undefined;
@@ -244,9 +246,32 @@ export function MessageActions({
                             </span>
                         </button>
                     )}
+                    {state.moderation_request_channel_id !== -1 && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                                setReporting(true);
+                            }}
+                        >
+                            <Icon name="flag" />
+                            <span className="moi-srow-name">
+                                {t("report_message")}
+                            </span>
+                        </button>
+                    )}
                 </Menu>
             </div>
             {/* Outside the bar, which hides when the pointer leaves. */}
+            {reporting && (
+                <ReportMessageDialog
+                    message_id={message.id}
+                    on_close={() => {
+                        setReporting(false);
+                    }}
+                />
+            )}
             {showing_receipts && (
                 <ReadReceiptsDialog
                     message={message}

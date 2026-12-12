@@ -9,6 +9,7 @@ import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
 import {ScheduledMessages} from "./ScheduledMessages.tsx";
 import {Sidebar} from "./Sidebar.tsx";
+import {TopicsView} from "./TopicsView.tsx";
 import {topic_name} from "./conversation.ts";
 import {useFeedback} from "./feedback.ts";
 import {set_language, t} from "./i18n.ts";
@@ -71,10 +72,17 @@ export function App() {
                 {route.view === "recent" && <RecentConversations />}
                 {route.view === "people" && <People />}
                 {route.view === "scheduled" && <ScheduledMessages />}
+                {route.view === "topics" && (
+                    <TopicsView
+                        key={route.stream_id}
+                        stream_id={route.stream_id}
+                    />
+                )}
                 {main_route.view !== "inbox" &&
                     main_route.view !== "recent" &&
                     main_route.view !== "people" &&
-                    main_route.view !== "scheduled" && (
+                    main_route.view !== "scheduled" &&
+                    main_route.view !== "topics" && (
                         <MessageView
                             key={JSON.stringify(main_route)}
                             route={main_route}

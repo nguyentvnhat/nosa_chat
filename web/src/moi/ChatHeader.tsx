@@ -2,6 +2,7 @@ import type {ReactNode} from "react";
 
 import {Icon} from "./Icon.tsx";
 import {t} from "./i18n.ts";
+import {route_hash} from "./route.ts";
 
 type ChatHeaderProps = {
     avatar?: ReactNode;
@@ -9,7 +10,9 @@ type ChatHeaderProps = {
     subtitle?: ReactNode;
     // Buttons at the header's end.
     actions?: ReactNode;
-    show_tabs?: boolean;
+    // The tabs of a channel, or of a direct message conversation, which
+    // has only its messages.
+    tabs?: {stream_id: number | undefined; active: "messages" | "topics"};
 };
 
 export function ChatHeader({
@@ -17,7 +20,7 @@ export function ChatHeader({
     title,
     subtitle,
     actions,
-    show_tabs = false,
+    tabs,
 }: ChatHeaderProps) {
     return (
         <>
@@ -33,17 +36,38 @@ export function ChatHeader({
                     <div className="moi-head-actions">{actions}</div>
                 )}
             </header>
-            {show_tabs && (
+            {tabs !== undefined && (
                 <div className="moi-tabs" role="tablist">
-                    <button
+                    <a
                         className="moi-tab"
                         role="tab"
-                        aria-selected="true"
-                        type="button"
+                        aria-selected={tabs.active === "messages"}
+                        href={
+                            tabs.stream_id === undefined
+                                ? undefined
+                                : route_hash({
+                                      view: "channel",
+                                      stream_id: tabs.stream_id,
+                                  })
+                        }
                     >
                         <Icon name="chat" size={17} />
                         {t("messages_tab")}
-                    </button>
+                    </a>
+                    {tabs.stream_id !== undefined && (
+                        <a
+                            className="moi-tab"
+                            role="tab"
+                            aria-selected={tabs.active === "topics"}
+                            href={route_hash({
+                                view: "topics",
+                                stream_id: tabs.stream_id,
+                            })}
+                        >
+                            <Icon name="hash" size={17} />
+                            {t("topics_tab")}
+                        </a>
+                    )}
                 </div>
             )}
         </>

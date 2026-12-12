@@ -12,12 +12,16 @@ type ConversationRowProps = {
     conversation: Conversation;
     unread: number;
     latest?: Message;
+    // Names a channel's conversation by its topic alone, in a list of
+    // that channel's topics.
+    in_channel?: boolean;
 };
 
 export function ConversationRow({
     conversation,
     unread,
     latest,
+    in_channel = false,
 }: ConversationRowProps) {
     const state = useAppState();
 
@@ -26,9 +30,17 @@ export function ConversationRow({
     if (conversation.type === "channel") {
         const channel = channel_name(state, conversation.stream_id);
         avatar = (
-            <span className="moi-av md moi-av-group">{initials(channel)}</span>
+            <span className="moi-av md moi-av-group">
+                {in_channel ? (
+                    <Icon name="hash" size={18} />
+                ) : (
+                    initials(channel)
+                )}
+            </span>
         );
-        name = `#${channel} › ${topic_name(conversation.topic)}`;
+        name = in_channel
+            ? topic_name(conversation.topic)
+            : `#${channel} › ${topic_name(conversation.topic)}`;
     } else {
         const user = state.users.get(conversation.user_ids[0] ?? 0);
         avatar =

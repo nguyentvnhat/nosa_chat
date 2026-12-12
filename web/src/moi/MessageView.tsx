@@ -35,7 +35,7 @@ const MESSAGE_COUNT = 100;
 
 export type MessageListRoute = Exclude<
     Route,
-    {view: "inbox" | "recent" | "people" | "scheduled"}
+    {view: "inbox" | "recent" | "people" | "scheduled" | "topics"}
 >;
 
 function api_narrow(route: MessageListRoute, my_user_id: number): object[] {
@@ -617,7 +617,15 @@ export function MessageView({
                             />
                         )
                     }
-                    show_tabs={route.view === "dm" || route.view === "channel"}
+                    {...((route.view === "dm" || route.view === "channel") && {
+                        tabs: {
+                            stream_id:
+                                route.view === "channel"
+                                    ? route.stream_id
+                                    : undefined,
+                            active: "messages" as const,
+                        },
+                    })}
                     {...(subtitle !== undefined && {subtitle})}
                 />
             )}

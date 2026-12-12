@@ -639,6 +639,11 @@ body {
     }
 }
 
+.moi-sub.more {
+    color: var(--moi-brand);
+    font-size: 13px;
+}
+
 .moi-sub-name {
     min-width: 0;
     overflow: hidden;
@@ -717,6 +722,13 @@ body {
 /* The thread is narrow, so the compose buttons show only their icons. */
 .moi-thread .moi-compose-tool span {
     display: none;
+}
+
+.moi-topic-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 20px 4px;
 }
 
 .moi-thread-head {
@@ -835,6 +847,7 @@ body {
 
 .moi-tab {
     display: flex;
+    text-decoration: none;
     flex: none;
     gap: 6px;
     align-items: center;

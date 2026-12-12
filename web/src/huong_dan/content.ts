@@ -19,10 +19,12 @@ import hen_gio from "../../images/huong-dan/hen-gio.webp";
 import hien_thi from "../../images/huong-dan/hien-thi.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
+import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
 import mau_cau from "../../images/huong-dan/mau-cau.webp";
 import nhom from "../../images/huong-dan/nhom.webp";
+import tab_chu_de from "../../images/huong-dan/tab-chu-de.webp";
 import tat_tieng from "../../images/huong-dan/tat-tieng.webp";
 import tim_kiem from "../../images/huong-dan/tim-kiem.webp";
 import tong_quan from "../../images/huong-dan/tong-quan.webp";
@@ -182,6 +184,33 @@ export const groups: Group[] = [
                         type: "tip",
                         text: "Biểu tượng ổ khóa cạnh tên nhóm nghĩa là nhóm riêng tư, chỉ thành viên mới thấy.",
                     },
+                ],
+            },
+            {
+                id: "tab-chu-de",
+                title: "Xem tất cả chủ đề của nhóm",
+                icon: "chat",
+                summary: "Danh sách mọi chủ đề, lọc theo chưa đọc, đang theo dõi, đã giải quyết.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Thanh bên chỉ hiện ba chủ đề mới nhất. Muốn xem hết, bấm **Xem … chủ đề** dưới tên nhóm, hoặc bấm tab **Chủ đề** ở đầu khung chat.",
+                    },
+                    {type: "image", src: tab_chu_de, alt: "Tab Chủ đề của một nhóm"},
+                    {
+                        type: "list",
+                        items: [
+                            "**Mới nhất**: mọi chủ đề, chủ đề có tin mới nhất nằm trên cùng.",
+                            "**Chưa đọc**: chỉ những chủ đề còn tin chưa đọc. Số màu đỏ bên phải là số tin chưa đọc.",
+                            "**Đang theo dõi**: những chủ đề bạn đã chọn theo dõi.",
+                            "**Đã giải quyết**: những chủ đề đã được đánh dấu xong (có dấu ✔ đầu tên).",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Bấm một dòng để mở chủ đề đó ở khung bên phải. Bấm tab **Tin nhắn** để về xem tin của cả nhóm.",
+                    },
+                    {type: "image", src: khung_chu_de, alt: "Chủ đề mở ở khung bên phải"},
                 ],
             },
             {

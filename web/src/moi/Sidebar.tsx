@@ -194,11 +194,14 @@ function ChannelRow({
 }) {
     const state = useAppState();
     const is_open =
-        route.view === "channel" && route.stream_id === subscription.stream_id;
+        (route.view === "channel" || route.view === "topics") &&
+        route.stream_id === subscription.stream_id;
     const unread = channel_unread(state, subscription);
     const classes = [
         "moi-srow",
-        is_open && route.topic === undefined ? "active" : "",
+        is_open && (route.view === "topics" || route.topic === undefined)
+            ? "active"
+            : "",
         unread.count > 0 && !unread.faded ? "unread" : "",
         subscription.is_muted ? "muted" : "",
     ];
@@ -262,9 +265,10 @@ function ChannelRow({
             {is_open && (
                 <ChannelTopics
                     stream_id={subscription.stream_id}
-                    {...(route.topic !== undefined && {
-                        active_topic: route.topic,
-                    })}
+                    {...(route.view === "channel" &&
+                        route.topic !== undefined && {
+                            active_topic: route.topic,
+                        })}
                 />
             )}
         </div>
@@ -306,7 +310,9 @@ function ChannelSectionList({
             ? [...section.visible, ...section.muted]
             : section.visible;
     const open_stream_id =
-        route.view === "channel" ? route.stream_id : undefined;
+        route.view === "channel" || route.view === "topics"
+            ? route.stream_id
+            : undefined;
     const is_open = (subscription: Subscription): boolean =>
         subscription.stream_id === open_stream_id;
     const hidden_unread = hidden.reduce(
@@ -579,6 +585,14 @@ function ChannelTopics({
                     </div>
                 );
             })}
+            {listed.length > shown.length && (
+                <a
+                    className="moi-sub more"
+                    href={route_hash({view: "topics", stream_id})}
+                >
+                    {t("see_all_topics", {count: listed.length})}
+                </a>
+            )}
         </div>
     );
 }

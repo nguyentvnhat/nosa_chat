@@ -51,9 +51,7 @@ async function main() {
         // load only once scrolled into view.
         await page.waitForFunction(
             () =>
-                [...document.images].every(
-                    (image) => image.complete || image.loading === "lazy",
-                ) &&
+                [...document.images].every((image) => image.complete || image.loading === "lazy") &&
                 !document.body.textContent.includes("Đang tải"),
         );
     }
@@ -128,6 +126,15 @@ async function main() {
     );
     await open(channel_hash);
     await shot("nhom", ".moi-side");
+
+    // A topic opens beside the channel; the channel's topics have a tab.
+    const topic_hash = await page.$eval(".moi-subs a.moi-sub", (link) => link.getAttribute("href"));
+    await open(topic_hash);
+    await page.waitForSelector(".moi-thread .moi-stream .moi-row");
+    await shot("khung-chu-de", ".moi-app", {height: 620});
+    await open(channel_hash.replace("#channel/", "#topics/"));
+    await page.waitForSelector(".moi-convs .moi-conv");
+    await shot("tab-chu-de", ".moi-chat", {height: 520});
 
     const channel_row = `.moi-side .moi-row-wrap:has(a[href="${channel_hash}"])`;
     await page.hover(channel_row);

@@ -1975,6 +1975,14 @@ button.moi-edited {
     font-size: 13px;
 }
 
+.moi-star-on {
+    color: var(--moi-amber-fg);
+
+    .moi-icon {
+        fill: currentcolor;
+    }
+}
+
 .moi-starred {
     display: inline-flex;
     margin-right: 4px;

@@ -345,7 +345,7 @@ export const groups: Group[] = [
                 blocks: [
                     {
                         type: "text",
-                        text: "Đưa chuột vào tin, bấm nút **⋯** ở góc tin, rồi chọn:",
+                        text: "Đưa chuột vào tin. Bấm nút **ngôi sao** ở góc tin để gắn sao hoặc bỏ sao nhanh. Các việc khác nằm trong nút **⋯**:",
                     },
                     {
                         type: "list",
@@ -523,9 +523,8 @@ export const groups: Group[] = [
                         type: "steps",
                         items: [
                             "Đưa chuột vào tin của bạn. Một thanh nút nhỏ hiện ra ở góc tin.",
-                            "Bấm nút **⋯** (Thêm).",
-                            "Chọn **Sửa** để sửa: tin biến thành ô chữ, sửa xong bấm **Lưu** (hoặc `Enter`). Bấm **Hủy** hoặc `Esc` để thôi.",
-                            "Hoặc chọn **Xóa**, rồi bấm **Xóa** để xác nhận.",
+                            "Bấm nút **cây bút** để sửa, hoặc nút **⋯** (Thêm) rồi chọn **Sửa**. Tin biến thành ô chữ, sửa xong bấm **Lưu** (hoặc `Enter`). Bấm **Hủy** hoặc `Esc` để thôi.",
+                            "Muốn xóa thì bấm **⋯**, chọn **Xóa**, rồi bấm **Xóa** để xác nhận.",
                         ],
                     },
                     {

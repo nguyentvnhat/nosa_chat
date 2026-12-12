@@ -175,7 +175,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
   nút "Tắt tiếng" đặt trong thẻ hồ sơ người dùng (làm cùng mục đó), trước mắt tắt/bỏ ở `/cai-dat`
 - [x] Xem ảnh phóng to, video, spoiler, copy code
 - [x] Từ khóa cảnh báo: hiển thị — `/users/me/alert_words`
-- [ ] Thanh thao tác nổi khi rê chuột (cảm xúc, trả lời, tạo việc, thêm)
+- [x] Thanh thao tác nổi khi rê chuột (cảm xúc, trả lời, sửa, sao, thêm; nút tạo việc làm ở mục 5)
 
 ### Chủ đề và nhóm
 

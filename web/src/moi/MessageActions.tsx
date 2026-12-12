@@ -140,6 +140,37 @@ export function MessageActions({
                 >
                     <Icon name="reply" size={17} />
                 </button>
+                {can_edit && (
+                    <button
+                        type="button"
+                        className="moi-iconbtn"
+                        aria-label={t("edit_message")}
+                        title={t("edit_message")}
+                        onClick={() => {
+                            on_edit(false);
+                        }}
+                    >
+                        <Icon name="edit" size={17} />
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className={
+                        starred ? "moi-iconbtn moi-star-on" : "moi-iconbtn"
+                    }
+                    aria-label={t(starred ? "unstar_message" : "star_message")}
+                    title={t(starred ? "unstar_message" : "star_message")}
+                    aria-pressed={starred}
+                    onClick={() => {
+                        void store.update_message_flag(
+                            [message.id],
+                            "starred",
+                            starred ? "remove" : "add",
+                        );
+                    }}
+                >
+                    <Icon name="star" size={17} />
+                </button>
                 <Menu label={t("more_actions")}>
                     <button
                         className="moi-srow moi-menu-item"

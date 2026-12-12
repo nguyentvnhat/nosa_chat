@@ -9,6 +9,7 @@ import {People} from "./People.tsx";
 import {RecentConversations} from "./RecentConversations.tsx";
 import {ScheduledMessages} from "./ScheduledMessages.tsx";
 import {Sidebar} from "./Sidebar.tsx";
+import {topic_name} from "./conversation.ts";
 import {useFeedback} from "./feedback.ts";
 import {set_language, t} from "./i18n.ts";
 import * as presence from "./presence.ts";
@@ -52,21 +53,31 @@ export function App() {
         );
     }
 
+    // A topic opens beside its channel's messages, as a thread.
+    const thread_route =
+        route.view === "channel" && route.topic !== undefined
+            ? route
+            : undefined;
+    const main_route =
+        route.view === "channel" && route.topic !== undefined
+            ? {view: "channel" as const, stream_id: route.stream_id}
+            : route;
+
     return (
-        <div className="moi-app">
+        <div className={`moi-app${thread_route ? " thread-open" : ""}`}>
             <Sidebar route={route} />
             <main className="moi-chat">
                 {route.view === "inbox" && <Inbox />}
                 {route.view === "recent" && <RecentConversations />}
                 {route.view === "people" && <People />}
                 {route.view === "scheduled" && <ScheduledMessages />}
-                {route.view !== "inbox" &&
-                    route.view !== "recent" &&
-                    route.view !== "people" &&
-                    route.view !== "scheduled" && (
+                {main_route.view !== "inbox" &&
+                    main_route.view !== "recent" &&
+                    main_route.view !== "people" &&
+                    main_route.view !== "scheduled" && (
                         <MessageView
-                            key={JSON.stringify(route)}
-                            route={route}
+                            key={JSON.stringify(main_route)}
+                            route={main_route}
                         />
                     )}
                 {feedback !== undefined && (
@@ -75,6 +86,18 @@ export function App() {
                     </div>
                 )}
             </main>
+            {thread_route !== undefined && (
+                <aside
+                    className="moi-thread"
+                    aria-label={topic_name(thread_route.topic ?? "")}
+                >
+                    <MessageView
+                        key={JSON.stringify(thread_route)}
+                        route={thread_route}
+                        panel
+                    />
+                </aside>
+            )}
             <Lightbox />
         </div>
     );

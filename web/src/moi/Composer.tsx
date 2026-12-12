@@ -610,9 +610,10 @@ export function Composer({target}: {target: ComposeTarget}) {
     } else {
         const recipient = `#${channel_name(state, target.stream_id)}`;
         const send_topic = topic_name(target.topic ?? topic.trim());
-        placeholder = t("compose_to", {
-            recipient: `${recipient} › ${send_topic}`,
-        });
+        placeholder =
+            target.topic === undefined
+                ? t("compose_to", {recipient: `${recipient} › ${send_topic}`})
+                : t("reply_in_topic");
         call_label = `${recipient} > ${send_topic}`;
     }
 

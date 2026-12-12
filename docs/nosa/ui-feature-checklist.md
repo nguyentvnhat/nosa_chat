@@ -180,7 +180,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 ### Chủ đề và nhóm
 
 - [x] Chủ đề dưới nhóm đang mở ở sidebar — `/users/me/{id}/topics`
-- [ ] Nhãn chủ đề và "N trả lời" trên tin, mở chủ đề ở khung phải
+- [x] Nhãn chủ đề và "N trả lời" trên tin, mở chủ đề ở khung phải (số trả lời đếm trong các tin đã tải, tối đa 100 tin mới nhất)
 - [ ] Tab "Chủ đề" có lọc Mới nhất / Chưa đọc / Đang theo dõi / Đã giải quyết
 - [ ] Theo dõi / tắt tiếng chủ đề — `POST /user_topics`
 - [ ] Tham gia/rời nhóm, duyệt nhóm — `/users/me/subscriptions`, `GET /streams`

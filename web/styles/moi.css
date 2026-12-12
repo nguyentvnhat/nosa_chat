@@ -703,6 +703,100 @@ body {
     height: 100vh;
 }
 
+/* A topic's messages, beside the channel's. */
+.moi-app.thread-open {
+    grid-template-columns: clamp(300px, 30vw, 500px) minmax(0, 1fr) 360px;
+}
+
+.moi-thread {
+    min-width: 0;
+    border-left: 1px solid var(--moi-border);
+    background-color: var(--moi-chat-bg);
+}
+
+/* The thread is narrow, so the compose buttons show only their icons. */
+.moi-thread .moi-compose-tool span {
+    display: none;
+}
+
+.moi-thread-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--moi-border);
+    background-color: var(--moi-surface);
+
+    & > .moi-icon {
+        flex: none;
+        color: var(--moi-muted);
+    }
+
+    & h2 {
+        margin: 0;
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .moi-iconbtn {
+        margin-left: auto;
+    }
+}
+
+.moi-thread-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--moi-border);
+    background-color: var(--moi-surface);
+
+    &:empty {
+        display: none;
+    }
+}
+
+/* Opens a topic's replies from its first message. */
+.moi-thread-chip {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    background-color: var(--moi-brand-subtle);
+    color: var(--moi-brand);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        filter: brightness(0.97);
+    }
+
+    & .moi-faces {
+        display: flex;
+
+        & .moi-av {
+            margin-left: -6px;
+            border: 2px solid var(--moi-brand-subtle);
+
+            &:first-child {
+                margin-left: 0;
+            }
+        }
+    }
+}
+
+.moi-thread-last {
+    color: var(--moi-muted);
+    font-weight: 400;
+}
+
 .moi-head {
     display: flex;
     gap: 12px;
@@ -1705,11 +1799,25 @@ body {
     .moi-app {
         grid-template-columns: 236px minmax(0, 1fr);
     }
+
+    .moi-app.thread-open {
+        grid-template-columns: 236px minmax(0, 1fr) 320px;
+    }
 }
 
 @media (width < 760px) {
-    .moi-app {
+    .moi-app,
+    .moi-app.thread-open {
         grid-template-columns: 1fr;
+    }
+
+    /* The thread takes the whole screen, as in the phone design. */
+    .moi-app.thread-open .moi-chat {
+        display: none;
+    }
+
+    .moi-thread {
+        border-left: 0;
     }
 
     .moi-side {

@@ -261,7 +261,14 @@ function ConversationLabel({
     );
 }
 
-export function MessageView({route}: {route: MessageListRoute}) {
+export function MessageView({
+    route,
+    panel = false,
+}: {
+    route: MessageListRoute;
+    // Shown beside the channel's messages, as the thread of a topic.
+    panel?: boolean;
+}) {
     const state = useAppState();
     const [messages, setMessages] = useState<Message[] | undefined>();
     const [failed, setFailed] = useState(false);
@@ -476,6 +483,42 @@ export function MessageView({route}: {route: MessageListRoute}) {
               )
             : messages;
 
+    // Each topic's first message shown here gets a button that opens
+    // the topic's replies, counted among the messages loaded.
+    const threads = new Map<
+        string,
+        {
+            first_id: number;
+            count: number;
+            last_timestamp: number;
+            user_ids: number[];
+        }
+    >();
+    if (!panel && route.view !== "dm" && shown_messages !== undefined) {
+        for (const message of shown_messages) {
+            const conversation = store.message_conversation(
+                message,
+                state.user_id,
+            );
+            if (conversation.type !== "channel") {
+                continue;
+            }
+            const key = store.conversation_key(conversation);
+            const thread = threads.get(key) ?? {
+                first_id: message.id,
+                count: 0,
+                last_timestamp: message.timestamp,
+                user_ids: [],
+            };
+            thread.count += 1;
+            thread.last_timestamp = message.timestamp;
+            if (!thread.user_ids.includes(message.sender_id)) {
+                thread.user_ids.push(message.sender_id);
+            }
+            threads.set(key, thread);
+        }
+    }
+
     let avatar;
     let title;
     let subtitle;
@@ -528,22 +571,56 @@ export function MessageView({route}: {route: MessageListRoute}) {
 
     return (
         <section className="moi-panel">
-            <ChatHeader
-                avatar={avatar}
-                title={title}
-                actions={
-                    route.view === "channel" &&
-                    route.topic !== undefined && (
+            {panel && route.view === "channel" && route.topic !== undefined ? (
+                <>
+                    <header className="moi-thread-head">
+                        <Icon name="hash" size={20} />
+                        <div className="moi-head-text">
+                            <h2>{topic_name(route.topic)}</h2>
+                            <div className="moi-head-sub">
+                                {`# ${channel_name(state, route.stream_id)}`}
+                                {shown_messages !== undefined &&
+                                    ` · ${t("topic_messages", {count: shown_messages.length})}`}
+                            </div>
+                        </div>
+                        <a
+                            className="moi-iconbtn"
+                            href={route_hash({
+                                view: "channel",
+                                stream_id: route.stream_id,
+                            })}
+                            aria-label={t("close_topic")}
+                            title={t("close_topic")}
+                        >
+                            <Icon name="x" size={18} />
+                        </a>
+                    </header>
+                    <div className="moi-thread-meta">
                         <ResolveTopicButton
                             stream_id={route.stream_id}
                             topic={route.topic}
                             message_id={messages?.at(-1)?.id}
                         />
-                    )
-                }
-                show_tabs={route.view === "dm" || route.view === "channel"}
-                {...(subtitle !== undefined && {subtitle})}
-            />
+                    </div>
+                </>
+            ) : (
+                <ChatHeader
+                    avatar={avatar}
+                    title={title}
+                    actions={
+                        route.view === "channel" &&
+                        route.topic !== undefined && (
+                            <ResolveTopicButton
+                                stream_id={route.stream_id}
+                                topic={route.topic}
+                                message_id={messages?.at(-1)?.id}
+                            />
+                        )
+                    }
+                    show_tabs={route.view === "dm" || route.view === "channel"}
+                    {...(subtitle !== undefined && {subtitle})}
+                />
+            )}
             <div
                 className="moi-stream"
                 ref={list_ref}
@@ -684,6 +761,71 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                     ) : (
                                         <MessageContent message={message} />
                                     )}
+                                    {(() => {
+                                        const thread = threads.get(
+                                            store.conversation_key(
+                                                conversation,
+                                            ),
+                                        );
+                                        if (
+                                            thread === undefined ||
+                                            thread.first_id !== message.id ||
+                                            thread.count < 2 ||
+                                            is_hidden
+                                        ) {
+                                            return null;
+                                        }
+                                        const replies = thread.count - 1;
+                                        return (
+                                            <a
+                                                className="moi-thread-chip"
+                                                href={route_hash(
+                                                    conversation_route(
+                                                        conversation,
+                                                    ),
+                                                )}
+                                            >
+                                                <span className="moi-faces">
+                                                    {thread.user_ids
+                                                        .slice(0, 3)
+                                                        .map((user_id) => {
+                                                            const user =
+                                                                state.users.get(
+                                                                    user_id,
+                                                                );
+                                                            return (
+                                                                user && (
+                                                                    <Avatar
+                                                                        key={
+                                                                            user_id
+                                                                        }
+                                                                        user_id={
+                                                                            user_id
+                                                                        }
+                                                                        name={
+                                                                            user.full_name
+                                                                        }
+                                                                        url={
+                                                                            user.avatar_url
+                                                                        }
+                                                                        size="xs"
+                                                                    />
+                                                                )
+                                                            );
+                                                        })}
+                                                </span>
+                                                {t(
+                                                    replies === 1
+                                                        ? "replies_one"
+                                                        : "replies_other",
+                                                    {count: replies},
+                                                )}
+                                                <span className="moi-thread-last">
+                                                    {` · ${t("latest_reply_at", {time: format_time(thread.last_timestamp)})}`}
+                                                </span>
+                                            </a>
+                                        );
+                                    })()}
                                     <div className="moi-foot">
                                         {state.starred.has(message.id) && (
                                             <span

@@ -29,10 +29,16 @@ async function sleep(seconds: number): Promise<void> {
     });
 }
 
-async function update_read_flags_for_narrow(narrow: object[], op: "add" | "remove"): Promise<void> {
+async function update_read_flags_for_narrow(
+    narrow: object[],
+    op: "add" | "remove",
+    // The first message to update; by default, the oldest.
+    first_message_id?: number,
+): Promise<void> {
     // "oldest" rather than "first_unread", which would skip unread
     // messages in muted conversations.
-    let anchor: "oldest" | number = "oldest";
+    let anchor: "oldest" | number = first_message_id ?? "oldest";
+    let include_anchor = first_message_id !== undefined;
     let updated = 0;
     let attempt = 0;
     let showed_progress = false;
@@ -43,7 +49,7 @@ async function update_read_flags_for_narrow(narrow: object[], op: "add" | "remov
             data = response_schema.parse(
                 await api_post("messages/flags/narrow", {
                     anchor: String(anchor),
-                    include_anchor: false,
+                    include_anchor,
                     num_before: 0,
                     num_after: BATCH_SIZE,
                     op,
@@ -75,6 +81,7 @@ async function update_read_flags_for_narrow(narrow: object[], op: "add" | "remov
         showed_progress = true;
         show_feedback({title: t("working"), text: t(progress_key, {count: updated})});
         anchor = data.last_processed_id;
+        include_anchor = false;
     }
     if (showed_progress) {
         show_feedback({
@@ -196,4 +203,24 @@ export function mark_messages_as_read(message_ids: number[]): void {
     if (!sending_read_queue) {
         void send_read_queue();
     }
+}
+
+// Like the old web app's "Mark as unread from here": the given
+// messages, which the view shows from the chosen one on, become
+// unread. Long runs go by the view's narrow instead, in batches.
+const MAX_MESSAGE_IDS = 200;
+
+export async function mark_as_unread_from_here(
+    narrow: object[],
+    message_ids: number[],
+): Promise<void> {
+    const first_message_id = message_ids[0];
+    if (first_message_id === undefined) {
+        return;
+    }
+    if (message_ids.length < MAX_MESSAGE_IDS) {
+        await api_post("messages/flags", {messages: message_ids, op: "remove", flag: "read"});
+        return;
+    }
+    await update_read_flags_for_narrow(narrow, "remove", first_message_id);
 }

@@ -207,6 +207,13 @@ const vi = {
     emoji_symbols: "Ký hiệu",
     emoji_flags: "Cờ",
     emoji_custom: "Tùy chỉnh",
+    star_message: "Gắn sao tin nhắn",
+    unstar_message: "Bỏ gắn sao tin nhắn",
+    starred: "Đã gắn sao",
+    mark_unread_from_here: "Đánh dấu chưa đọc từ đây",
+    collapse_message: "Thu gọn tin nhắn",
+    expand_message: "Mở rộng tin nhắn",
+    show_more: "Hiển thị thêm",
 };
 
 type MessageKey = keyof typeof vi;
@@ -416,6 +423,13 @@ const en: Record<MessageKey, string> = {
     emoji_symbols: "Symbols",
     emoji_flags: "Flags",
     emoji_custom: "Custom",
+    star_message: "Star message",
+    unstar_message: "Unstar message",
+    starred: "Starred",
+    mark_unread_from_here: "Mark as unread from here",
+    collapse_message: "Collapse message",
+    expand_message: "Expand message",
+    show_more: "Show more",
 };
 
 let current_language = "vi";

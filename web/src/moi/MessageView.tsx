@@ -210,6 +210,9 @@ export function MessageView({route}: {route: MessageListRoute}) {
     const list_ref = useRef<HTMLDivElement>(null);
     const typists = useTypists(route, state.user_id);
     const [editing_id, setEditingId] = useState<number>();
+    // Like the old web app, after "Mark as unread from here" the view
+    // stops marking messages as read until the user leaves it.
+    const [reading_prevented, setReadingPrevented] = useState(false);
 
     useEffect(() => {
         void (async () => {
@@ -253,6 +256,26 @@ export function MessageView({route}: {route: MessageListRoute}) {
             if (update.type === "delete") {
                 setMessages((current) =>
                     current?.filter((message) => !ids.has(message.id)),
+                );
+                return;
+            }
+            if (update.type === "flag") {
+                setMessages((current) =>
+                    current?.map((message) => {
+                        if (!ids.has(message.id)) {
+                            return message;
+                        }
+                        const flags = (message.flags ?? []).filter(
+                            (flag) => flag !== update.flag,
+                        );
+                        return {
+                            ...message,
+                            flags:
+                                update.op === "add"
+                                    ? [...flags, update.flag]
+                                    : flags,
+                        };
+                    }),
                 );
                 return;
             }
@@ -315,10 +338,12 @@ export function MessageView({route}: {route: MessageListRoute}) {
         // The route is the component's key, so it never changes.
     }, []);
 
-    const auto_read = read_flags.can_mark_read_automatically(
-        route,
-        state.web_mark_read_on_scroll_policy,
-    );
+    const auto_read =
+        !reading_prevented &&
+        read_flags.can_mark_read_automatically(
+            route,
+            state.web_mark_read_on_scroll_policy,
+        );
     // Like the old web app, the view's messages are marked as read once
     // the latest one is on screen while the window has focus.
     function mark_seen_as_read(): void {
@@ -513,10 +538,34 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                                 setEditingId(undefined);
                                             }}
                                         />
+                                    ) : message.flags?.includes("collapsed") ? (
+                                        <button
+                                            type="button"
+                                            className="moi-expander"
+                                            onClick={() => {
+                                                void store.update_message_flag(
+                                                    [message.id],
+                                                    "collapsed",
+                                                    "remove",
+                                                );
+                                            }}
+                                        >
+                                            {t("show_more")}
+                                        </button>
                                     ) : (
                                         <MessageContent message={message} />
                                     )}
                                     <div className="moi-foot">
+                                        {state.starred.has(message.id) && (
+                                            <span
+                                                className="moi-starred"
+                                                role="img"
+                                                aria-label={t("starred")}
+                                                title={t("starred")}
+                                            >
+                                                <Icon name="star" size={12} />
+                                            </span>
+                                        )}
                                         {(message.last_edit_timestamp !==
                                             undefined ||
                                             message.last_moved_timestamp !==
@@ -543,6 +592,18 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                             )}
                                             on_edit={() => {
                                                 setEditingId(message.id);
+                                            }}
+                                            on_mark_unread={() => {
+                                                setReadingPrevented(true);
+                                                void read_flags.mark_as_unread_from_here(
+                                                    api_narrow(
+                                                        route,
+                                                        state.user_id,
+                                                    ),
+                                                    messages
+                                                        .slice(index)
+                                                        .map(({id}) => id),
+                                                );
                                             }}
                                         />
                                     )}

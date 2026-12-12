@@ -29,16 +29,20 @@ export function MessageActions({
     message,
     move_mode,
     on_edit,
+    on_mark_unread,
 }: {
     message: Message;
     // Which messages the move dialog offers to move at first.
     move_mode: PropagateMode;
     on_edit: () => void;
+    on_mark_unread: () => void;
 }) {
     const state = useAppState();
     const [confirm_delete, setConfirmDelete] = useState(false);
     const can_edit = can_edit_content(state, message);
     const deletable = can_delete(state, message);
+    const starred = state.starred.has(message.id);
+    const collapsed = message.flags?.includes("collapsed") ?? false;
     const movable =
         can_move_to_topic(state, message) ||
         can_move_to_channel(state, message);
@@ -77,6 +81,18 @@ export function MessageActions({
                 className="moi-quick"
                 role="toolbar"
                 aria-label={t("message_actions")}
+                onClick={(event) => {
+                    // The bar stays shown while it has the focus, so it
+                    // gives it up once a menu item is chosen, rather than
+                    // covering the message.
+                    if (
+                        event.target instanceof Element &&
+                        event.target.closest(".moi-menu-item") !== null &&
+                        document.activeElement instanceof HTMLElement
+                    ) {
+                        document.activeElement.blur();
+                    }
+                }}
             >
                 <div className="moi-menu" ref={picker_ref}>
                     <button
@@ -116,53 +132,103 @@ export function MessageActions({
                 >
                     <Icon name="reply" size={17} />
                 </button>
-                {(can_edit || movable || deletable) && (
-                    <Menu label={t("more_actions")}>
-                        {can_edit && (
-                            <button
-                                className="moi-srow moi-menu-item"
-                                type="button"
-                                role="menuitem"
-                                onClick={on_edit}
-                            >
-                                <Icon name="edit" />
-                                <span className="moi-srow-name">
-                                    {t("edit_message")}
-                                </span>
-                            </button>
-                        )}
-                        {movable && (
-                            <button
-                                className="moi-srow moi-menu-item"
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                    setMoving(true);
-                                }}
-                            >
-                                <Icon name="move" />
-                                <span className="moi-srow-name">
-                                    {t("move_messages")}
-                                </span>
-                            </button>
-                        )}
-                        {deletable && (
-                            <button
-                                className="moi-srow moi-menu-item"
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                    setConfirmDelete(true);
-                                }}
-                            >
-                                <Icon name="trash" />
-                                <span className="moi-srow-name">
-                                    {t("delete_message")}
-                                </span>
-                            </button>
-                        )}
-                    </Menu>
-                )}
+                <Menu label={t("more_actions")}>
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            void store.update_message_flag(
+                                [message.id],
+                                "starred",
+                                starred ? "remove" : "add",
+                            );
+                        }}
+                    >
+                        <Icon name="star" />
+                        <span className="moi-srow-name">
+                            {t(starred ? "unstar_message" : "star_message")}
+                        </span>
+                    </button>
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={on_mark_unread}
+                    >
+                        <Icon name="mail" />
+                        <span className="moi-srow-name">
+                            {t("mark_unread_from_here")}
+                        </span>
+                    </button>
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            void store.update_message_flag(
+                                [message.id],
+                                "collapsed",
+                                collapsed ? "remove" : "add",
+                            );
+                        }}
+                    >
+                        <Icon name={collapsed ? "eye" : "chevron"} />
+                        <span className="moi-srow-name">
+                            {t(
+                                collapsed
+                                    ? "expand_message"
+                                    : "collapse_message",
+                            )}
+                        </span>
+                    </button>
+                    {(can_edit || movable || deletable) && (
+                        <hr className="moi-popover-separator" />
+                    )}
+                    {can_edit && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={on_edit}
+                        >
+                            <Icon name="edit" />
+                            <span className="moi-srow-name">
+                                {t("edit_message")}
+                            </span>
+                        </button>
+                    )}
+                    {movable && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                                setMoving(true);
+                            }}
+                        >
+                            <Icon name="move" />
+                            <span className="moi-srow-name">
+                                {t("move_messages")}
+                            </span>
+                        </button>
+                    )}
+                    {deletable && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                                setConfirmDelete(true);
+                            }}
+                        >
+                            <Icon name="trash" />
+                            <span className="moi-srow-name">
+                                {t("delete_message")}
+                            </span>
+                        </button>
+                    )}
+                </Menu>
             </div>
             {/* Outside the bar, which hides when the pointer leaves. */}
             {moving && (

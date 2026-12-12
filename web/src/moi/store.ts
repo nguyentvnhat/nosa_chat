@@ -503,6 +503,7 @@ export type MessageMove = {
 export type MessageUpdate =
     | {type: "update"; message_ids: number[]; changes: Partial<Message>; move?: MessageMove}
     | {type: "delete"; message_ids: number[]}
+    | {type: "flag"; message_ids: number[]; op: "add" | "remove"; flag: string}
     | {type: "reaction"; message_ids: number[]; op: "add" | "remove"; reaction: Reaction};
 type MessageUpdateListener = (update: MessageUpdate) => void;
 type SubmessageListener = (submessage: Submessage) => void;
@@ -688,6 +689,15 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "update_message_flags": {
+            if (event.flag === "collapsed") {
+                update_messages({
+                    type: "flag",
+                    message_ids: event.messages,
+                    op: event.op,
+                    flag: event.flag,
+                });
+                break;
+            }
             if (event.flag === "read") {
                 if (event.op === "add") {
                     if (event.all) {
@@ -1399,6 +1409,16 @@ export async function load(): Promise<State> {
     void poll_events(data.queue_id, data.last_event_id);
     notify();
     return state;
+}
+
+// Stars, unstars, collapses or expands messages; the store and views
+// follow the server's events.
+export async function update_message_flag(
+    message_ids: number[],
+    flag: "starred" | "collapsed",
+    op: "add" | "remove",
+): Promise<void> {
+    await api_post("messages/flags", {messages: message_ids, op, flag});
 }
 
 export async function fetch_messages(narrow: object[], num_before: number): Promise<Message[]> {

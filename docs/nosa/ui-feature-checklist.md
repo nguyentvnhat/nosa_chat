@@ -163,7 +163,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Sửa, xóa — `PATCH`/`DELETE /messages/{id}`
 - [x] Dời sang chủ đề/nhóm khác, đánh dấu đã giải quyết — `PATCH /messages/{id}`
 - [x] Cảm xúc — `/messages/{id}/reactions`
-- [ ] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
+- [x] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
 - [ ] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
 - [ ] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
 - [ ] Báo cáo tin vi phạm — `POST /messages/{id}/report`

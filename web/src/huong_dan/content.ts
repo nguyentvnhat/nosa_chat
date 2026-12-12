@@ -309,6 +309,26 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "gan-sao",
+                title: "Gắn sao, đánh dấu chưa đọc, thu gọn tin",
+                icon: "star",
+                summary: "Lưu tin quan trọng, đọc lại sau, ẩn bớt tin dài.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Đưa chuột vào tin, bấm nút **⋯** ở góc tin, rồi chọn:",
+                    },
+                    {
+                        type: "list",
+                        items: [
+                            "**Gắn sao tin nhắn**: tin có ngôi sao nhỏ cạnh giờ gửi. Xem lại mọi tin đã gắn sao ở mục **Tin nhắn gắn sao** trên thanh bên. Chỉ mình bạn thấy sao của bạn.",
+                            "**Đánh dấu chưa đọc từ đây**: tin này và các tin sau nó trở lại chưa đọc, để nhớ đọc lại sau. Trong lúc bạn còn ở màn đó, các tin không tự đánh dấu đã đọc nữa.",
+                            "**Thu gọn tin nhắn**: ẩn nội dung tin, chỉ còn nút **Hiển thị thêm**. Bấm nút đó để xem lại.",
+                        ],
+                    },
+                ],
+            },
+            {
                 id: "phim-tat",
                 title: "Phím tắt",
                 icon: "feed",

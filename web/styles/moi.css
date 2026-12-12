@@ -1560,6 +1560,57 @@ body {
     color: var(--moi-surface);
 }
 
+.moi-compose-notice-button.primary {
+    border-color: var(--moi-brand);
+    background-color: var(--moi-brand);
+    color: var(--moi-surface);
+}
+
+.moi-browse-search {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--moi-border);
+    border-radius: 8px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    font: inherit;
+}
+
+.moi-browse-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.moi-browse-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--moi-border);
+}
+
+.moi-browse-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.moi-browse-name {
+    font-weight: 600;
+}
+
+.moi-browse-description {
+    overflow: hidden;
+    color: var(--moi-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .moi-snippet-empty {
     padding: 8px;
     color: var(--moi-muted);

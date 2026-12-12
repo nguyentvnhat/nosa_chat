@@ -136,6 +136,17 @@ async function main() {
     await page.waitForSelector(".moi-convs .moi-conv");
     await shot("tab-chu-de", ".moi-chat", {height: 520});
 
+    await open("#inbox");
+    await page.evaluate(() =>
+        [...document.querySelectorAll(".moi-more")]
+            .find((button) => button.textContent.includes("Duyệt"))
+            .click(),
+    );
+    await page.waitForSelector(".moi-browse-row");
+    await shot("duyet-nhom", "dialog.moi-dialog", {margin: 24});
+    // The dialog is modal; the next screenshots need the page free.
+    await open("#inbox");
+
     const channel_row = `.moi-side .moi-row-wrap:has(a[href="${channel_hash}"])`;
     await page.hover(channel_row);
     await page.click(`${channel_row} .moi-row-menu button`);

@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import {api_get, api_post} from "./api.ts";
+import {api_delete, api_get, api_post} from "./api.ts";
 import type {TypingSettings} from "./typing.ts";
 import * as typing from "./typing.ts";
 
@@ -1567,6 +1567,39 @@ export async function set_topic_visibility_policy(
     policy: number,
 ): Promise<void> {
     await api_post("user_topics", {stream_id, topic, visibility_policy: policy});
+}
+
+export type ChannelInfo = {
+    stream_id: number;
+    name: string;
+    description: string;
+    invite_only: boolean;
+};
+
+// Every channel the user can see, subscribed or not.
+export async function fetch_all_channels(): Promise<ChannelInfo[]> {
+    const data = z
+        .object({
+            streams: z.array(
+                z.object({
+                    stream_id: z.number(),
+                    name: z.string(),
+                    description: z.string(),
+                    invite_only: z.boolean(),
+                }),
+            ),
+        })
+        .parse(await api_get("streams"));
+    return data.streams;
+}
+
+// The store follows the server's subscription events.
+export async function join_channel(name: string): Promise<void> {
+    await api_post("users/me/subscriptions", {subscriptions: [{name}]});
+}
+
+export async function leave_channel(name: string): Promise<void> {
+    await api_delete("users/me/subscriptions", {subscriptions: [name]});
 }
 
 export type Topic = {name: string; max_id: number};

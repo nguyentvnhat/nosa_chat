@@ -1,6 +1,11 @@
 import {useEffect, useState} from "react";
 
 import {Avatar, initials} from "./Avatar.tsx";
+import {
+    BrowseChannelsDialog,
+    LeaveChannelDialog,
+    leave_channel,
+} from "./ChannelMembership.tsx";
 import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
 import {Menu} from "./Menu.tsx";
@@ -15,6 +20,7 @@ import {
 import {topic_name} from "./conversation.ts";
 import {count_unread, useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import {ROLE_GUEST} from "./permissions.ts";
 import * as read_flags from "./read_flags.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
@@ -194,6 +200,7 @@ function ChannelRow({
     route: Route;
 }) {
     const state = useAppState();
+    const [leaving, setLeaving] = useState(false);
     const is_open =
         (route.view === "channel" || route.view === "topics") &&
         route.stream_id === subscription.stream_id;
@@ -261,8 +268,37 @@ function ChannelRow({
                             )
                         }
                     />
+                    <button
+                        className="moi-srow moi-menu-item"
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            if (subscription.invite_only) {
+                                setLeaving(true);
+                            } else {
+                                void leave_channel(
+                                    subscription.stream_id,
+                                    subscription.name,
+                                );
+                            }
+                        }}
+                    >
+                        <Icon name="x" />
+                        <span className="moi-srow-name">
+                            {t("leave_channel")}
+                        </span>
+                    </button>
                 </Menu>
             </div>
+            {leaving && (
+                <LeaveChannelDialog
+                    stream_id={subscription.stream_id}
+                    name={subscription.name}
+                    on_close={() => {
+                        setLeaving(false);
+                    }}
+                />
+            )}
             {is_open && (
                 <ChannelTopics
                     stream_id={subscription.stream_id}
@@ -805,6 +841,7 @@ export function Sidebar({route}: {route: Route}) {
     const state = useAppState();
     const me = state.users.get(state.user_id);
     const [collapsed, toggle_section] = useCollapsedSections();
+    const [browsing, setBrowsing] = useState(false);
     const active_count = state.users
         .values()
         .filter(
@@ -861,6 +898,25 @@ export function Sidebar({route}: {route: Route}) {
                         />
                     );
                 })}
+
+                {me?.role !== ROLE_GUEST && (
+                    <button
+                        className="moi-more"
+                        type="button"
+                        onClick={() => {
+                            setBrowsing(true);
+                        }}
+                    >
+                        {t("browse_channels")}
+                    </button>
+                )}
+                {browsing && (
+                    <BrowseChannelsDialog
+                        on_close={() => {
+                            setBrowsing(false);
+                        }}
+                    />
+                )}
 
                 <SectionHeader
                     title={t("direct_messages")}

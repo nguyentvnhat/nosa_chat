@@ -19,6 +19,7 @@ import hen_gio from "../../images/huong-dan/hen-gio.webp";
 import hien_thi from "../../images/huong-dan/hien-thi.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
+import duyet_nhom from "../../images/huong-dan/duyet-nhom.webp";
 import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
@@ -236,6 +237,35 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Chủ đề đã tắt tiếng vẫn xem được trong tab **Chủ đề** của nhóm. Danh sách đầy đủ ở Cài đặt cá nhân, mục **Chủ đề đã tắt tiếng**.",
+                    },
+                ],
+            },
+            {
+                id: "tham-gia-roi-nhom",
+                title: "Tham gia và rời nhóm",
+                icon: "chat",
+                summary: "Tìm các nhóm trong công ty, vào nhóm mới hoặc rời nhóm không cần nữa.",
+                blocks: [
+                    {
+                        type: "steps",
+                        items: [
+                            "Ở thanh bên, bấm **Duyệt nhóm** (dưới danh sách nhóm).",
+                            "Gõ vài chữ vào ô **Tìm nhóm** để lọc theo tên.",
+                            "Bấm **Tham gia** ở nhóm muốn vào. Nhóm hiện ngay ở thanh bên. Bấm **Rời nhóm** ở nhóm bạn không muốn theo nữa.",
+                        ],
+                    },
+                    {type: "image", src: duyet_nhom, alt: "Hộp thoại Duyệt nhóm"},
+                    {
+                        type: "text",
+                        text: "Cũng có thể rời nhóm nhanh: đưa chuột vào tên nhóm ở thanh bên, bấm **⋯** rồi chọn **Rời nhóm**.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Nhóm có biểu tượng ổ khóa là nhóm riêng tư. Bạn không tự vào lại được, chỉ khi có người mời, nên Uway Chat sẽ hỏi lại trước khi bạn rời.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Nhóm riêng tư mà bạn chưa tham gia sẽ không hiện trong danh sách. Tài khoản khách cũng không có nút Duyệt nhóm.",
                     },
                 ],
             },

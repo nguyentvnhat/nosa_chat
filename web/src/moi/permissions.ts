@@ -7,7 +7,7 @@ import * as store from "./store.ts";
 
 // Values of a user's role in the API.
 const ROLE_MODERATOR = 300;
-const ROLE_GUEST = 600;
+export const ROLE_GUEST = 600;
 
 function my_role(state: State): number | undefined {
     return state.users.get(state.user_id)?.role;

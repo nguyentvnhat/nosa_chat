@@ -218,8 +218,8 @@ export function useKeyboardShortcuts(): void {
                 state === undefined ||
                 event.defaultPrevented ||
                 is_typing_target(event.target) ||
-                // An open menu handles its own keys.
-                document.querySelector("#moi-root [role='menu']") !== null
+                // An open menu or dialog handles its own keys.
+                document.querySelector("#moi-root [role='menu'], #moi-root dialog[open]") !== null
             ) {
                 return;
             }

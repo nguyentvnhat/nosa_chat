@@ -142,3 +142,88 @@ run_test("can_delete", () => {
     );
     assert.ok(!permissions.can_delete(make_state({subscription: {is_archived: true}}), message()));
 });
+
+run_test("moving and resolving", () => {
+    const move_state = (realm = {}, subscription = {}, role = 400) => {
+        const state = make_state({
+            role,
+            realm: {
+                move_messages_within_stream_limit_seconds: 600,
+                move_messages_between_streams_limit_seconds: null,
+                can_move_messages_between_topics_group: MEMBERS,
+                can_move_messages_between_channels_group: ADMINS,
+                can_resolve_topics_group: NOBODY,
+                topics_policy: "allow_empty_topic",
+                ...realm,
+            },
+            subscription: {
+                can_administer_channel_group: NOBODY,
+                can_move_messages_within_channel_group: NOBODY,
+                can_move_messages_out_of_channel_group: NOBODY,
+                can_resolve_topics_group: MEMBERS,
+                ...subscription,
+            },
+        });
+        return state;
+    };
+    const old = message({timestamp: Date.now() / 1000 - 601});
+
+    assert.ok(permissions.can_move_to_topic(move_state(), message()));
+    assert.ok(!permissions.can_move_to_topic(move_state(), old));
+    // Moderators have no time limit.
+    assert.ok(permissions.can_move_to_topic(move_state({}, {}, 300), old));
+    assert.ok(
+        !permissions.can_move_to_topic(
+            move_state({can_move_messages_between_topics_group: NOBODY}),
+            message(),
+        ),
+    );
+    assert.ok(
+        permissions.can_move_to_topic(
+            move_state(
+                {can_move_messages_between_topics_group: NOBODY},
+                {can_move_messages_within_channel_group: MEMBERS},
+            ),
+            message(),
+        ),
+    );
+    assert.ok(
+        !permissions.can_move_to_topic(
+            move_state({}, {topics_policy: "empty_topic_only"}),
+            message(),
+        ),
+    );
+    assert.ok(
+        !permissions.can_move_to_topic(
+            move_state({topics_policy: "empty_topic_only"}, {topics_policy: "inherit"}),
+            message(),
+        ),
+    );
+    assert.ok(
+        !permissions.can_move_to_topic(
+            move_state(),
+            message({type: "private", stream_id: undefined}),
+        ),
+    );
+
+    assert.ok(!permissions.can_move_to_channel(move_state(), message()));
+    assert.ok(
+        permissions.can_move_to_channel(
+            move_state({}, {can_move_messages_out_of_channel_group: MEMBERS}),
+            message(),
+        ),
+    );
+    assert.ok(
+        permissions.can_move_to_channel(
+            move_state({}, {can_administer_channel_group: MEMBERS}),
+            message(),
+        ),
+    );
+
+    const state = move_state();
+    assert.ok(permissions.can_resolve_topics(state, state.subscriptions[0]));
+    const archived = move_state({}, {is_archived: true});
+    assert.ok(!permissions.can_resolve_topics(archived, archived.subscriptions[0]));
+    const nobody = move_state({}, {can_resolve_topics_group: NOBODY});
+    assert.ok(!permissions.can_resolve_topics(nobody, nobody.subscriptions[0]));
+});

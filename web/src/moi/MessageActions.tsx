@@ -3,12 +3,19 @@ import {useState} from "react";
 import {DeleteMessageDialog} from "./DeleteMessageDialog.tsx";
 import {Icon} from "./Icon.tsx";
 import {Menu} from "./Menu.tsx";
+import type {PropagateMode} from "./MoveMessageDialog.tsx";
+import {MoveMessageDialog} from "./MoveMessageDialog.tsx";
 import {insert_into_compose} from "./compose_actions.ts";
 import {conversation_route} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
 import {useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
-import {can_delete, can_edit_content} from "./permissions.ts";
+import {
+    can_delete,
+    can_edit_content,
+    can_move_to_channel,
+    can_move_to_topic,
+} from "./permissions.ts";
 import {fetch_raw_content, quote_markdown} from "./quote.ts";
 import {route_hash} from "./route.ts";
 import type {Message} from "./store.ts";
@@ -18,15 +25,22 @@ import * as store from "./store.ts";
 // the mockup.
 export function MessageActions({
     message,
+    move_mode,
     on_edit,
 }: {
     message: Message;
+    // Which messages the move dialog offers to move at first.
+    move_mode: PropagateMode;
     on_edit: () => void;
 }) {
     const state = useAppState();
     const [confirm_delete, setConfirmDelete] = useState(false);
     const can_edit = can_edit_content(state, message);
     const deletable = can_delete(state, message);
+    const movable =
+        can_move_to_topic(state, message) ||
+        can_move_to_channel(state, message);
+    const [moving, setMoving] = useState(false);
 
     async function quote(): Promise<void> {
         let raw_content;
@@ -65,7 +79,7 @@ export function MessageActions({
                 >
                     <Icon name="reply" size={17} />
                 </button>
-                {(can_edit || deletable) && (
+                {(can_edit || movable || deletable) && (
                     <Menu label={t("more_actions")}>
                         {can_edit && (
                             <button
@@ -77,6 +91,21 @@ export function MessageActions({
                                 <Icon name="edit" />
                                 <span className="moi-srow-name">
                                     {t("edit_message")}
+                                </span>
+                            </button>
+                        )}
+                        {movable && (
+                            <button
+                                className="moi-srow moi-menu-item"
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                    setMoving(true);
+                                }}
+                            >
+                                <Icon name="move" />
+                                <span className="moi-srow-name">
+                                    {t("move_messages")}
                                 </span>
                             </button>
                         )}
@@ -99,6 +128,15 @@ export function MessageActions({
                 )}
             </div>
             {/* Outside the bar, which hides when the pointer leaves. */}
+            {moving && (
+                <MoveMessageDialog
+                    message={message}
+                    default_mode={move_mode}
+                    on_close={() => {
+                        setMoving(false);
+                    }}
+                />
+            )}
             {confirm_delete && (
                 <DeleteMessageDialog
                     message_id={message.id}

@@ -7,6 +7,8 @@ type ChatHeaderProps = {
     avatar?: ReactNode;
     title: ReactNode;
     subtitle?: ReactNode;
+    // Buttons at the header's end.
+    actions?: ReactNode;
     show_tabs?: boolean;
 };
 
@@ -14,6 +16,7 @@ export function ChatHeader({
     avatar,
     title,
     subtitle,
+    actions,
     show_tabs = false,
 }: ChatHeaderProps) {
     return (
@@ -26,6 +29,9 @@ export function ChatHeader({
                         <div className="moi-head-sub">{subtitle}</div>
                     )}
                 </div>
+                {actions !== undefined && actions !== false && (
+                    <div className="moi-head-actions">{actions}</div>
+                )}
             </header>
             {show_tabs && (
                 <div className="moi-tabs" role="tablist">

@@ -179,6 +179,19 @@ const vi = {
     delete_message_title: "Xóa tin nhắn?",
     delete_message_text: "Xóa tin nhắn sẽ xóa vĩnh viễn tin nhắn đó với tất cả mọi người.",
     delete_message_error: "Lỗi khi xóa tin nhắn",
+    move_messages: "Di chuyển tin nhắn",
+    move_error: "Lỗi khi di chuyển tin nhắn",
+    channel: "Nhóm",
+    which_messages: "Nên di chuyển những tin nhắn nào?",
+    move_only_this: "Chỉ di chuyển tin nhắn này",
+    move_this_and_later: "Di chuyển tin nhắn này và tất cả tin nhắn sau đó trong chủ đề",
+    move_all: "Di chuyển tất cả tin nhắn trong chủ đề này",
+    notify_new_topic: "Gửi thông báo tự động đến chủ đề mới",
+    notify_old_topic: "Gửi thông báo tự động đến chủ đề cũ",
+    moved: "Đã chuyển đi",
+    mark_resolved: "Đánh dấu là đã giải quyết",
+    mark_unresolved: "Bỏ đánh dấu đã giải quyết",
+    resolve_error: "Lỗi khi đổi trạng thái chủ đề",
 };
 
 type MessageKey = keyof typeof vi;
@@ -360,6 +373,19 @@ const en: Record<MessageKey, string> = {
     delete_message_title: "Delete message?",
     delete_message_text: "Deleting a message permanently removes it for everyone.",
     delete_message_error: "Error deleting message",
+    move_messages: "Move messages",
+    move_error: "Error moving messages",
+    channel: "Channel",
+    which_messages: "Which messages should be moved?",
+    move_only_this: "Move only this message",
+    move_this_and_later: "Move this and all following messages in this topic",
+    move_all: "Move all messages in this topic",
+    notify_new_topic: "Send automated notice to new topic",
+    notify_old_topic: "Send automated notice to old topic",
+    moved: "Moved",
+    mark_resolved: "Mark as resolved",
+    mark_unresolved: "Mark as unresolved",
+    resolve_error: "Error changing the topic's status",
 };
 
 let current_language = "vi";

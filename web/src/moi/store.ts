@@ -36,6 +36,7 @@ const message_permissions_schema = z.object({
     can_move_messages_between_topics_group: group_setting_schema,
     can_move_messages_between_channels_group: group_setting_schema,
     can_resolve_topics_group: group_setting_schema,
+    topics_policy: z.string(),
 });
 
 export type MessagePermissions = z.infer<typeof message_permissions_schema>;
@@ -56,6 +57,7 @@ const subscription_schema = z.object({
     can_move_messages_out_of_channel_group: group_setting_schema,
     can_move_messages_within_channel_group: group_setting_schema,
     can_resolve_topics_group: group_setting_schema,
+    topics_policy: z.optional(z.string()),
 });
 
 const channel_folder_schema = z.object({
@@ -149,6 +151,7 @@ const register_schema = z.object({
     realm_can_move_messages_between_topics_group: group_setting_schema,
     realm_can_move_messages_between_channels_group: group_setting_schema,
     realm_can_resolve_topics_group: group_setting_schema,
+    realm_topics_policy: z.string(),
     max_file_upload_size_mib: z.number(),
     presences: presences_schema,
     presence_last_update_id: z.number(),
@@ -361,6 +364,12 @@ const event_schema = z.discriminatedUnion("type", [
         rendered_content: z.optional(z.string()),
         edit_timestamp: z.number(),
         rendering_only: z.optional(z.boolean()),
+        // For moves: the old channel and topic, and the new ones.
+        stream_id: z.optional(z.number()),
+        new_stream_id: z.optional(z.number()),
+        orig_subject: z.optional(z.string()),
+        subject: z.optional(z.string()),
+        propagate_mode: z.optional(z.string()),
     }),
     z.object({
         type: z.literal("delete_message"),
@@ -468,8 +477,13 @@ export type State = {
 };
 
 type MessageListener = (message: Message) => void;
+export type MessageMove = {
+    from: {stream_id: number; topic: string};
+    to: {stream_id: number; topic: string};
+    propagate_mode: string;
+};
 export type MessageUpdate =
-    | {type: "update"; message_ids: number[]; changes: Partial<Message>}
+    | {type: "update"; message_ids: number[]; changes: Partial<Message>; move?: MessageMove}
     | {type: "delete"; message_ids: number[]};
 type MessageUpdateListener = (update: MessageUpdate) => void;
 type SubmessageListener = (submessage: Submessage) => void;
@@ -851,7 +865,36 @@ function handle_event(event: z.infer<typeof event_schema>): void {
             break;
         }
         case "update_message": {
-            // Other changes, like moves, are not shown yet.
+            const {stream_id, orig_subject} = event;
+            if (
+                stream_id !== undefined &&
+                (event.new_stream_id !== undefined || event.subject !== undefined)
+            ) {
+                const to = {
+                    stream_id: event.new_stream_id ?? stream_id,
+                    topic: event.subject ?? orig_subject ?? "",
+                };
+                for (const message_id of event.message_ids) {
+                    if (state.unread.has(message_id)) {
+                        state.unread.set(message_id, {type: "channel", ...to});
+                    }
+                }
+                update_messages({
+                    type: "update",
+                    message_ids: event.message_ids,
+                    changes: {
+                        stream_id: to.stream_id,
+                        subject: to.topic,
+                        last_moved_timestamp: event.edit_timestamp,
+                    },
+                    move: {
+                        from: {stream_id, topic: orig_subject ?? to.topic},
+                        to,
+                        propagate_mode: event.propagate_mode ?? "change_one",
+                    },
+                });
+                notify();
+            }
             if (event.rendered_content !== undefined) {
                 update_messages({
                     type: "update",
@@ -1307,6 +1350,7 @@ export async function load(): Promise<State> {
             can_move_messages_between_channels_group:
                 data.realm_can_move_messages_between_channels_group,
             can_resolve_topics_group: data.realm_can_resolve_topics_group,
+            topics_policy: data.realm_topics_policy,
         },
         typing: {
             send_private_typing_notifications: data.user_settings.send_private_typing_notifications,

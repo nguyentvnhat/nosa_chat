@@ -138,7 +138,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 
 - [x] Hiển thị (markdown, emoji, công thức, code, link xem trước) — HTML từ `GET /messages`
 - [x] Sửa, xóa — `PATCH`/`DELETE /messages/{id}`
-- [ ] Dời sang chủ đề/nhóm khác, đánh dấu đã giải quyết — `PATCH /messages/{id}`
+- [x] Dời sang chủ đề/nhóm khác, đánh dấu đã giải quyết — `PATCH /messages/{id}`
 - [ ] Cảm xúc — `/messages/{id}/reactions`
 - [ ] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
 - [ ] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`

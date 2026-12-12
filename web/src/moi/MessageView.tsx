@@ -7,12 +7,16 @@ import {Icon} from "./Icon.tsx";
 import {MessageActions} from "./MessageActions.tsx";
 import {MessageEditor} from "./MessageEditor.tsx";
 import {MessageContent} from "./MessageWidget.tsx";
-import {ApiError} from "./api.ts";
+import type {PropagateMode} from "./MoveMessageDialog.tsx";
+import {ApiError, api_error_message} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
+import {show_feedback} from "./feedback.ts";
 import {day_key, format_day, format_time} from "./format.ts";
 import {useAppState, user_names} from "./hooks.ts";
 import {t} from "./i18n.ts";
+import {can_resolve_topics} from "./permissions.ts";
 import * as read_flags from "./read_flags.ts";
+import {is_resolved, toggle_resolved} from "./resolved_topic.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
 import {parse_search} from "./search.ts";
@@ -86,6 +90,76 @@ function matches_route(
         conversation.type === "channel" &&
         conversation.stream_id === route.stream_id &&
         (route.topic === undefined || conversation.topic === route.topic)
+    );
+}
+
+// The move dialog first offers to move what the old web app offers:
+// the whole topic from its first message, only the message if it is
+// the last one, and otherwise the message and those after it.
+function move_mode(
+    route: MessageListRoute,
+    messages: Message[],
+    index: number,
+): PropagateMode {
+    if (route.view !== "channel" || route.topic === undefined) {
+        return "change_one";
+    }
+    if (index === messages.length - 1) {
+        return "change_one";
+    }
+    // Only the newest messages are loaded, so the first one shown is
+    // the topic's first only if fewer than were asked for came back.
+    if (index === 0 && messages.length < MESSAGE_COUNT) {
+        return "change_all";
+    }
+    return "change_later";
+}
+
+function ResolveTopicButton({
+    stream_id,
+    topic,
+    message_id,
+}: {
+    stream_id: number;
+    topic: string;
+    message_id: number | undefined;
+}) {
+    const state = useAppState();
+    const [working, setWorking] = useState(false);
+    const subscription = state.subscriptions.find(
+        (s) => s.stream_id === stream_id,
+    );
+    if (
+        subscription === undefined ||
+        message_id === undefined ||
+        !can_resolve_topics(state, subscription)
+    ) {
+        return null;
+    }
+    const resolved = is_resolved(topic);
+    return (
+        <button
+            type="button"
+            className="moi-filter"
+            aria-pressed={resolved}
+            disabled={working}
+            onClick={() => {
+                setWorking(true);
+                void (async () => {
+                    try {
+                        await toggle_resolved(message_id, topic);
+                    } catch (error) {
+                        show_feedback({
+                            title: t("resolve_error"),
+                            text: api_error_message(error) ?? "",
+                        });
+                        setWorking(false);
+                    }
+                })();
+            }}
+        >
+            {resolved ? t("mark_unresolved") : `✓ ${t("mark_resolved")}`}
+        </button>
     );
 }
 
@@ -174,14 +248,44 @@ export function MessageView({route}: {route: MessageListRoute}) {
         });
         const stop_updates = store.on_message_update((update) => {
             const ids = new Set(update.message_ids);
+            if (update.type === "delete") {
+                setMessages((current) =>
+                    current?.filter((message) => !ids.has(message.id)),
+                );
+                return;
+            }
+            // Like the old web app, the view of a topic whose messages
+            // all move follows them.
+            const {move} = update;
+            if (
+                move?.propagate_mode === "change_all" &&
+                route.view === "channel" &&
+                route.topic !== undefined &&
+                route.stream_id === move.from.stream_id &&
+                route.topic.toLowerCase() === move.from.topic.toLowerCase()
+            ) {
+                window.location.hash = route_hash({
+                    view: "channel",
+                    stream_id: move.to.stream_id,
+                    topic: move.to.topic,
+                });
+                return;
+            }
             setMessages((current) =>
-                update.type === "delete"
-                    ? current?.filter((message) => !ids.has(message.id))
-                    : current?.map((message) =>
-                          ids.has(message.id)
-                              ? {...message, ...update.changes}
-                              : message,
-                      ),
+                current
+                    ?.map((message) =>
+                        ids.has(message.id)
+                            ? {...message, ...update.changes}
+                            : message,
+                    )
+                    // Messages moved out of a channel or topic view
+                    // leave it.
+                    .filter(
+                        (message) =>
+                            !ids.has(message.id) ||
+                            route.view !== "channel" ||
+                            matches_route(message, route, state),
+                    ),
             );
         });
         return () => {
@@ -293,6 +397,16 @@ export function MessageView({route}: {route: MessageListRoute}) {
             <ChatHeader
                 avatar={avatar}
                 title={title}
+                actions={
+                    route.view === "channel" &&
+                    route.topic !== undefined && (
+                        <ResolveTopicButton
+                            stream_id={route.stream_id}
+                            topic={route.topic}
+                            message_id={messages?.at(-1)?.id}
+                        />
+                    )
+                }
                 show_tabs={route.view === "dm" || route.view === "channel"}
                 {...(subtitle !== undefined && {subtitle})}
             />
@@ -383,10 +497,15 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                         <MessageContent message={message} />
                                     )}
                                     <div className="moi-foot">
-                                        {message.last_edit_timestamp !==
-                                            undefined && (
+                                        {(message.last_edit_timestamp !==
+                                            undefined ||
+                                            message.last_moved_timestamp !==
+                                                undefined) && (
                                             <span className="moi-edited">
-                                                {t("edited")}
+                                                {message.last_edit_timestamp ===
+                                                undefined
+                                                    ? t("moved")
+                                                    : t("edited")}
                                             </span>
                                         )}
                                         {format_time(message.timestamp)}
@@ -394,6 +513,11 @@ export function MessageView({route}: {route: MessageListRoute}) {
                                     {editing_id !== message.id && (
                                         <MessageActions
                                             message={message}
+                                            move_mode={move_mode(
+                                                route,
+                                                messages,
+                                                index,
+                                            )}
                                             on_edit={() => {
                                                 setEditingId(message.id);
                                             }}

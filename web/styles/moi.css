@@ -1781,3 +1781,65 @@ body {
     margin: 0 0 12px;
     color: var(--moi-red);
 }
+
+.moi-head-actions {
+    display: flex;
+    flex: none;
+    gap: 6px;
+    margin-left: auto;
+}
+
+/* A pill that toggles, like the mockup's filters. */
+.moi-filter {
+    padding: 4px 12px;
+    border: 1px solid var(--moi-border);
+    border-radius: 999px;
+    background-color: var(--moi-surface);
+    color: var(--moi-fg);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+        border-color: var(--moi-brand);
+        background-color: var(--moi-brand);
+        color: var(--moi-surface);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+}
+
+.moi-dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.moi-dialog-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--moi-muted);
+    font-size: 13px;
+
+    input,
+    select {
+        padding: 6px 10px;
+        border: 1px solid var(--moi-border);
+        border-radius: 8px;
+        background-color: var(--moi-surface);
+        color: var(--moi-fg);
+        font: inherit;
+        font-size: 15px;
+    }
+}
+
+.moi-dialog-check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+}

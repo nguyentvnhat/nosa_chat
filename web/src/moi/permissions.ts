@@ -109,3 +109,68 @@ export function can_delete(state: State, message: Message): boolean {
     }
     return within_limit(message, permissions.message_content_delete_limit_seconds);
 }
+
+function is_empty_topic_only_channel(state: State, subscription: Subscription): boolean {
+    const policy =
+        subscription.topics_policy === undefined || subscription.topics_policy === "inherit"
+            ? state.message_permissions.topics_policy
+            : subscription.topics_policy;
+    return policy === "empty_topic_only";
+}
+
+function can_administer_channel(state: State, subscription: Subscription): boolean {
+    return has_permission(state, subscription.can_administer_channel_group, false);
+}
+
+// Whether the user may move the message to another topic.
+export function can_move_to_topic(state: State, message: Message): boolean {
+    const subscription = message_subscription(state, message);
+    if (
+        subscription === undefined ||
+        subscription.is_archived ||
+        is_empty_topic_only_channel(state, subscription)
+    ) {
+        return false;
+    }
+    const permissions = state.message_permissions;
+    if (
+        !can_administer_channel(state, subscription) &&
+        !has_permission(state, permissions.can_move_messages_between_topics_group) &&
+        !has_permission(state, subscription.can_move_messages_within_channel_group)
+    ) {
+        return false;
+    }
+    // Moderators and above have no time limit.
+    return (
+        is_moderator(state) ||
+        within_limit(message, permissions.move_messages_within_stream_limit_seconds)
+    );
+}
+
+// Whether the user may move the message to another channel.
+export function can_move_to_channel(state: State, message: Message): boolean {
+    const subscription = message_subscription(state, message);
+    if (subscription === undefined || subscription.is_archived) {
+        return false;
+    }
+    const permissions = state.message_permissions;
+    if (
+        !can_administer_channel(state, subscription) &&
+        !has_permission(state, permissions.can_move_messages_between_channels_group, false) &&
+        !has_permission(state, subscription.can_move_messages_out_of_channel_group)
+    ) {
+        return false;
+    }
+    return (
+        is_moderator(state) ||
+        within_limit(message, permissions.move_messages_between_streams_limit_seconds)
+    );
+}
+
+export function can_resolve_topics(state: State, subscription: Subscription): boolean {
+    return (
+        !subscription.is_archived &&
+        (has_permission(state, state.message_permissions.can_resolve_topics_group) ||
+            has_permission(state, subscription.can_resolve_topics_group))
+    );
+}

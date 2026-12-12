@@ -434,6 +434,35 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "doi-tin",
+                title: "Dời tin và đánh dấu đã giải quyết",
+                icon: "move",
+                summary: "Chuyển tin sang chủ đề hay nhóm khác, đóng chủ đề đã xong.",
+                blocks: [
+                    {
+                        type: "text",
+                        text: "Tin gửi nhầm chỗ? Bạn có thể dời tin sang chủ đề khác, hoặc sang nhóm khác:",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tin, bấm nút **⋯**, chọn **Di chuyển tin nhắn**.",
+                            "Chọn **Nhóm** mới, hoặc gõ tên **Chủ đề** mới.",
+                            "Chọn dời **chỉ tin này**, **tin này và các tin sau**, hay **cả chủ đề**.",
+                            "Bấm **Xác nhận**.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Khi việc trong một chủ đề đã xong, mở chủ đề đó và bấm **✓ Đánh dấu là đã giải quyết** ở góc trên bên phải. Tên chủ đề sẽ có dấu **✔** ở đầu để mọi người biết. Bấm **Bỏ đánh dấu đã giải quyết** nếu cần bàn tiếp.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Không thấy các nút này? Công ty có thể chỉ cho một số người dời tin hoặc đánh dấu đã giải quyết, hoặc chỉ cho dời tin trong một khoảng thời gian sau khi gửi.",
+                    },
+                ],
+            },
+            {
                 id: "nhac-ten",
                 title: "Nhắc tên, nhắc nhóm và emoji",
                 icon: "at",

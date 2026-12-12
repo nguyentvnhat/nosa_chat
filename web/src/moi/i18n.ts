@@ -15,6 +15,12 @@ const vi = {
     unread_count: "{count} chưa đọc",
     messages_tab: "Tin nhắn",
     topics_tab: "Chủ đề",
+    follow_topic: "Theo dõi chủ đề",
+    unfollow_topic: "Bỏ theo dõi chủ đề",
+    mute_topic: "Tắt tiếng chủ đề",
+    unmute_topic: "Bật lại tiếng chủ đề",
+    following_topic: "Đang theo dõi",
+    topic_policy_error: "Không đổi được chế độ thông báo của chủ đề",
     filter_latest: "Mới nhất",
     filter_unread: "Chưa đọc",
     filter_following: "Đang theo dõi",
@@ -272,7 +278,7 @@ const vi = {
     next: "Sau",
 };
 
-type MessageKey = keyof typeof vi;
+export type MessageKey = keyof typeof vi;
 
 const en: Record<MessageKey, string> = {
     inbox: "Inbox",
@@ -288,6 +294,12 @@ const en: Record<MessageKey, string> = {
     unread_count: "{count} unread",
     messages_tab: "Messages",
     topics_tab: "Topics",
+    follow_topic: "Follow topic",
+    unfollow_topic: "Unfollow topic",
+    mute_topic: "Mute topic",
+    unmute_topic: "Unmute topic",
+    following_topic: "Following",
+    topic_policy_error: "Could not change the topic's notification setting",
     filter_latest: "Latest",
     filter_unread: "Unread",
     filter_following: "Following",

@@ -5,6 +5,7 @@ import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
 import {Menu} from "./Menu.tsx";
 import {SearchBox} from "./SearchBox.tsx";
+import {TopicPolicyMenuItems} from "./TopicPolicy.tsx";
 import type {ChannelSection} from "./channel_sections.ts";
 import {
     COLLAPSED_SECTIONS_KEY,
@@ -560,12 +561,23 @@ function ChannelTopics({
                             <span className="moi-sub-name">
                                 {topic_name(topic.name)}
                             </span>
+                            {store.topic_visibility_policy(
+                                state,
+                                stream_id,
+                                topic.name,
+                            ) === store.TOPIC_FOLLOWED && (
+                                <Icon name="bell" size={13} />
+                            )}
                             <UnreadCount count={unread} />
                         </a>
                         <Menu
                             label={t("topic_actions")}
                             className="moi-row-menu"
                         >
+                            <TopicPolicyMenuItems
+                                stream_id={stream_id}
+                                topic={topic.name}
+                            />
                             <ReadFlagsMenuItem
                                 has_unread={unread > 0}
                                 mark_as_read={async () =>

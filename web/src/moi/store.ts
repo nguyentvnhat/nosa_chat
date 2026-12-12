@@ -1559,6 +1559,16 @@ export async function fetch_messages(narrow: object[], num_before: number): Prom
     return data.messages;
 }
 
+// Follows, mutes or unmutes a topic, or sets it back to the channel's
+// default with `policy` 0; the store follows the server's event.
+export async function set_topic_visibility_policy(
+    stream_id: number,
+    topic: string,
+    policy: number,
+): Promise<void> {
+    await api_post("user_topics", {stream_id, topic, visibility_policy: policy});
+}
+
 export type Topic = {name: string; max_id: number};
 
 export async function fetch_topics(stream_id: number): Promise<Topic[]> {

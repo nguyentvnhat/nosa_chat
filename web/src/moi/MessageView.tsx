@@ -13,6 +13,7 @@ import {MessageEditor} from "./MessageEditor.tsx";
 import {MessageContent} from "./MessageWidget.tsx";
 import type {PropagateMode} from "./MoveMessageDialog.tsx";
 import {Reactions} from "./Reactions.tsx";
+import {FollowTopicButton} from "./TopicPolicy.tsx";
 import {ApiError, api_error_message} from "./api.ts";
 import {channel_name, conversation_route, topic_name} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
@@ -596,6 +597,10 @@ export function MessageView({
                         </a>
                     </header>
                     <div className="moi-thread-meta">
+                        <FollowTopicButton
+                            stream_id={route.stream_id}
+                            topic={route.topic}
+                        />
                         <ResolveTopicButton
                             stream_id={route.stream_id}
                             topic={route.topic}

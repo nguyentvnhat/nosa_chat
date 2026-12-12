@@ -214,6 +214,32 @@ export const groups: Group[] = [
                 ],
             },
             {
+                id: "theo-doi-chu-de",
+                title: "Theo dõi hoặc tắt tiếng một chủ đề",
+                icon: "bell",
+                summary: "Chọn chủ đề nào bạn muốn được báo, chủ đề nào muốn im.",
+                blocks: [
+                    {
+                        type: "list",
+                        items: [
+                            "**Theo dõi**: bạn luôn được báo khi chủ đề có tin mới, kể cả khi bạn đã tắt tiếng cả nhóm. Chủ đề đang theo dõi có hình **cái chuông** ở thanh bên.",
+                            "**Tắt tiếng**: không báo, số chưa đọc không tính vào Hộp thư, và chủ đề ẩn khỏi thanh bên.",
+                        ],
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Mở chủ đề ở khung bên phải rồi bấm nút **Theo dõi chủ đề**. Khi đang theo dõi, nút đổi thành **Đang theo dõi**; bấm lần nữa để thôi.",
+                            "Hoặc đưa chuột vào chủ đề ở thanh bên, bấm **⋯** rồi chọn **Theo dõi chủ đề**, **Bỏ theo dõi chủ đề**, **Tắt tiếng chủ đề** hay **Bật lại tiếng chủ đề**.",
+                        ],
+                    },
+                    {
+                        type: "tip",
+                        text: "Chủ đề đã tắt tiếng vẫn xem được trong tab **Chủ đề** của nhóm. Danh sách đầy đủ ở Cài đặt cá nhân, mục **Chủ đề đã tắt tiếng**.",
+                    },
+                ],
+            },
+            {
                 id: "danh-ba",
                 title: "Danh bạ và ai đang online",
                 icon: "chat",

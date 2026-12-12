@@ -11,6 +11,7 @@ import composer from "../../images/huong-dan/composer.webp";
 import danh_ba from "../../images/huong-dan/danh-ba.webp";
 import danh_dau_da_doc from "../../images/huong-dan/danh-dau-da-doc.webp";
 import dinh_dang from "../../images/huong-dan/dinh-dang.webp";
+import duyet_nhom from "../../images/huong-dan/duyet-nhom.webp";
 import gio_toan_cau from "../../images/huong-dan/gio-toan-cau.webp";
 import goi_video from "../../images/huong-dan/goi-video.webp";
 import goi_y from "../../images/huong-dan/goi-y.webp";
@@ -19,7 +20,6 @@ import hen_gio from "../../images/huong-dan/hen-gio.webp";
 import hien_thi from "../../images/huong-dan/hien-thi.webp";
 import hoi_thoai_gan_day from "../../images/huong-dan/hoi-thoai-gan-day.webp";
 import hop_thu from "../../images/huong-dan/hop-thu.webp";
-import duyet_nhom from "../../images/huong-dan/duyet-nhom.webp";
 import khung_chu_de from "../../images/huong-dan/khung-chu-de.webp";
 import lenh from "../../images/huong-dan/lenh.webp";
 import lich_su_sua from "../../images/huong-dan/lich-su-sua.webp";
@@ -266,6 +266,32 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Nhóm riêng tư mà bạn chưa tham gia sẽ không hiện trong danh sách. Tài khoản khách cũng không có nút Duyệt nhóm.",
+                    },
+                ],
+            },
+            {
+                id: "ghim-tat-tieng-nhom",
+                title: "Ghim và tắt tiếng nhóm",
+                icon: "chat",
+                summary: "Đưa nhóm quan trọng lên đầu, hoặc cho nhóm ồn ào im lặng.",
+                blocks: [
+                    {
+                        type: "image",
+                        src: danh_dau_da_doc,
+                        alt: "Menu của một nhóm ở thanh bên",
+                    },
+                    {
+                        type: "steps",
+                        items: [
+                            "Đưa chuột vào tên nhóm ở thanh bên.",
+                            "Bấm nút **⋯** hiện ra ở cuối dòng.",
+                            "Chọn **Ghim nhóm lên đầu** để nhóm nằm ở mục **Nhóm đã ghim** trên cùng. Chọn **Bỏ ghim nhóm** để trả về chỗ cũ.",
+                            "Chọn **Tắt tiếng nhóm** nếu không muốn bị làm phiền. Chọn **Bật lại tiếng nhóm** để nghe lại.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Nhóm đã tắt tiếng không báo, chữ mờ đi và nằm trong mục nhóm tắt tiếng ở cuối danh sách. Nhóm ghim vẫn hiện dù đã tắt tiếng. Riêng chủ đề bạn **theo dõi** vẫn được báo.",
                     },
                 ],
             },

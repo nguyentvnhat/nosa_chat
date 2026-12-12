@@ -184,7 +184,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Tab "Chủ đề" có lọc Mới nhất / Chưa đọc / Đang theo dõi / Đã giải quyết
 - [x] Theo dõi / tắt tiếng chủ đề — `POST /user_topics`
 - [x] Tham gia/rời nhóm, duyệt nhóm — `/users/me/subscriptions`, `GET /streams`
-- [ ] Ghim nhóm, tắt tiếng nhóm — `POST /users/me/subscriptions/properties`
+- [x] Ghim nhóm, tắt tiếng nhóm — `POST /users/me/subscriptions/properties`
 - [ ] Màu nhóm, thông báo riêng từng nhóm
 - [ ] Xóa chủ đề — `POST /streams/{id}/delete_topic`
 - [ ] Tab "File & link" — `GET /messages` (has:attachment, has:link)

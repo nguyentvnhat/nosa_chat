@@ -203,3 +203,62 @@ export function BrowseChannelsDialog({on_close}: {on_close: () => void}) {
         </Dialog>
     );
 }
+
+async function set_property(
+    stream_id: number,
+    property: "pin_to_top" | "is_muted",
+    value: boolean,
+): Promise<void> {
+    try {
+        await store.set_subscription_property(stream_id, property, value);
+    } catch (error) {
+        show_feedback({
+            title: t("channel_property_error"),
+            text: api_error_message(error) ?? "",
+        });
+    }
+}
+
+// Menu items to pin a channel to the top of the sidebar, or to mute it.
+export function ChannelPropertyMenuItems({
+    subscription,
+}: {
+    subscription: store.Subscription;
+}) {
+    const items = [
+        {
+            property: "pin_to_top",
+            value: !subscription.pin_to_top,
+            icon: "pin",
+            label: subscription.pin_to_top ? "unpin_channel" : "pin_channel",
+        },
+        {
+            property: "is_muted",
+            value: !subscription.is_muted,
+            icon: "eye-off",
+            label: subscription.is_muted ? "unmute_channel" : "mute_channel",
+        },
+    ] as const;
+    return (
+        <>
+            {items.map(({property, value, icon, label}) => (
+                <button
+                    key={property}
+                    className="moi-srow moi-menu-item"
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                        void set_property(
+                            subscription.stream_id,
+                            property,
+                            value,
+                        );
+                    }}
+                >
+                    <Icon name={icon} />
+                    <span className="moi-srow-name">{t(label)}</span>
+                </button>
+            ))}
+        </>
+    );
+}

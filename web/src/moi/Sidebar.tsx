@@ -3,6 +3,7 @@ import {useEffect, useState} from "react";
 import {Avatar, initials} from "./Avatar.tsx";
 import {
     BrowseChannelsDialog,
+    ChannelPropertyMenuItems,
     LeaveChannelDialog,
     leave_channel,
 } from "./ChannelMembership.tsx";
@@ -268,6 +269,7 @@ function ChannelRow({
                             )
                         }
                     />
+                    <ChannelPropertyMenuItems subscription={subscription} />
                     <button
                         className="moi-srow moi-menu-item"
                         type="button"

@@ -1569,6 +1569,18 @@ export async function set_topic_visibility_policy(
     await api_post("user_topics", {stream_id, topic, visibility_policy: policy});
 }
 
+// Pins a channel to the top of the sidebar or mutes it; the store
+// follows the server's subscription event.
+export async function set_subscription_property(
+    stream_id: number,
+    property: "pin_to_top" | "is_muted",
+    value: boolean,
+): Promise<void> {
+    await api_post("users/me/subscriptions/properties", {
+        subscription_data: [{stream_id, property, value}],
+    });
+}
+
 export type ChannelInfo = {
     stream_id: number;
     name: string;

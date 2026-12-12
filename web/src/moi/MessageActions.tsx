@@ -7,6 +7,7 @@ import {Menu, useDismiss} from "./Menu.tsx";
 import type {PropagateMode} from "./MoveMessageDialog.tsx";
 import {MoveMessageDialog} from "./MoveMessageDialog.tsx";
 import {toggle_or_report} from "./Reactions.tsx";
+import {ReadReceiptsDialog} from "./ReadReceiptsDialog.tsx";
 import {insert_into_compose} from "./compose_actions.ts";
 import {conversation_route} from "./conversation.ts";
 import {show_feedback} from "./feedback.ts";
@@ -47,6 +48,7 @@ export function MessageActions({
         can_move_to_topic(state, message) ||
         can_move_to_channel(state, message);
     const [moving, setMoving] = useState(false);
+    const [showing_receipts, setShowingReceipts] = useState(false);
     // The reaction button's position while the emoji picker is open.
     const [picker_anchor, setPickerAnchor] = useState<DOMRect>();
     const picking = picker_anchor !== undefined;
@@ -182,6 +184,21 @@ export function MessageActions({
                             )}
                         </span>
                     </button>
+                    {state.enable_read_receipts && (
+                        <button
+                            className="moi-srow moi-menu-item"
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                                setShowingReceipts(true);
+                            }}
+                        >
+                            <Icon name="checks" />
+                            <span className="moi-srow-name">
+                                {t("view_read_receipts")}
+                            </span>
+                        </button>
+                    )}
                     {(can_edit || movable || deletable) && (
                         <hr className="moi-popover-separator" />
                     )}
@@ -231,6 +248,14 @@ export function MessageActions({
                 </Menu>
             </div>
             {/* Outside the bar, which hides when the pointer leaves. */}
+            {showing_receipts && (
+                <ReadReceiptsDialog
+                    message={message}
+                    on_close={() => {
+                        setShowingReceipts(false);
+                    }}
+                />
+            )}
             {moving && (
                 <MoveMessageDialog
                     message={message}

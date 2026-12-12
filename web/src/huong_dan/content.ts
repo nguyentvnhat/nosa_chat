@@ -310,7 +310,7 @@ export const groups: Group[] = [
             },
             {
                 id: "gan-sao",
-                title: "Gắn sao, đánh dấu chưa đọc, thu gọn tin",
+                title: "Gắn sao, đánh dấu chưa đọc, ai đã đọc",
                 icon: "star",
                 summary: "Lưu tin quan trọng, đọc lại sau, ẩn bớt tin dài.",
                 blocks: [
@@ -324,6 +324,7 @@ export const groups: Group[] = [
                             "**Gắn sao tin nhắn**: tin có ngôi sao nhỏ cạnh giờ gửi. Xem lại mọi tin đã gắn sao ở mục **Tin nhắn gắn sao** trên thanh bên. Chỉ mình bạn thấy sao của bạn.",
                             "**Đánh dấu chưa đọc từ đây**: tin này và các tin sau nó trở lại chưa đọc, để nhớ đọc lại sau. Trong lúc bạn còn ở màn đó, các tin không tự đánh dấu đã đọc nữa.",
                             "**Thu gọn tin nhắn**: ẩn nội dung tin, chỉ còn nút **Hiển thị thêm**. Bấm nút đó để xem lại.",
+                            "**Xem xác nhận đã đọc**: xem danh sách những ai đã đọc tin. Danh sách tự cập nhật mỗi phút khi đang mở. Mục này chỉ có khi công ty bật xác nhận đã đọc.",
                         ],
                     },
                 ],

@@ -98,6 +98,10 @@ Việc chưa rõ thì ghi vào đây, làm các việc rõ trước, rồi quy�
     nhóm đó).
   - Trên máy tính: khung tạo việc dạng hộp thoại giữa màn hình theo các ô
     của màn "Việc · Tạo việc" (mockup máy tính chưa vẽ).
+- **Dấu ✓✓ trên tin của mình** (mockup vẽ ở chân bong bóng): web cũ không
+  có dấu này, chỉ có mục "Xem xác nhận đã đọc" trong menu ⋯ (đã làm). Muốn
+  hiện ✓✓ thì phải hỏi server từng tin ai đã đọc, tốn nhiều yêu cầu. Cần
+  quyết: bỏ dấu này, hay chỉ hiện ở vài tin mới nhất của mình.
 - **Hộp thoại "Xóa tin nhắn?" và "Di chuyển tin nhắn"**: mockup chưa vẽ, đã
   làm theo màu và bo góc của mockup; cần duyệt.
 
@@ -164,7 +168,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Dời sang chủ đề/nhóm khác, đánh dấu đã giải quyết — `PATCH /messages/{id}`
 - [x] Cảm xúc — `/messages/{id}/reactions`
 - [x] Gắn sao, đánh dấu chưa đọc, thu gọn — `POST /messages/flags`
-- [ ] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
+- [x] Ai đã xem (✓✓) — `GET /messages/{id}/read_receipts`
 - [ ] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
 - [ ] Báo cáo tin vi phạm — `POST /messages/{id}/report`
 - [ ] Tắt tiếng người dùng — `/users/me/muted_users`

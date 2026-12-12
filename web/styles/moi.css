@@ -1975,3 +1975,20 @@ body {
     font-size: 14px;
     cursor: pointer;
 }
+
+.moi-readers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 50vh;
+    margin: 0 0 16px;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.moi-reader {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}

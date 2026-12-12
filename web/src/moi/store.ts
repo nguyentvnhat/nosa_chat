@@ -143,6 +143,7 @@ const register_schema = z.object({
     max_topic_length: z.number(),
     max_message_length: z.number(),
     realm_allow_message_editing: z.boolean(),
+    realm_enable_read_receipts: z.boolean(),
     realm_message_content_edit_limit_seconds: z.nullable(z.number()),
     realm_message_content_delete_limit_seconds: z.nullable(z.number()),
     realm_move_messages_within_stream_limit_seconds: z.nullable(z.number()),
@@ -229,6 +230,7 @@ export const message_schema = z.object({
     id: z.number(),
     sender_id: z.number(),
     sender_full_name: z.string(),
+    sender_email: z.string(),
     avatar_url: z.nullable(z.string()),
     content: z.string(),
     timestamp: z.number(),
@@ -492,6 +494,7 @@ export type State = {
     saved_snippets: Map<number, SavedSnippet>;
     typing: TypingSettings;
     message_permissions: MessagePermissions;
+    enable_read_receipts: boolean;
 };
 
 type MessageListener = (message: Message) => void;
@@ -863,6 +866,11 @@ function handle_event(event: z.infer<typeof event_schema>): void {
                 break;
             }
             if (event.op !== "update") {
+                break;
+            }
+            if (event.property === "enable_read_receipts" && typeof event.value === "boolean") {
+                state.enable_read_receipts = event.value;
+                notify();
                 break;
             }
             if (event.property === "allow_message_editing" && typeof event.value === "boolean") {
@@ -1375,6 +1383,7 @@ export async function load(): Promise<State> {
             }),
         ),
         saved_snippets: new Map(data.saved_snippets.map((snippet) => [snippet.id, snippet])),
+        enable_read_receipts: data.realm_enable_read_receipts,
         message_permissions: {
             allow_message_editing: data.realm_allow_message_editing,
             message_content_edit_limit_seconds: data.realm_message_content_edit_limit_seconds,

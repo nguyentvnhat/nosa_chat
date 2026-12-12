@@ -170,7 +170,7 @@ export const groups: Group[] = [
                         type: "steps",
                         items: [
                             "Bấm tên nhóm ở thanh bên để xem mọi tin của nhóm.",
-                            "Các chủ đề của nhóm hiện ngay bên dưới. Bấm một chủ đề để chỉ xem tin của chủ đề đó.",
+                            "Ba chủ đề mới nhất của nhóm hiện ngay bên dưới (chủ đề bạn đã tắt tiếng được ẩn đi). Bấm một chủ đề để chỉ xem tin của chủ đề đó.",
                         ],
                     },
                     {

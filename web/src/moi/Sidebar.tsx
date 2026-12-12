@@ -21,7 +21,7 @@ import type {State, Subscription, Topic} from "./store.ts";
 import * as store from "./store.ts";
 
 // The open channel lists only its newest few topics in the sidebar.
-const SIDEBAR_TOPIC_COUNT = 5;
+const SIDEBAR_TOPIC_COUNT = 3;
 
 function UnreadCount({
     count,
@@ -512,9 +512,23 @@ function ChannelTopics({
         });
     }, [stream_id]);
 
+    // Muted topics stay out of the list, except the open one, which
+    // is always shown.
+    const listed = topics.filter(
+        (topic) =>
+            topic.name === active_topic ||
+            store.topic_visibility_policy(state, stream_id, topic.name) !==
+                store.TOPIC_MUTED,
+    );
+    const shown = listed.slice(0, SIDEBAR_TOPIC_COUNT);
+    const open_topic = listed.find((topic) => topic.name === active_topic);
+    if (open_topic !== undefined && !shown.includes(open_topic)) {
+        shown.push(open_topic);
+    }
+
     return (
         <div className="moi-subs">
-            {topics.slice(0, SIDEBAR_TOPIC_COUNT).map((topic) => {
+            {shown.map((topic) => {
                 const unread = count_unread(
                     state,
                     (c) =>

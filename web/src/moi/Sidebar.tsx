@@ -1580,7 +1580,7 @@ export function Rail({route}: {route: Route}) {
                 title={t("tasks_app")}
             >
                 <Icon name="list" size={22} />
-                <span className="moi-rail-label">{t("tasks_app")}</span>
+                <span className="moi-rail-label">{t("rail_my_tasks")}</span>
             </a>
             <a
                 className="moi-rail-link moi-rail-app"
@@ -1589,11 +1589,11 @@ export function Rail({route}: {route: Route}) {
                 title={t("task_board_app")}
             >
                 <Icon name="kanban" size={22} />
-                <span className="moi-rail-label">{t("task_board_app")}</span>
+                <span className="moi-rail-label">{t("rail_task_board")}</span>
             </a>
             {assistant && (
                 <a
-                    className={`moi-rail-link moi-rail-assistant${on_assistant ? " active" : ""}`}
+                    className={`moi-rail-link moi-rail-app moi-rail-assistant${on_assistant ? " active" : ""}`}
                     href={route_hash({view: "dm", user_ids: [assistant.user_id]})}
                     {...(on_assistant && {"aria-current": "page"})}
                     aria-label={assistant.full_name}
@@ -1605,6 +1605,7 @@ export function Rail({route}: {route: Route}) {
                         url={assistant.avatar_url}
                         size="sm"
                     />
+                    <span className="moi-rail-label">{t("assistant")}</span>
                     {assistant_unread > 0 && (
                         <span className="moi-view-count">{assistant_unread}</span>
                     )}

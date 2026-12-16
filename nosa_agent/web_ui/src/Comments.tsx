@@ -115,10 +115,14 @@ export function Comments({task, people, read_only, revision}: Props) {
         }
     }
 
-    async function upload(file: File): Promise<string> {
+    // Sends each file as its own comment, so that it shows among the
+    // task's files at once, whatever is being typed.
+    async function upload(file: File): Promise<null> {
         // Zulip's message explains a refused file, such as the
         // organization's size limit (AT-E2-30).
-        return file_markdown(await upload_file(file));
+        await send_comment(task, file_markdown(await upload_file(file)));
+        set_comments(await get_comments(task));
+        return null;
     }
 
     const files = attachments(comments ?? []);

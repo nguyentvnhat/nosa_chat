@@ -726,12 +726,15 @@ textarea {
     text-transform: uppercase;
     overflow-wrap: anywhere;
 
-    /* Drawn in white on the status's color. */
+    /* Drawn in white on the status's color, so a check is in that
+       color. */
+    --pill: var(--status);
+
     .status-icon {
         --status: hsl(0deg 0% 100%);
 
         .check {
-            stroke: var(--card);
+            stroke: var(--pill);
         }
     }
 }
@@ -894,8 +897,21 @@ textarea {
 }
 
 .due {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
     color: var(--text-muted);
     white-space: nowrap;
+
+    svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+    }
 }
 
 .due-overdue {

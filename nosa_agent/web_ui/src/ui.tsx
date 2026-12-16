@@ -66,6 +66,10 @@ export function DueLabel({task}: {task: Task}) {
             className={`due due-${bucket}`}
             title={bucket === "overdue" ? "Quá hạn" : "Hạn"}
         >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2" y="3" width="12" height="11" rx="2" />
+                <path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" />
+            </svg>
             {format_short(task.due_at)}
         </span>
     );

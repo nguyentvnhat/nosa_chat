@@ -319,6 +319,41 @@ export async function upload_file(file: File): Promise<{url: string; filename: s
     return zulip("POST", "/user_uploads", form);
 }
 
+/** The paths, after /user_uploads/, of the files the user uploaded, by their ids. */
+export async function get_my_uploads(): Promise<Map<string, number>> {
+    const data = await zulip<{attachments: {id: number; path_id: string}[]}>(
+        "GET",
+        "/attachments",
+    );
+    return new Map(data.attachments.map((upload) => [upload.path_id, upload.id]));
+}
+
+/** Deletes a file the user uploaded; messages linking it keep a broken link. */
+export async function delete_upload(id: number): Promise<void> {
+    await zulip("DELETE", `/attachments/${id}`);
+}
+
+/** Changes the name shown for a file in a comment, which Zulip allows
+ * only its sender, within the organization's time limit for edits. */
+export async function rename_file_in_comment(
+    comment_id: number,
+    url: string,
+    name: string,
+): Promise<void> {
+    const params = new URLSearchParams({apply_markdown: "false"});
+    const {message} = await zulip<{message: {content: string}}>(
+        "GET",
+        `/messages/${comment_id}?${params}`,
+    );
+    const escaped_url = url.replaceAll(/[$()*+.?[\\\]^{|}]/g, "\\$&");
+    const link = new RegExp(`\\[[^\\]]*\\]\\(${escaped_url}\\)`, "g");
+    const content = message.content.replace(
+        link,
+        file_markdown({url, filename: name}),
+    );
+    await zulip("PATCH", `/messages/${comment_id}`, new URLSearchParams({content}));
+}
+
 /** Markdown linking an uploaded file, shown inline by Zulip when it is an image. */
 export function file_markdown(upload: {url: string; filename: string}): string {
     const name = upload.filename.replaceAll(/[[\]]/g, "");

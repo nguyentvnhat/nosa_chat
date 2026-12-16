@@ -693,6 +693,7 @@ export function TaskDetail({
 
             <Comments
                 task={task}
+                me_id={me.user_id}
                 people={people}
                 read_only={read_only}
                 revision={comment_revision}

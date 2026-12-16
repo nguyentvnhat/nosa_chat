@@ -1322,6 +1322,110 @@ textarea {
     }
 }
 
+/* The rename and delete buttons over a file, shown on hover or focus,
+   and always on touch screens, which have no hover. */
+.attachment {
+    position: relative;
+
+    .attachment-actions {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        display: flex;
+        gap: 4px;
+        opacity: 0;
+    }
+
+    &:hover .attachment-actions,
+    .attachment-actions:focus-within {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        .attachment-actions {
+            opacity: 1;
+        }
+    }
+
+    .attachment-actions button {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        min-height: 0;
+        padding: 0;
+        border: none;
+        border-radius: 6px;
+        background: hsl(0deg 0% 0% / 55%);
+        color: hsl(0deg 0% 100%);
+
+        &:hover {
+            background: hsl(0deg 0% 0% / 75%);
+        }
+    }
+
+    .attachment-actions svg {
+        width: 15px;
+        height: 15px;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.attachment-rename input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 48px 16px;
+    background: hsl(0deg 0% 0% / 85%);
+
+    img {
+        max-width: 100%;
+        max-height: calc(100vh - 120px);
+        object-fit: contain;
+        border-radius: 4px;
+        cursor: default;
+    }
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: hsl(0deg 0% 100% / 15%);
+    color: hsl(0deg 0% 100%);
+    font-size: 24px;
+    line-height: 1;
+
+    &:hover {
+        background: hsl(0deg 0% 100% / 25%);
+    }
+}
+
+.lightbox-open {
+    position: absolute;
+    bottom: 16px;
+    color: hsl(0deg 0% 100%);
+    font-size: 14px;
+}
+
 .file-tile {
     display: grid;
     place-items: center;

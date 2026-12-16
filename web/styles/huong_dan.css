@@ -1,11 +1,12 @@
-/* The user guide at /huong-dan, in the React app's look (moi.css). */
+/* The user guide at /huong-dan and the permissions page at /pq/, in
+   the React app's look (moi.css). */
 
-#huong-dan-root a {
+:is(#huong-dan-root, #phan-quyen-root) a {
     color: inherit;
     text-decoration: none;
 }
 
-#huong-dan-root a:focus-visible {
+:is(#huong-dan-root, #phan-quyen-root) a:focus-visible {
     outline: 2px solid var(--moi-brand);
     outline-offset: 2px;
     border-radius: 8px;
@@ -141,7 +142,7 @@
     color: var(--moi-muted);
 }
 
-#huong-dan-root .hd-link {
+:is(#huong-dan-root, #phan-quyen-root) .hd-link {
     color: var(--moi-brand);
     font-weight: 600;
 }

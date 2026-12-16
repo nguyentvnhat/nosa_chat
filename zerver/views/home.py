@@ -208,6 +208,16 @@ def react_app(request: HttpRequest) -> HttpResponse:
     return response
 
 
+@zulip_login_required
+def permissions_guide(request: HttpRequest) -> HttpResponse:
+    # Explains the organization's permission settings to the
+    # administrators who change them.
+    assert isinstance(request.user, UserProfile)
+    if not request.user.is_realm_admin:
+        return render(request, "404.html", status=404)
+    return render(request, "zerver/phan_quyen.html")
+
+
 def home_real(request: HttpRequest) -> HttpResponse:
     # Before we do any real work, check if the app is banned.
     client_user_agent = request.headers.get("User-Agent", "")

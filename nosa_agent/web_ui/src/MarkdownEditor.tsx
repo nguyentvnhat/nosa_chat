@@ -108,8 +108,9 @@ type Props = {
     placeholder?: string;
     rows?: number;
     auto_focus?: boolean;
-    // Uploads a file and returns Markdown linking it; files are disabled without it.
-    on_upload?: (file: File) => Promise<string>;
+    // Uploads a file and returns Markdown linking it, or null when it
+    // has used the file itself; files are disabled without it.
+    on_upload?: (file: File) => Promise<string | null>;
     on_submit?: () => void;
 };
 
@@ -169,6 +170,7 @@ export function MarkdownEditor({
             set_uploading((count) => count + 1);
             try {
                 const markdown = await on_upload(file);
+                if (markdown === null) continue;
                 insert(() => ({
                     text: `${markdown}\n`,
                     select: [markdown.length + 1, markdown.length + 1],

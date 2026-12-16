@@ -5,6 +5,7 @@ import {Avatar} from "./Avatar.tsx";
 import {useBoardMembers} from "./CreateTaskDialog.tsx";
 import {Icon} from "./Icon.tsx";
 import {MessageView} from "./MessageView.tsx";
+import {PriorityLabel, StatusPill} from "./TaskBadges.tsx";
 import {channel_name} from "./conversation.ts";
 import {useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
@@ -409,11 +410,9 @@ export function TaskDetail({
                             field_text(
                                 "column",
                                 t("task_column"),
-                                <span
-                                    className={`moi-task-chip ${tasks.task_stage(task, columns)}`}
-                                >
-                                    {column?.name}
-                                </span>,
+                                column !== undefined && (
+                                    <StatusPill status={column} />
+                                ),
                             )
                         )}
                     </dd>
@@ -493,16 +492,7 @@ export function TaskDetail({
                             field_text(
                                 "priority",
                                 t("task_priority"),
-                                <span
-                                    className={
-                                        task.priority === "urgent" ||
-                                        task.priority === "high"
-                                            ? "moi-task-priority"
-                                            : undefined
-                                    }
-                                >
-                                    {t(PRIORITY_LABELS[task.priority])}
-                                </span>,
+                                <PriorityLabel priority={task.priority} />,
                             )
                         )}
                     </dd>

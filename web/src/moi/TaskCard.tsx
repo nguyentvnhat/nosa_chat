@@ -1,11 +1,8 @@
 import {Avatar} from "./Avatar.tsx";
 import {useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
-import {
-    PRIORITY_LABELS,
-    RECURRENCE_LABELS,
-    STAGE_LABELS,
-} from "./task_labels.ts";
+import {CalendarIcon, PriorityLabel, StatusPill} from "./TaskBadges.tsx";
+import {RECURRENCE_LABELS, STAGE_LABELS} from "./task_labels.ts";
 import type {Column, Task} from "./tasks.ts";
 import * as tasks from "./tasks.ts";
 
@@ -69,23 +66,26 @@ export function TaskCard({
                 </span>
             )}
             <span className="moi-task-meta">
-                <span className={`moi-task-chip ${stage}`}>
-                    {column?.name ?? t(STAGE_LABELS[stage])}
-                </span>
+                {column === undefined ? (
+                    <span className={`moi-task-chip ${stage}`}>
+                        {t(STAGE_LABELS[stage])}
+                    </span>
+                ) : (
+                    <StatusPill status={column} />
+                )}
                 {task.due_at === null ? (
                     <span className="moi-task-nodue">{t("task_no_due")}</span>
                 ) : (
-                    <span className={overdue ? "moi-task-late" : undefined}>
+                    <span
+                        className={`moi-task-due${overdue ? " moi-task-late" : ""}`}
+                    >
+                        <CalendarIcon />
                         {tasks.format_due(task.due_at, now)}
                         {stage !== "done" &&
                             ` · ${due_countdown(task.due_at, overdue, now)}`}
                     </span>
                 )}
-                {(task.priority === "urgent" || task.priority === "high") && (
-                    <span className="moi-task-priority">
-                        {t(PRIORITY_LABELS[task.priority])}
-                    </span>
-                )}
+                <PriorityLabel priority={task.priority} />
                 {task.recurrence_rule !== null && (
                     <span>{t(RECURRENCE_LABELS[task.recurrence_rule])}</span>
                 )}

@@ -389,6 +389,21 @@ class HomeTest(ZulipTestCase):
         result = self.client_get("/moi/")
         self.assertEqual(result.status_code, 302)
 
+    def test_permissions_guide(self) -> None:
+        self.login("iago")
+        result = self.client_get("/pq/")
+        self.assert_in_success_response(['id="phan-quyen-root"'], result)
+
+        # Only administrators, who change the permissions, may see it.
+        self.login("hamlet")
+        result = self.client_get("/pq/")
+        self.assertEqual(result.status_code, 404)
+        self.assertNotIn('id="phan-quyen-root"', result.content.decode())
+
+        self.logout()
+        result = self.client_get("/pq/")
+        self.assertEqual(result.status_code, 302)
+
     def test_logged_out_home(self) -> None:
         realm = get_realm("zulip")
         do_set_realm_property(realm, "enable_spectator_access", False, acting_user=None)

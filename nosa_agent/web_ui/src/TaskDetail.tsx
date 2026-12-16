@@ -41,7 +41,7 @@ import {
 import {Comments} from "./Comments";
 import {can_complete, describe_group, group_history} from "./history";
 import {MarkdownEditor} from "./MarkdownEditor";
-import {Avatar} from "./ui";
+import {Avatar, status_color} from "./ui";
 
 type Props = {
     me: Me;
@@ -350,6 +350,14 @@ export function TaskDetail({
                 <dd>
                     <select
                         id="task-column"
+                        className="status-select"
+                        style={{
+                            ["--status" as string]: status_color(
+                                columns.find(
+                                    (column) => column.id === task.column_id,
+                                ) ?? {kind: "todo", color: null},
+                            ),
+                        }}
                         value={task.column_id}
                         disabled={read_only}
                         onChange={(event) => {
@@ -685,6 +693,7 @@ export function TaskDetail({
 
             <Comments
                 task={task}
+                me_id={me.user_id}
                 people={people}
                 read_only={read_only}
                 revision={comment_revision}

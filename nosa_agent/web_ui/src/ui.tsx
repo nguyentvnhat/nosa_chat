@@ -1,4 +1,14 @@
+import {
+    CALENDAR_ICON,
+    PRIORITY_COLORS,
+    PRIORITY_FLAG,
+    STATUS_ICON_CHECK,
+    STATUS_ICON_FILLS,
+    STATUS_ICON_RING,
+} from "../../../web/src/moi/task_style";
 import type {Person, Priority, StatusKind, Task} from "./api";
+
+export {status_color} from "../../../web/src/moi/task_style";
 import {due_bucket, format_short, PRIORITY_LABELS} from "./format";
 
 export function Avatar({
@@ -40,12 +50,17 @@ export function Avatar({
     );
 }
 
+// A flag in the priority's color before its name, as ClickUp shows it.
 export function PriorityBadge({priority}: {priority: Priority}) {
     return (
         <span
             className={`priority priority-${priority}`}
+            style={{["--flag" as string]: PRIORITY_COLORS[priority]}}
             title={`Ưu tiên: ${PRIORITY_LABELS[priority]}`}
         >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d={PRIORITY_FLAG} />
+            </svg>
             {PRIORITY_LABELS[priority]}
         </span>
     );
@@ -62,6 +77,9 @@ export function DueLabel({task}: {task: Task}) {
             className={`due due-${bucket}`}
             title={bucket === "overdue" ? "Quá hạn" : "Hạn"}
         >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d={CALENDAR_ICON} />
+            </svg>
             {format_short(task.due_at)}
         </span>
     );
@@ -86,26 +104,57 @@ export function PersonName({person}: {person: Person | undefined}) {
     return <>{person?.full_name ?? "Chưa giao"}</>;
 }
 
-const KIND_COLORS: Record<StatusKind, string> = {
-    todo: "var(--text-muted)",
-    doing: "hsl(214deg 80% 44%)",
-    review: "hsl(266deg 55% 48%)",
-    done: "var(--success)",
-    custom: "hsl(24deg 90% 38%)",
-};
-
 /**
- * A status's color, as ClickUp colors its statuses: its own if it has
- * one, else gray for "Cần làm", green for "Xong", and others between.
+ * A status's icon in its color (`--status`), as ClickUp draws them: a
+ * dashed circle before work starts, a filling circle while it goes on,
+ * and a check once done.
  */
-export function status_color(status: {
+export function StatusIcon({
+    kind,
+    name,
+}: {
     kind: StatusKind;
-    color: string | null;
-}): string {
-    return status.color ?? KIND_COLORS[status.kind];
+    // Left out where the status's name is shown beside it.
+    name?: string;
+}) {
+    return (
+        <svg
+            className={`status-icon status-icon-${kind}`}
+            viewBox="0 0 16 16"
+            {...(name === undefined
+                ? {"aria-hidden": true}
+                : {role: "img", "aria-label": name})}
+        >
+            {kind === "done" ? (
+                <>
+                    <circle className="filled" cx="8" cy="8" r="8" />
+                    <path className="check" d={STATUS_ICON_CHECK} />
+                </>
+            ) : (
+                <>
+                    <circle className="ring" {...STATUS_ICON_RING} />
+                    {STATUS_ICON_FILLS[kind] !== undefined && (
+                        <path className="filled" d={STATUS_ICON_FILLS[kind]} />
+                    )}
+                </>
+            )}
+        </svg>
+    );
 }
 
-// Before an open task's title, in its status's color (`--status`).
-export function StatusDot() {
-    return <span className="status-dot" aria-hidden="true" />;
+// A status's name on its color, with its icon.
+export function StatusPill({
+    status,
+    heading = false,
+}: {
+    status: {kind: StatusKind; name: string};
+    heading?: boolean;
+}) {
+    const Tag = heading ? "h2" : "span";
+    return (
+        <Tag className="status-pill">
+            <StatusIcon kind={status.kind} />
+            {status.name}
+        </Tag>
+    );
 }

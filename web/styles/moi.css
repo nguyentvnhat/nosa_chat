@@ -3066,6 +3066,94 @@ button.moi-edited {
     color: var(--moi-red);
 }
 
+/* Statuses, priorities and due dates, drawn as at /viec/ with the
+   shapes and colors of task_style.ts. */
+.moi-status-pill {
+    /* The check of a done status's icon, on the pill's color. */
+    --pill: var(--status);
+
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 2px 9px 2px 7px;
+    border-radius: 6px;
+    background-color: var(--status);
+    color: hsl(0deg 0% 100%);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+
+    .moi-status-icon .check {
+        stroke: var(--pill);
+    }
+}
+
+.moi-status-icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+
+    .ring {
+        fill: none;
+        stroke: var(--status);
+        stroke-width: 1.8;
+    }
+
+    &.todo .ring {
+        stroke-dasharray: 2.6 2.1;
+    }
+
+    .filled {
+        fill: var(--status);
+    }
+
+    .check {
+        fill: none;
+        stroke: hsl(0deg 0% 100%);
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.moi-priority {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    color: var(--moi-fg);
+
+    &.urgent {
+        font-weight: 600;
+    }
+
+    svg {
+        flex: none;
+        width: 13px;
+        height: 13px;
+        fill: var(--flag);
+        stroke: var(--flag);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+}
+
+.moi-task-due {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+}
+
+.moi-calendar-icon {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
 .moi-task-nodue {
     color: var(--moi-muted);
 }
@@ -3375,6 +3463,7 @@ button.moi-edited {
     flex: 0 0 280px;
     flex-direction: column;
     min-height: 0;
+    border-top: 3px solid var(--status);
     border-radius: 12px;
     background-color: hsl(214deg 30% 87%);
 }

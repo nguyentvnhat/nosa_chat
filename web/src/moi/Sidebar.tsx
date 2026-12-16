@@ -1487,12 +1487,7 @@ export function Rail({route}: {route: Route}) {
                     )}
                     title={assistant.full_name}
                 >
-                    <Avatar
-                        user_id={assistant.user_id}
-                        name={assistant.full_name}
-                        url={assistant.avatar_url}
-                        size="sm"
-                    />
+                    <Icon name="bot" size={22} />
                     <span className="moi-rail-label">{t("assistant")}</span>
                     {assistant_unread > 0 && (
                         <span className="moi-view-count">

@@ -226,15 +226,17 @@ function LoadedApp() {
         route.view !== "my-tasks" &&
         route.view !== "photos" &&
         route.view !== "settings";
+    // The settings have their own list of sections instead.
+    const show_sidebar = route.view !== "settings";
 
     return (
         <div
-            className={`moi-app${show_task_panel ? " task-panel-open" : ""}${tab === undefined ? "" : " phone-tab"}`}
+            className={`moi-app${show_task_panel ? " task-panel-open" : ""}${show_sidebar ? "" : " sidebar-hidden"}${tab === undefined ? "" : " phone-tab"}`}
         >
             <DisplaySettings />
             <Notifications />
             <Rail route={route} />
-            <Sidebar route={route} />
+            {show_sidebar && <Sidebar route={route} />}
             <main className="moi-chat">
                 {route.view === "inbox" && <Inbox />}
                 {route.view === "messages" && (

@@ -2,6 +2,9 @@ import {useCallback, useEffect, useRef, useState} from "react";
 
 import type {Board, Me, Person} from "./api";
 import {ApiError, get_boards, get_me, get_people} from "./api";
+import {t} from "../../../web/src/moi/i18n";
+import {paths} from "../../../web/src/moi/icon_paths";
+import {help_links, settings_page_links} from "../../../web/src/moi/settings_menu";
 import {BoardPage} from "./BoardPage";
 import {MyTasks} from "./MyTasks";
 import {NotificationSettings} from "./NotificationSettings";
@@ -73,41 +76,29 @@ const RAIL_LINKS = [
     },
 ];
 
+function MenuIcon({name}: {name: keyof typeof paths}) {
+    return (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={paths[name]} />
+        </svg>
+    );
+}
+
 const SETTINGS_ICON =
     "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z";
-
-// Zulip's roles for administrators and guests; owners have a lower one.
-const ADMIN_ROLE = 200;
-const GUEST_ROLE = 600;
-
-// The settings menu of Uway Chat at /moi/, with the same links.
-function settings_links(role: number): {href: string; label: string}[] {
-    const links = [
-        {href: "/cai-dat/#settings/profile", label: "Cài đặt cá nhân"},
-    ];
-    if (role !== GUEST_ROLE) {
-        links.push(
-            {href: "/cai-dat/#channels/subscribed", label: "Quản lý nhóm"},
-            {href: "/cai-dat/#groups/your", label: "Quản lý tổ"},
-        );
-    }
-    if (role <= ADMIN_ROLE) {
-        links.push(
-            {href: "/cai-dat/#organization/users", label: "Người dùng"},
-            {
-                href: "/cai-dat/#organization/organization-profile",
-                label: "Cài đặt tổ chức",
-            },
-        );
-    }
-    links.push({href: "/moi/#cai-dat", label: "Mở rộng"});
-    return links;
-}
 
 // The green bar at the left edge of Uway Chat at /moi/, so that
 // moving between the chat and the task boards keeps it in place: the
 // apps, then the settings menu and the user's avatar.
-function Rail({me, person}: {me: Me; person: Person | undefined}) {
+function Rail({
+    me,
+    person,
+    open_notifications,
+}: {
+    me: Me;
+    person: Person | undefined;
+    open_notifications: () => void;
+}) {
     const [settings_open, set_settings_open] = useState(false);
     const settings_ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -167,35 +158,51 @@ function Rail({me, person}: {me: Me; person: Person | undefined}) {
                 </button>
                 {settings_open && (
                     <div className="rail-menu" role="menu">
-                        {settings_links(me.role).map((link) => (
+                        {settings_page_links(me.role).map((link) => (
                             <a
                                 key={link.href}
                                 href={link.href}
                                 className="rail-menu-item"
                                 role="menuitem"
                             >
-                                {link.label}
+                                <MenuIcon name={link.icon} />
+                                {t(link.label)}
                             </a>
                         ))}
+                        <button
+                            type="button"
+                            className="rail-menu-item"
+                            role="menuitem"
+                            onClick={() => {
+                                set_settings_open(false);
+                                open_notifications();
+                            }}
+                        >
+                            <MenuIcon name="bell" />
+                            {t("task_notifications")}
+                        </button>
+                        <a
+                            href="/moi/#cai-dat"
+                            className="rail-menu-item"
+                            role="menuitem"
+                        >
+                            <MenuIcon name="more" />
+                            {t("settings_more")}
+                        </a>
                         <hr className="rail-menu-separator" />
-                        <a
-                            href="/huong-dan"
-                            target="_blank"
-                            rel="noopener"
-                            className="rail-menu-item"
-                            role="menuitem"
-                        >
-                            Hướng dẫn sử dụng
-                        </a>
-                        <a
-                            href="https://uway.asia"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rail-menu-item"
-                            role="menuitem"
-                        >
-                            Về Uway Chat
-                        </a>
+                        {help_links.map((link) => (
+                            <a
+                                key={link.href}
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rail-menu-item"
+                                role="menuitem"
+                            >
+                                <MenuIcon name={link.icon} />
+                                {t(link.label)}
+                            </a>
+                        ))}
                         <form action="/accounts/logout/" method="post">
                             <input
                                 type="hidden"
@@ -207,7 +214,8 @@ function Rail({me, person}: {me: Me; person: Person | undefined}) {
                                 className="rail-menu-item"
                                 role="menuitem"
                             >
-                                Đăng xuất
+                                <MenuIcon name="back" />
+                                {t("log_out")}
                             </button>
                         </form>
                     </div>
@@ -227,6 +235,7 @@ export function App() {
     const [boards, set_boards] = useState<Board[]>([]);
     const [error, set_error] = useState("");
     const [menu_open, set_menu_open] = useState(false);
+    const [notifications_open, set_notifications_open] = useState(false);
 
     useEffect(() => {
         get_me()
@@ -289,7 +298,13 @@ export function App() {
 
     return (
         <div className="shell">
-            <Rail me={me} person={people.get(me.user_id)} />
+            <Rail
+                me={me}
+                person={people.get(me.user_id)}
+                open_notifications={() => {
+                    set_notifications_open(true);
+                }}
+            />
             <div className="app">
                 <header className="topbar">
                     <img
@@ -335,7 +350,10 @@ export function App() {
                         ▾
                     </button>
                     <span className="me">{me.full_name}</span>
-                    <NotificationSettings />
+                    <NotificationSettings
+                        open={notifications_open}
+                        set_open={set_notifications_open}
+                    />
                 </header>
                 <div className="layout">
                     <nav

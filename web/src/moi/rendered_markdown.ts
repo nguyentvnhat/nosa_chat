@@ -6,9 +6,9 @@ import {isValid, parseISO} from "date-fns";
 import {decodeHashComponent} from "../internal_url.ts";
 
 import type {IconName} from "./Icon.tsx";
-import {paths} from "./Icon.tsx";
 import {format_global_time, utc_offset} from "./format.ts";
 import {t} from "./i18n.ts";
+import {paths} from "./icon_paths.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
 import type {State} from "./store.ts";

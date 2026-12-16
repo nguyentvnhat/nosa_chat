@@ -39,19 +39,12 @@ import {
     can_create_public_channel,
     can_create_topic,
     can_move_topics_in_channel,
-    is_admin,
 } from "./permissions.ts";
 import {conversation_url} from "./quote.ts";
 import * as read_flags from "./read_flags.ts";
 import type {Route} from "./route.ts";
 import {route_hash} from "./route.ts";
-import {
-    channels_url,
-    organization_settings_url,
-    settings_url,
-    user_groups_url,
-    users_url,
-} from "./settings_link.ts";
+import {help_links, settings_page_links} from "./settings_menu.ts";
 import type {Message, State, Subscription, Topic} from "./store.ts";
 import * as store from "./store.ts";
 import * as tasks from "./tasks.ts";
@@ -954,33 +947,7 @@ export function LogOutMenuItem() {
 export function useSettingsItems(): {items: ReactNode; dialogs: ReactNode} {
     const state = useAppState();
     const [dialog, setDialog] = useState<"task_notifications">();
-    const links: {href: string; icon: IconName; label: string}[] = [
-        {
-            href: settings_url("profile"),
-            icon: "settings",
-            label: t("personal_settings"),
-        },
-    ];
-    if (state.users.get(state.user_id)?.role !== ROLE_GUEST) {
-        links.push(
-            {href: channels_url(), icon: "hash", label: t("manage_channels")},
-            {
-                href: user_groups_url(),
-                icon: "users",
-                label: t("manage_user_groups"),
-            },
-        );
-    }
-    if (is_admin(state)) {
-        links.push(
-            {href: users_url(), icon: "users", label: t("manage_users")},
-            {
-                href: organization_settings_url(),
-                icon: "settings",
-                label: t("organization_settings"),
-            },
-        );
-    }
+    const links = settings_page_links(state.users.get(state.user_id)?.role);
     return {
         items: (
             <>
@@ -992,7 +959,7 @@ export function useSettingsItems(): {items: ReactNode; dialogs: ReactNode} {
                         role="menuitem"
                     >
                         <Icon name={link.icon} />
-                        <span className="moi-srow-name">{link.label}</span>
+                        <span className="moi-srow-name">{t(link.label)}</span>
                     </a>
                 ))}
                 <button
@@ -1017,28 +984,19 @@ export function useSettingsItems(): {items: ReactNode; dialogs: ReactNode} {
                     <span className="moi-srow-name">{t("settings_more")}</span>
                 </a>
                 <div className="moi-menu-sep" role="separator" />
-                <a
-                    className="moi-srow moi-menu-item"
-                    href="/huong-dan"
-                    target="_blank"
-                    rel="noopener"
-                    role="menuitem"
-                >
-                    <Icon name="list" />
-                    <span className="moi-srow-name">{t("user_guide")}</span>
-                </a>
-                <a
-                    className="moi-srow moi-menu-item"
-                    href="https://uway.asia"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    role="menuitem"
-                >
-                    <Icon name="external" />
-                    <span className="moi-srow-name">
-                        {t("about_uway_chat")}
-                    </span>
-                </a>
+                {help_links.map((link) => (
+                    <a
+                        key={link.href}
+                        className="moi-srow moi-menu-item"
+                        href={link.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        role="menuitem"
+                    >
+                        <Icon name={link.icon} />
+                        <span className="moi-srow-name">{t(link.label)}</span>
+                    </a>
+                ))}
                 <LogOutMenuItem />
             </>
         ),
@@ -1529,12 +1487,7 @@ export function Rail({route}: {route: Route}) {
                     )}
                     title={assistant.full_name}
                 >
-                    <Avatar
-                        user_id={assistant.user_id}
-                        name={assistant.full_name}
-                        url={assistant.avatar_url}
-                        size="sm"
-                    />
+                    <Icon name="bot" size={22} />
                     <span className="moi-rail-label">{t("assistant")}</span>
                     {assistant_unread > 0 && (
                         <span className="moi-view-count">

@@ -62,6 +62,12 @@ body {
     }
 }
 
+@media (width >= 760px) {
+    .moi-app.sidebar-hidden {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+}
+
 .moi-task-panel {
     display: flex;
     flex-direction: column;

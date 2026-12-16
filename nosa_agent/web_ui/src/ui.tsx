@@ -1,4 +1,14 @@
+import {
+    CALENDAR_ICON,
+    PRIORITY_COLORS,
+    PRIORITY_FLAG,
+    STATUS_ICON_CHECK,
+    STATUS_ICON_FILLS,
+    STATUS_ICON_RING,
+} from "../../../web/src/moi/task_style";
 import type {Person, Priority, StatusKind, Task} from "./api";
+
+export {status_color} from "../../../web/src/moi/task_style";
 import {due_bucket, format_short, PRIORITY_LABELS} from "./format";
 
 export function Avatar({
@@ -45,10 +55,11 @@ export function PriorityBadge({priority}: {priority: Priority}) {
     return (
         <span
             className={`priority priority-${priority}`}
+            style={{["--flag" as string]: PRIORITY_COLORS[priority]}}
             title={`Ưu tiên: ${PRIORITY_LABELS[priority]}`}
         >
             <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 15V2h9l-2 3.5L12 9H3" />
+                <path d={PRIORITY_FLAG} />
             </svg>
             {PRIORITY_LABELS[priority]}
         </span>
@@ -67,8 +78,7 @@ export function DueLabel({task}: {task: Task}) {
             title={bucket === "overdue" ? "Quá hạn" : "Hạn"}
         >
             <svg viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="2" y="3" width="12" height="11" rx="2" />
-                <path d="M2 7h12M5.5 1.5v3M10.5 1.5v3" />
+                <path d={CALENDAR_ICON} />
             </svg>
             {format_short(task.due_at)}
         </span>
@@ -92,25 +102,6 @@ export function DoneMark() {
 
 export function PersonName({person}: {person: Person | undefined}) {
     return <>{person?.full_name ?? "Chưa giao"}</>;
-}
-
-const KIND_COLORS: Record<StatusKind, string> = {
-    todo: "var(--text-muted)",
-    doing: "hsl(214deg 80% 44%)",
-    review: "hsl(266deg 55% 48%)",
-    done: "var(--success)",
-    custom: "hsl(24deg 90% 38%)",
-};
-
-/**
- * A status's color, as ClickUp colors its statuses: its own if it has
- * one, else gray for "Cần làm", green for "Xong", and others between.
- */
-export function status_color(status: {
-    kind: StatusKind;
-    color: string | null;
-}): string {
-    return status.color ?? KIND_COLORS[status.kind];
 }
 
 /**
@@ -137,19 +128,13 @@ export function StatusIcon({
             {kind === "done" ? (
                 <>
                     <circle className="filled" cx="8" cy="8" r="8" />
-                    <path className="check" d="m4.5 8.2 2.3 2.3 4.7-4.7" />
+                    <path className="check" d={STATUS_ICON_CHECK} />
                 </>
             ) : (
                 <>
-                    <circle className="ring" cx="8" cy="8" r="6.5" />
-                    {kind === "doing" && (
-                        <path className="filled" d="M8 3.5a4.5 4.5 0 0 1 4.5 4.5H8z" />
-                    )}
-                    {kind === "review" && (
-                        <path className="filled" d="M8 3.5a4.5 4.5 0 0 1 0 9z" />
-                    )}
-                    {kind === "custom" && (
-                        <circle className="filled" cx="8" cy="8" r="2.5" />
+                    <circle className="ring" {...STATUS_ICON_RING} />
+                    {STATUS_ICON_FILLS[kind] !== undefined && (
+                        <path className="filled" d={STATUS_ICON_FILLS[kind]} />
                     )}
                 </>
             )}

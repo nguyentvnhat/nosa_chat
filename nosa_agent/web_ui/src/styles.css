@@ -876,24 +876,8 @@ textarea {
     }
 }
 
-/* Red, yellow, blue and gray flags, from the most to the least urgent,
-   as ClickUp colors them; the label says the priority too. */
 .priority-urgent {
-    --flag: var(--danger);
-
     font-weight: 600;
-}
-
-.priority-high {
-    --flag: light-dark(hsl(42deg 95% 48%), hsl(48deg 95% 62%));
-}
-
-.priority-medium {
-    --flag: hsl(214deg 80% 52%);
-}
-
-.priority-low {
-    --flag: var(--text-muted);
 }
 
 .due {

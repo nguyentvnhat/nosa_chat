@@ -5,32 +5,9 @@ import {useAppState} from "./hooks.ts";
 import {t} from "./i18n.ts";
 import {is_moderator} from "./permissions.ts";
 import {task_error_message} from "./task_labels.ts";
+import {STATUS_COLORS, status_color} from "./task_style.ts";
 import type {Status} from "./tasks.ts";
 import * as tasks from "./tasks.ts";
-
-// Dark enough for the white text of a status's label, in both themes.
-const STATUS_COLORS = [
-    "#b35900",
-    "#a3361b",
-    "#b4235b",
-    "#7a3fb0",
-    "#2357c6",
-    "#0f7285",
-    "#1f7a4d",
-    "#5c6370",
-];
-
-const KIND_COLORS: Record<Status["kind"], string> = {
-    todo: "#5c6370",
-    doing: "#2357c6",
-    review: "#7a3fb0",
-    done: "#1f7a4d",
-    custom: "#b35900",
-};
-
-function color_of(status: Status): string {
-    return status.color ?? KIND_COLORS[status.kind];
-}
 
 function status_error_message(error: unknown): string {
     if (api_error_message(error)?.includes("already a status named")) {
@@ -144,7 +121,7 @@ export function StatusSettingsSection() {
                     <li
                         key={status.id}
                         className="moi-task-status-item"
-                        style={{borderLeftColor: color_of(status)}}
+                        style={{borderLeftColor: status_color(status)}}
                     >
                         {editing === status.id ? (
                             <form
@@ -188,7 +165,7 @@ export function StatusSettingsSection() {
                         ) : (
                             <span
                                 className="moi-task-status-pill"
-                                style={{backgroundColor: color_of(status)}}
+                                style={{backgroundColor: status_color(status)}}
                             >
                                 {status.name}
                             </span>

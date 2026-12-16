@@ -713,9 +713,11 @@ textarea {
 
 /* A status's name on its color, as ClickUp shows statuses. */
 .status-pill {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 10px 3px 8px;
+    border-radius: 6px;
     background: var(--status);
     color: hsl(0deg 0% 100%);
     font-size: 12px;
@@ -723,6 +725,44 @@ textarea {
     letter-spacing: 0.02em;
     text-transform: uppercase;
     overflow-wrap: anywhere;
+
+    /* Drawn in white on the status's color. */
+    .status-icon {
+        --status: hsl(0deg 0% 100%);
+
+        .check {
+            stroke: var(--card);
+        }
+    }
+}
+
+.status-icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+
+    .ring {
+        fill: none;
+        stroke: var(--status);
+        stroke-width: 1.8;
+    }
+
+    .filled {
+        fill: var(--status);
+    }
+
+    .check {
+        fill: none;
+        stroke: var(--on-brand);
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+}
+
+.status-icon-todo .ring {
+    stroke-dasharray: 2.6 2.1;
 }
 
 /* The task's status, colored like its .status-pill; the options
@@ -738,17 +778,6 @@ textarea {
         color: var(--text);
         font-weight: 400;
     }
-}
-
-.status-dot {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    margin-right: 8px;
-    border: 2px solid var(--status);
-    border-radius: 50%;
-    box-sizing: border-box;
-    vertical-align: -0.05em;
 }
 
 .card-list {
@@ -828,31 +857,40 @@ textarea {
 .priority {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    border-radius: 4px;
-    padding: 0 6px;
-    font-size: 12px;
+    gap: 5px;
+    font-size: 13px;
     white-space: nowrap;
-    border: 1px solid currentcolor;
+    color: var(--text);
+
+    svg {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: var(--flag);
+        stroke: var(--flag);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
 }
 
+/* Red, yellow, blue and gray flags, from the most to the least urgent,
+   as ClickUp colors them; the label says the priority too. */
 .priority-urgent {
-    color: var(--danger);
+    --flag: var(--danger);
+
     font-weight: 600;
 }
 
-/* Red, yellow, green and gray, from the most to the least urgent;
-   the label says the priority too. */
 .priority-high {
-    color: light-dark(hsl(45deg 100% 27%), hsl(48deg 95% 62%));
+    --flag: light-dark(hsl(42deg 95% 48%), hsl(48deg 95% 62%));
 }
 
 .priority-medium {
-    color: var(--success);
+    --flag: hsl(214deg 80% 52%);
 }
 
 .priority-low {
-    color: var(--text-muted);
+    --flag: var(--text-muted);
 }
 
 .due {
@@ -901,7 +939,7 @@ textarea {
     th,
     td {
         text-align: left;
-        padding: 8px 10px;
+        padding: 11px 12px;
         border-bottom: 1px solid var(--border);
         vertical-align: middle;
     }
@@ -925,7 +963,7 @@ textarea {
     }
 
     .group-row th {
-        padding: 14px 10px 6px;
+        padding: 20px 12px 8px;
         background: var(--background);
         border-bottom: none;
     }
@@ -947,7 +985,7 @@ textarea {
 
     .group-count {
         color: var(--text-muted);
-        font-size: 12px;
+        font-size: 13px;
     }
 
     .col-title {
@@ -957,11 +995,16 @@ textarea {
         a {
             color: var(--text);
             text-decoration: none;
+            font-weight: 500;
 
             &:hover {
                 color: var(--brand);
                 text-decoration: underline;
             }
+        }
+
+        .status-icon {
+            margin-right: 8px;
         }
     }
 

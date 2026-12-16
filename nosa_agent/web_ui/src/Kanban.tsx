@@ -1,7 +1,14 @@
 import {useRef, useState} from "react";
 
 import type {Column, Person, Task} from "./api";
-import {Avatar, DoneMark, DueLabel, PriorityBadge, status_color} from "./ui";
+import {
+    Avatar,
+    DoneMark,
+    DueLabel,
+    PriorityBadge,
+    StatusPill,
+    status_color,
+} from "./ui";
 
 type Props = {
     columns: Column[];
@@ -129,7 +136,7 @@ export function Kanban({
                         }}
                     >
                         <header className="column-header">
-                            <h2 className="status-pill">{column.name}</h2>
+                            <StatusPill status={column} heading />
                             <span
                                 className={`count${over_limit ? " over-limit" : ""}`}
                             >

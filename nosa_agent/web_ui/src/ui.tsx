@@ -40,12 +40,16 @@ export function Avatar({
     );
 }
 
+// A flag in the priority's color before its name, as ClickUp shows it.
 export function PriorityBadge({priority}: {priority: Priority}) {
     return (
         <span
             className={`priority priority-${priority}`}
             title={`Ưu tiên: ${PRIORITY_LABELS[priority]}`}
         >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 15V2h9l-2 3.5L12 9H3" />
+            </svg>
             {PRIORITY_LABELS[priority]}
         </span>
     );
@@ -105,7 +109,63 @@ export function status_color(status: {
     return status.color ?? KIND_COLORS[status.kind];
 }
 
-// Before an open task's title, in its status's color (`--status`).
-export function StatusDot() {
-    return <span className="status-dot" aria-hidden="true" />;
+/**
+ * A status's icon in its color (`--status`), as ClickUp draws them: a
+ * dashed circle before work starts, a filling circle while it goes on,
+ * and a check once done.
+ */
+export function StatusIcon({
+    kind,
+    name,
+}: {
+    kind: StatusKind;
+    // Left out where the status's name is shown beside it.
+    name?: string;
+}) {
+    return (
+        <svg
+            className={`status-icon status-icon-${kind}`}
+            viewBox="0 0 16 16"
+            {...(name === undefined
+                ? {"aria-hidden": true}
+                : {role: "img", "aria-label": name})}
+        >
+            {kind === "done" ? (
+                <>
+                    <circle className="filled" cx="8" cy="8" r="8" />
+                    <path className="check" d="m4.5 8.2 2.3 2.3 4.7-4.7" />
+                </>
+            ) : (
+                <>
+                    <circle className="ring" cx="8" cy="8" r="6.5" />
+                    {kind === "doing" && (
+                        <path className="filled" d="M8 3.5a4.5 4.5 0 0 1 4.5 4.5H8z" />
+                    )}
+                    {kind === "review" && (
+                        <path className="filled" d="M8 3.5a4.5 4.5 0 0 1 0 9z" />
+                    )}
+                    {kind === "custom" && (
+                        <circle className="filled" cx="8" cy="8" r="2.5" />
+                    )}
+                </>
+            )}
+        </svg>
+    );
+}
+
+// A status's name on its color, with its icon.
+export function StatusPill({
+    status,
+    heading = false,
+}: {
+    status: {kind: StatusKind; name: string};
+    heading?: boolean;
+}) {
+    const Tag = heading ? "h2" : "span";
+    return (
+        <Tag className="status-pill">
+            <StatusIcon kind={status.kind} />
+            {status.name}
+        </Tag>
+    );
 }

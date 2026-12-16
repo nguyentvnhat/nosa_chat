@@ -5,11 +5,11 @@ import {PRIORITIES} from "./api";
 import {format_short} from "./format";
 import {
     Avatar,
-    DoneMark,
     DueLabel,
     PersonName,
     PriorityBadge,
-    StatusDot,
+    StatusIcon,
+    StatusPill,
     status_color,
 } from "./ui";
 
@@ -150,9 +150,7 @@ export function TaskList({columns, tasks, people, on_open}: Props) {
                                         >
                                             ▸
                                         </span>
-                                        <span className="status-pill">
-                                            {column.name}
-                                        </span>
+                                        <StatusPill status={column} />
                                         <span className="group-count">
                                             {in_column.length}
                                         </span>
@@ -170,11 +168,10 @@ export function TaskList({columns, tasks, people, on_open}: Props) {
                                                     on_open(task);
                                                 }}
                                             >
-                                                {task.status === "done" ? (
-                                                    <DoneMark />
-                                                ) : (
-                                                    <StatusDot />
-                                                )}
+                                                <StatusIcon
+                                                    kind={column.kind}
+                                                    name={column.name}
+                                                />
                                                 {task.title}
                                             </a>
                                         </td>

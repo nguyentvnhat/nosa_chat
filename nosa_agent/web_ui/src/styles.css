@@ -725,6 +725,21 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+/* The task's status, colored like its .status-pill; the options
+   keep the usual colors. */
+.status-select {
+    border-color: var(--status);
+    background: var(--status);
+    color: hsl(0deg 0% 100%);
+    font-weight: 600;
+
+    option {
+        background: var(--card);
+        color: var(--text);
+        font-weight: 400;
+    }
+}
+
 .status-dot {
     display: inline-block;
     width: 10px;

@@ -1,7 +1,9 @@
-import type {DragEvent, KeyboardEvent, ReactNode} from "react";
+import type {CSSProperties, DragEvent, KeyboardEvent, ReactNode} from "react";
 import {useRef, useState} from "react";
 
+import {StatusPill} from "./TaskBadges.tsx";
 import {t} from "./i18n.ts";
+import {status_color} from "./task_style.ts";
 import type {Column, Task} from "./tasks.ts";
 import * as tasks from "./tasks.ts";
 
@@ -160,9 +162,14 @@ export function Kanban({
                             key={column.id}
                             className={`moi-kanban-column${index === current_column ? " current" : ""}`}
                             aria-label={column.name}
+                            style={
+                                {"--status": status_color(column)} as CSSProperties
+                            }
                         >
                             <header className="moi-kanban-head">
-                                <h3>{column.name}</h3>
+                                <h3>
+                                    <StatusPill status={column} />
+                                </h3>
                                 <span
                                     className={`moi-kanban-count${over_limit ? " over" : ""}`}
                                 >

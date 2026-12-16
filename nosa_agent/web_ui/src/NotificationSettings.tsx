@@ -21,9 +21,15 @@ const LEVELS: {value: NotificationLevel; label: string; hint: string}[] = [
     },
 ];
 
-/** Chooses which task changes Trợ lý sums up in direct messages (E2-T18). */
-export function NotificationSettings() {
-    const [open, set_open] = useState(false);
+/** Chooses which task changes Trợ lý sums up in direct messages (E2-T18).
+ * The rail's settings menu opens it too, so its parent keeps `open`. */
+export function NotificationSettings({
+    open,
+    set_open,
+}: {
+    open: boolean;
+    set_open: (open: boolean) => void;
+}) {
     const [level, set_level] = useState<NotificationLevel | null>(null);
     const [status, set_status] = useState("");
     const container = useRef<HTMLDivElement>(null);
@@ -53,7 +59,7 @@ export function NotificationSettings() {
             window.removeEventListener("keydown", on_key);
             window.removeEventListener("mousedown", on_click);
         };
-    }, [open]);
+    }, [open, set_open]);
 
     async function choose(value: NotificationLevel): Promise<void> {
         const previous = level;

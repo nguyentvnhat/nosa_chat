@@ -1,6 +1,9 @@
 # Image running the agent in production, next to docker-zulip.
 #
-#   docker build -t nosa-agent nosa_agent
+#   docker build --build-context web=web/src -t nosa-agent nosa_agent
+#
+# The web UI imports the settings menu and the task styles from the chat
+# app's web/src/moi/, which the "web" build context provides.
 #   docker run --env-file agent.env nosa-agent migrate|run|web
 #
 # The web command needs NOSA_VIEC_HOST=0.0.0.0 to be reachable through
@@ -8,9 +11,12 @@
 
 FROM node:24-slim AS web_ui
 RUN npm install -g pnpm@12.16.1
-WORKDIR /web_ui
+# At the same depth as in the repository, for the imports from web/src.
+WORKDIR /repo/nosa_agent/web_ui
 COPY web_ui/package.json web_ui/pnpm-lock.yaml web_ui/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
+COPY --from=web internal_url.ts /repo/web/src/
+COPY --from=web moi/ /repo/web/src/moi/
 COPY web_ui/ ./
 RUN pnpm build
 
@@ -28,7 +34,7 @@ COPY src/ src/
 COPY scripts/ scripts/
 RUN uv sync --frozen --no-dev
 # The package finds the built UI at web_ui/dist next to src/.
-COPY --from=web_ui /web_ui/dist web_ui/dist
+COPY --from=web_ui /repo/nosa_agent/web_ui/dist web_ui/dist
 USER nobody
 ENTRYPOINT ["python", "-m", "nosa_agent"]
 CMD ["run"]

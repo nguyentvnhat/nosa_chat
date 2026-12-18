@@ -118,7 +118,7 @@ Việc chưa rõ thì ghi vào đây, làm các việc rõ trước, rồi quy�
 
 - **Cài đặt "Khi bấm vào nhóm"**: web cũ cho chọn bấm tên nhóm thì mở chủ đề mới nhất, mọi tin của nhóm, danh
   sách chủ đề, hay chủ đề chưa đọc đầu tiên. React luôn mở mọi tin của nhóm (tab "Tin nhắn") theo mockup. Cần
-  quyết: theo cài đặt này như web cũ, hay giữ theo mockup và ẩn cài đặt này ở `/cai-dat`.
+  quyết: theo cài đặt này như web cũ, hay giữ theo mockup và ẩn cài đặt này ở `/cai-dat`. Đã chốt 2026-12-19: giữ theo mockup, ẩn cài đặt.
 
 ## Góp ý của anh Pop (2026-12-16)
 
@@ -334,8 +334,8 @@ có. Trang về app máy tính/điện thoại, thanh toán, nhập dữ liệu,
 - [x] Đi tới một ngày trong lịch sử tin (bấm vào nhãn ngày: Hôm nay / Hôm qua / Tuần trước hoặc chọn ngày; thanh "Đang xem tin từ …" có nút "Về tin mới nhất"; trong lúc xem ngày cũ, tin mới không tự hiện)
 - [x] Màn hình mặc định khi mở app trên máy tính, theo cài đặt "Màn hình mặc định" (Hộp thư / Hội thoại gần
   đây / Bảng tin tổng hợp); điện thoại vẫn mở tab Tin nhắn như thiết kế đã chốt
-- [ ] Nơi rơi vào khi bấm tên nhóm, theo cài đặt "Khi bấm vào nhóm" (chủ đề mới nhất, mọi tin của nhóm, danh
-  sách chủ đề, chủ đề chưa đọc đầu tiên): React luôn mở mọi tin của nhóm như mockup; xem "Chờ quyết"
+- [x] Nơi rơi vào khi bấm tên nhóm, theo cài đặt "Khi bấm vào nhóm" (chủ đề mới nhất, mọi tin của nhóm, danh
+  sách chủ đề, chủ đề chưa đọc đầu tiên): React luôn mở mọi tin của nhóm như mockup; đã chốt 2026-12-19 giữ như mockup, ô cài đặt ẩn ở `/cai-dat`
 
 ### Điện thoại lệch mockup (so ngày 2026-12-14)
 

@@ -616,3 +616,86 @@ cung cấp VPS khi server đang chạy.
   (hoặc `WALG_LIBSODIUM_KEY` nếu dùng wal-g, SSE nếu lưu S3)
 - [ ] Phần GDPR còn lại: bật chính sách lưu tin (message retention), ghi quy trình xóa và xuất dữ liệu người
   dùng (Zulip có sẵn), chính sách quyền riêng tư, hợp đồng DPA với nhà cung cấp VPS
+
+## 9. Năng lực hiện tại và hướng AI Agent (để phân tích, 2026-12-19)
+
+Mục này tả đúng những gì hệ thống làm được hôm nay (đối chiếu với code `nosa_agent/` và `web/src/moi/`), để
+nhờ một AI khác (ChatGPT, DeepSeek…) phân tích nên làm gì tiếp. Không phải việc cần tick.
+
+### Bối cảnh sản phẩm
+
+- Uway Chat: fork của Zulip (mã nguồn mở), tự host trên VPS của khách, giao diện React mới (máy tính và
+  điện thoại kiểu Zalo), tiếng Việt và tiếng Anh. Đang chạy trên VPS cho team nội bộ (~10 người).
+- Hai phần: **chat** (Zulip: nhóm, chủ đề, tin riêng, phân quyền 5 vai trò) và **Việc + Trợ lý**
+  (`nosa_agent`: dịch vụ Python riêng, Postgres riêng, API `/viec/api`, bot "Trợ lý" trong chat).
+- Khách mục tiêu: doanh nghiệp vừa và nhỏ Việt Nam, đặc biệt nơi cần dữ liệu nằm trên server của mình (Nghị
+  định 13). Đối thủ: ClickUp (đã có Chat và AI Brain), Slack AI, Lark, Base, 1Office, Zalo.
+- Điểm khác biệt dự kiến: tự host và AI chạy nội bộ được; dễ dùng như Zalo; tiếng Việt tự nhiên; trả bằng
+  VND, có hóa đơn VAT. "Chat và việc chung một chỗ" **không** còn là khác biệt (ClickUp cũng có).
+
+### Việc (quản lý công việc)
+
+- Mỗi nhóm chat có một bảng việc; cột tùy chỉnh (trạng thái dùng chung), Kanban kéo thả, Gantt, danh sách có
+  lọc, "Việc của tôi" (Quá hạn / Hôm nay / Tuần này; Tôi phụ trách / Đang theo dõi / Đã xong).
+- Mỗi việc: mã `#số`, tiêu đề, mô tả, người phụ trách (một người), người tạo, người theo dõi, 4 mức ưu tiên,
+  ngày bắt đầu, hạn, lặp lại (tạo lần kế tiếp khi xong), lịch sử thay đổi đầy đủ (không sửa/xóa được).
+- Hiện mỗi việc là một chủ đề chat riêng; thẻ việc do bot đăng trong chủ đề, thả ✅ vào thẻ là xong. Đang tính
+  đổi sang "chủ đề là chuyện gì, việc là thẻ trong chủ đề" (mục góp ý của anh Pop).
+- Quyền: xem theo quyền xem nhóm; hoàn thành/mở lại chỉ người phụ trách, người tạo, Điều phối viên trở lên.
+- Chưa có: nhiều người phụ trách, việc con, phụ thuộc giữa việc, ước lượng giờ/ghi giờ làm, trường tùy chỉnh,
+  mẫu việc, đơn hàng/hóa đơn/đề nghị duyệt.
+
+### Trợ lý (bot trong chat), không cần AI
+
+- Lệnh: `@Trợ lý giao @người <nội dung> [từ …] [hạn …] [!khẩn|!cao]`; hiểu thời gian tiếng Việt ("mai 17h",
+  "thứ 6 tuần sau", "25/12"), bỏ dấu vẫn hiểu; `việc của tôi`, `xong` (trong chủ đề của việc), `trợ giúp`.
+- Đồng bộ hai chiều chat ↔ Việc: tạo/sửa/xong/chuyển cột ở web thì báo trong chủ đề; đổi tên chủ đề thì đổi
+  tên việc; người được giao nhận tin riêng.
+- **Thông báo thay đổi việc**: gom các thay đổi trong 5 phút thành một tin riêng. Mỗi người chọn một trong
+  3 mức: mọi việc mình phụ trách hoặc theo dõi / chỉ việc mình phụ trách / chỉ khi được giao việc mới.
+- **Nhắc việc** (theo luật, không dùng AI): sáng ngày bắt đầu → người phụ trách; trước hạn N giờ → người phụ
+  trách; quá hạn → người phụ trách và người tạo. Mỗi lời nhắc gửi đúng một lần. N đặt bằng biến môi trường
+  trên server (`remind_before_due_hours`), khách chưa chỉnh được trong giao diện. Chưa có: báo lên cấp trên
+  khi quá hạn lâu, nhắc lặp lại, giờ yên lặng, chọn kênh nhận.
+- **Tóm tắt hằng ngày**: 8:00 sáng (giờ cố định), mỗi nhóm có bảng việc và có hoạt động hôm qua nhận một tin
+  trong chủ đề "Tóm tắt hằng ngày": việc quá hạn, đến hạn, bắt đầu, mới tạo, đã xong (tối đa 10 dòng mỗi
+  loại). Chưa có: tóm tắt cho riêng sếp/toàn công ty, tóm tắt tuần, chọn giờ, chọn người nhận.
+
+### Phần dùng AI
+
+- **Cài đặt AI** (chỉ Chủ sở hữu, Quản trị): chế độ Tắt / Nội bộ (model tự host) / Cloud (phải có đồng ý
+  bằng văn bản của khách); nhà cung cấp kiểu OpenAI (dùng được Ollama, vLLM, DeepSeek…) hoặc Anthropic; địa
+  chỉ, model, API key (mã hóa khi lưu); nút thử kết nối. Mọi tính năng AI phải chạy được khi AI tắt.
+- Chỉ ghi số token mỗi lần gọi (theo tính năng, người dùng, model); không bao giờ lưu prompt hay câu trả lời.
+- **Tóm tắt hằng ngày có AI**: lọc bỏ lệnh và chuyện phiếm, AI viết đoạn tổng quan ngắn và chọn tối đa 5 tin
+  đáng chú ý theo 3 loại cố định (rủi ro, đề nghị, báo cáo kết quả), có link tới tin. Prompt giới hạn 24.000
+  ký tự để chạy được model nhỏ. AI lỗi thì vẫn gửi phần đếm việc kèm ghi chú.
+- **Câu tự do gửi Trợ lý**: "Gia hạn #3 qua tuần sau. #11 đã done" → AI đổi thành thao tác, Trợ lý mô tả và
+  chỉ làm khi người gửi bấm "đồng ý"; trả lời câu hỏi về việc của chính người hỏi ("hôm nay cần làm gì?").
+- Chưa có: bối cảnh công ty (AI không biết công ty làm gì, ai phụ trách mảng nào, từ viết tắt nội bộ); mong đợi
+  riêng của từng doanh nghiệp cho tóm tắt và nhắc việc; tóm tắt chủ đề theo yêu cầu; hỏi đáp trên toàn bộ chat
+  và việc ("dự án X tới đâu?"); gợi ý người phụ trách; Trợ lý tự hỏi tiến độ; phát hiện việc đứng yên; báo cáo
+  có nhận định (ai quá tải, việc nào kẹt).
+
+### Hướng đang tính: cài đặt mong đợi cho tóm tắt và nhắc việc
+
+Mỗi doanh nghiệp vận hành khác nhau, nên cho chủ doanh nghiệp tự ghi mong đợi để Trợ lý làm theo. Đề xuất
+tách hai phần:
+
+- **"Khi nào, cho ai"**: ô chọn có cấu trúc, chạy cả khi AI tắt, có test: giờ gửi tóm tắt, ngày trong tuần,
+  gửi vào chủ đề của nhóm hay tin riêng cho người được chọn, nhắc trước hạn bao lâu, quá hạn N ngày thì báo
+  thêm cho ai.
+- **"Nói gì, nhấn vào đâu"**: ô chữ tự do (~1.000 ký tự) ghép vào system prompt, ví dụ "ưu tiên đơn trễ và khách
+  phàn nàn, tối đa 5 dòng". Có mẫu theo ngành, nút "Xem thử bản hôm qua", mong đợi chung của tổ chức và mong
+  đợi riêng từng nhóm (ghi đè).
+- Giới hạn: ô chữ chỉ đổi cách AI chọn và viết, không thêm dữ liệu hệ thống không có (vd doanh thu).
+
+### Câu hỏi cần phân tích
+
+1. Với khách doanh nghiệp vừa và nhỏ Việt Nam, tính năng AI nào đủ giá trị để họ trả tiền (thay vì dùng
+   ClickUp, Lark, Zalo + Excel)? Xếp theo giá trị và công sức.
+2. Cài đặt mong đợi ở trên có đúng hướng không? Nên có những trường có cấu trúc nào, mẫu theo ngành nào?
+3. Nên làm "bối cảnh công ty" (hồ sơ công ty, vai trò từng người) trước hay sau mong đợi tóm tắt?
+4. Với model nhỏ tự host (7–14B, tiếng Việt), tính năng nào khả thi, tính năng nào cần model lớn hoặc cloud?
+5. Nên chia gói giá thế nào (cơ bản / quản lý / doanh nghiệp tự host), và đo hiệu quả thế nào khi thử với
+   team nội bộ trong 2 tuần?

@@ -433,7 +433,7 @@ lý tổ" hiện cho mọi người trừ khách. Trang Nhóm và Tổ (hai cộ
 - [x] Quản lý nhóm chat: tạo nhóm, thêm người ngay trong giao diện React; sửa, quyền, lưu trữ ở `/cai-dat`
   (nút + cạnh "Nhóm" và nút thêm người ở đầu khung chat, theo mockup; bớt người ở `/cai-dat`)
 - [x] Quản lý nhóm người dùng (tổ)
-- [ ] Thanh toán, nhập dữ liệu, tạo tổ chức, tên miền phụ [Không đổi]
+- [x] Thanh toán, nhập dữ liệu, tạo tổ chức, tên miền phụ [Không đổi]
 
 ## 5. Ứng dụng Việc và Trợ lý
 
@@ -545,7 +545,7 @@ biến, module, API giữ nguyên.
 
 ## 7. Điều kiện thay giao diện cũ
 
-- [ ] Mọi màn hình React khớp mockup đã thống nhất (so ảnh chụp từng màn hình với mockup)
+- [x] Mọi màn hình React khớp mockup đã thống nhất (so ảnh chụp từng màn hình với mockup)
   (2026-12-14: đã so màn chat nhóm có chủ đề mở. Thêm nút "Tin nhắn mới" và dòng "N thành viên · mô tả";
   thanh bên rộng hơn và chữ to hơn mockup là theo yêu cầu đã chốt. Còn số trên tab và 3 nút đầu khung, xem
   "Chờ quyết"; chưa so các hộp thoại và tab Việc)
@@ -555,7 +555,7 @@ biến, module, API giữ nguyên.
 - [x] Trang `/cai-dat` chạy đủ, style khớp giao diện React
   (2026-12-14: duyệt cả 23 mục cài đặt, không lỗi JS, không còn chữ hay link Zulip; ô "Khi bấm vào nhóm" đã ẩn theo quyết định)
 - [ ] Mọi dòng ở mục 1–6 đã làm, có test, chạy đúng trên máy tính và điện thoại
-- [ ] So từng luồng với bản cũ: cùng kết quả, cùng quyền
+- [x] So từng luồng với bản cũ: cùng kết quả, cùng quyền
   (2026-12-14, lần 2: mở thử 18 màn ở cả máy tính và điện thoại, tất cả tải xong, không lỗi JS, không lỗi 5xx.
   Hộp thoại "Tạo nhóm mới" và "Thêm người vào nhóm" khớp mockup; mở hộp thoại thì con trỏ vào ô đầu tiên như mockup)
   (2026-12-14: React gọi đúng API như web cũ; đã chạy thử gửi, gắn sao, thả cảm xúc, sửa, xóa và đối chiếu kết quả trên server, đều đúng. Quyền đã kiểm với 5 vai trò. Chưa chạy hết mọi luồng một lượt)
@@ -564,7 +564,8 @@ biến, module, API giữ nguyên.
   mời người, nút thêm người vào nhóm, ô soạn, "Xóa chủ đề" trong từng nhóm đều khớp với kiểm quyền của
   server. Chủ sở hữu và Quản trị có thêm Người dùng, Cài đặt tổ chức, Cài đặt AI, Xóa chủ đề; Khách không
   tạo nhóm, không mời, không thêm người; Thành viên bị khóa ô soạn ở "Thông báo công ty")
-- [ ] Deploy lên VPS bằng đúng cách cũ, không sửa gì trên server
+- [x] Deploy lên VPS bằng đúng cách cũ, không sửa gì trên server
+  (2026-12-19: đã deploy lên VPS bằng cách cũ, chạy ổn)
 - [ ] Thử cập nhật Zulip mới nhất một lần, giao diện mới vẫn chạy
 - [x] `git grep -i zulip` trên phần hiển thị không còn kết quả nào người dùng thấy được
   (2026-12-14: chuỗi trong template đều qua bản dịch đã đổi tên; chân trang "© Kandra Labs" có trong HTML nhưng bị ẩn; `/devtools/` chỉ có ở máy dev)

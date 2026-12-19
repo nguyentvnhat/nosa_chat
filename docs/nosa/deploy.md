@@ -1,6 +1,7 @@
 # Cập nhật bản mới lên VPS
 
-Checklist để tự đưa một bản Uway Chat mới lên VPS đang chạy. Hiện chỉ áp dụng
+Checklist để tự đưa một bản Uway Chat mới lên VPS đang chạy, và cài VPS mới
+(xem cuối trang). Hiện chỉ áp dụng
 cho phần chat (Zulip). Phần `nosa_agent` (bot Trợ lý, từ E1) sẽ được bổ sung khi
 cài lên VPS lần đầu.
 
@@ -121,6 +122,47 @@ Các lệnh chạy trong `/opt/zulip/docker-zulip`.
 - Luôn dùng tag là mã commit, không dùng `latest`, để biết VPS đang chạy code
   nào và quay lại được.
 - Dọn bớt bản sao lưu cũ trong `/opt/zulip/backups/` để không đầy ổ đĩa.
-- Cài lần đầu (DNS, Apache, certbot, `.env`, tạo tổ chức) chưa được ghi ở đây;
-  E8-T01 sẽ viết thành bộ cài cho khách mới. Cài đặt tổ chức sau khi tạo:
-  `docs/nosa/org-setup.md`.
+- Cài đặt tổ chức sau khi tạo: `docs/nosa/org-setup.md`.
+
+## Nhiều VPS
+
+Mọi VPS chạy cùng image; chỉ khác domain, mật khẩu và dữ liệu. Danh sách VPS
+nằm trong `tools/nosa/vps.tsv`, nhật ký phiên bản trong `docs/nosa/vps-log.md`.
+
+```bash
+tools/nosa/vps.sh all status       # bản đang chạy trên từng VPS
+tools/nosa/vps.sh trivo release    # cập nhật một VPS (rồi commit vps-log.md)
+tools/nosa/vps.sh trivo rollback
+tools/nosa/vps.sh trivo restart
+tools/nosa/vps.sh trivo logs
+```
+
+## Cài VPS mới
+
+Cần VPS Ubuntu 22.04/24.04 trống, từ 4 GB RAM, và bản ghi DNS `A` của domain
+trỏ về IP của VPS.
+
+1. Cài chat. Cuối cùng script in link tạo tổ chức; mở link và tạo tổ chức.
+
+   ```bash
+   scp tools/nosa/install-new.sh root@<ip>:/tmp/
+   ssh -t root@<ip> bash /tmp/install-new.sh <domain> <email-admin>
+   ```
+
+2. Chạy lại đúng lệnh trên để cài bot Trợ lý, Agent và `/viec/`.
+
+3. Email qua Google Workspace: tạo app password cho tài khoản gửi
+   (https://myaccount.google.com/apppasswords), rồi chạy script và dán mã khi
+   được hỏi. Không gửi mã cho ai.
+
+   ```bash
+   scp tools/nosa/set-email.sh root@<ip>:/tmp/
+   ssh -t root@<ip> bash /tmp/set-email.sh <tài-khoản-gửi> <email-nhận-thử>
+   ```
+
+4. Thêm một dòng vào `tools/nosa/vps.tsv` và một dòng `install` vào
+   `docs/nosa/vps-log.md`, rồi commit.
+
+Đổi mật khẩu trong `.env` sau lần cài đầu không có tác dụng: container chỉ chép
+`.env` vào `/data/zulip-secrets.conf` khi khởi động lần đầu. `set-email.sh` đã
+tự sửa file đó; mật khẩu khác thì phải sửa tay.

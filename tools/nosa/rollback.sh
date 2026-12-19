@@ -25,8 +25,9 @@ sed -i "s|^    image: \".*\"$|    image: \"$OLD\"|" compose.override.yaml
 docker compose stop zulip
 docker compose run --rm --no-deps -T -v /opt/zulip/backups:/backup zulip \
     tar xzf "/backup/$(basename "$BACKUP")" -C /data
-DUMP=$(docker compose run --rm --no-deps -T --entrypoint sh zulip \
-    -c 'ls -1t /data/backups/ | grep -m1 "^backup-"')
+# The newest dump in the release archive, not in /data: nightly backups
+# made after the release leave newer, already migrated dumps there.
+DUMP=$(tar tzf "$BACKUP" | sed -n 's|^\./backups/\(backup-.*\)$|\1|p' | sort | tail -1)
 docker compose run --rm zulip app:restore "$DUMP"
 docker compose up -d --wait zulip
 echo "Rolled back to $OLD"

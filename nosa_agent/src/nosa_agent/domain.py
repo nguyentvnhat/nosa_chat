@@ -213,6 +213,29 @@ class ChannelDay:
 
 
 @dataclass(frozen=True)
+class OpenTask:
+    """An active task, with its column's status and when someone last touched it."""
+
+    task: TaskSnapshot
+    # A StatusKind's value.
+    kind: str
+    # The latest of its creation, its last move to another column and
+    # the last message in its topic.
+    last_activity_at: datetime
+
+
+@dataclass(frozen=True)
+class BoardWeek:
+    """A board's tasks for the weekly report."""
+
+    # Done in [week_start, now].
+    done: list[TaskSnapshot]
+    # How many were done in the week before.
+    done_week_before: int
+    open: list[OpenTask]
+
+
+@dataclass(frozen=True)
 class DatedTask:
     """An open task's dates and the people to remind about them (E3)."""
 
@@ -731,6 +754,65 @@ class TaskService:
                 ),
             ),
         )
+
+    def board_week(self, actor_id: int, board_id: int, week_start: datetime) -> BoardWeek:
+        """The board's tasks for its weekly report, which only moderators see.
+
+        Open tasks are the active ones, the same tasks the board shows
+        outside its done column.
+        """
+        self.require_board_view(actor_id, board_id)
+        if not self.access.is_moderator(actor_id):
+            raise PermissionDeniedError(f"User {actor_id} cannot see weekly reports")
+        done = [
+            TaskSnapshot(**row._asdict())
+            for row in self.connection.execute(
+                select(*_SNAPSHOT_COLUMNS)
+                .where(
+                    Task.board_id == board_id,
+                    Task.status == TaskStatus.DONE.value,
+                    Task.done_at >= week_start,
+                )
+                .order_by(Task.done_at.desc(), Task.id)
+            )
+        ]
+        done_week_before = self.connection.execute(
+            select(func.count()).where(
+                Task.board_id == board_id,
+                Task.status == TaskStatus.DONE.value,
+                Task.done_at >= week_start - timedelta(weeks=1),
+                Task.done_at < week_start,
+            )
+        ).scalar_one()
+        last_move = (
+            select(TaskEvent.task_id, func.max(TaskEvent.created_at).label("at"))
+            .where(TaskEvent.field == "column_id")
+            .group_by(TaskEvent.task_id)
+            .subquery()
+        )
+        rows = self.connection.execute(
+            select(
+                *_SNAPSHOT_COLUMNS,
+                Status.kind.label("column_kind"),
+                func.greatest(
+                    Task.created_at,
+                    func.coalesce(last_move.c.at, Task.created_at),
+                    func.coalesce(Task.last_comment_at, Task.created_at),
+                ).label("last_activity_at"),
+            )
+            .join(BoardColumn, BoardColumn.id == Task.column_id)
+            .join(Status, Status.id == BoardColumn.status_id)
+            .outerjoin(last_move, last_move.c.task_id == Task.id)
+            .where(Task.board_id == board_id, Task.status == TaskStatus.ACTIVE.value)
+            .order_by(Task.id)
+        ).all()
+        open_tasks = []
+        for row in rows:
+            fields = row._asdict()
+            kind = fields.pop("column_kind")
+            last_activity_at = fields.pop("last_activity_at")
+            open_tasks.append(OpenTask(TaskSnapshot(**fields), kind, last_activity_at))
+        return BoardWeek(done, done_week_before, open_tasks)
 
     def open_dated_task(self, task_id: int) -> DatedTask | None:
         """The task's dates, or None once it is no longer active."""

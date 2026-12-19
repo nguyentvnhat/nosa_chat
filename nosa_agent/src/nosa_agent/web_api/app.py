@@ -15,7 +15,7 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -23,10 +23,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import Connection
 from starlette.exceptions import HTTPException
 
+from nosa_agent import weekly_report
 from nosa_agent.access import ADMINISTRATOR_ROLE
 from nosa_agent.ai import AIError, AIMode, AIProviderKind, AIService, AISettings, AISettingsError
 from nosa_agent.chat_sync import ChatSync
@@ -63,6 +64,7 @@ from nosa_agent.web_api.auth import (
     ZulipSessionAuthenticator,
     check_csrf,
 )
+from nosa_agent.zulip_api import ZulipError
 
 API_PREFIX = "/viec/api"
 DEFAULT_PAGE_SIZE = 50
@@ -786,6 +788,102 @@ def reopen_task(
     return TaskOut.of(
         schedule(service.reopen_task(user.user_id, task_id, expected_version=body.expected_version))
     )
+
+
+class StaleTaskOut(BaseModel):
+    task: TaskOut
+    last_activity_at: datetime
+
+
+class PersonLoadOut(BaseModel):
+    # null for the tasks nobody is assigned.
+    assignee_zulip_id: int | None
+    open: int
+    # Each open task counts in one of these only.
+    overdue: int
+    started: int
+    not_started: int
+
+
+class WeeklyReportOut(BaseModel):
+    # Monday of this week, in Vietnam's time zone.
+    week_start: date
+    done: list[TaskOut]
+    done_week_before: int
+    overdue: list[TaskOut]
+    due_next_week: list[TaskOut]
+    stale: list[StaleTaskOut]
+    load: list[PersonLoadOut]
+    # The organization's, set by moderators and above.
+    overload_threshold: int
+
+    @classmethod
+    def of(cls, report: weekly_report.WeeklyReport) -> "WeeklyReportOut":
+        return cls(
+            week_start=report.week_start,
+            done=[TaskOut.of(task) for task in report.done],
+            done_week_before=report.done_week_before,
+            overdue=[TaskOut.of(task) for task in report.overdue],
+            due_next_week=[TaskOut.of(task) for task in report.due_next_week],
+            stale=[
+                StaleTaskOut(task=TaskOut.of(item.task), last_activity_at=item.last_activity_at)
+                for item in report.stale
+            ],
+            load=[
+                PersonLoadOut(
+                    assignee_zulip_id=load.assignee_zulip_id,
+                    open=load.open,
+                    overdue=load.overdue,
+                    started=load.started,
+                    not_started=load.not_started,
+                )
+                for load in report.load
+            ],
+            overload_threshold=report.overload_threshold,
+        )
+
+
+class ThresholdIn(BaseModel):
+    overload_threshold: Annotated[int, Field(ge=1, le=weekly_report.MAX_OVERLOAD_THRESHOLD)]
+
+
+def build_weekly_report(
+    service: TaskService, user: WebUser, board_id: int
+) -> weekly_report.WeeklyReport:
+    now = datetime.now(timezone.utc)
+    week = service.board_week(user.user_id, board_id, weekly_report.week_start(now))
+    return weekly_report.build_report(
+        week, now, weekly_report.overload_threshold(service.connection)
+    )
+
+
+@router.get("/boards/{board_id}/weekly-report")
+def get_weekly_report(board_id: int, user: User, service: Service) -> WeeklyReportOut:
+    """The board's weekly report; moderators and above only."""
+    return WeeklyReportOut.of(build_weekly_report(service, user, board_id))
+
+
+@router.post("/boards/{board_id}/weekly-report/send")
+def send_weekly_report(board_id: int, request: Request, user: User, service: Service) -> None:
+    """Posts the report in the channel's "Tóm tắt hằng ngày" topic."""
+    report = build_weekly_report(service, user, board_id)
+    info, _ = service.get_board(user.user_id, board_id)
+    chat = _services(request).chat
+    if chat is None or info.stream_id is None:
+        raise ApiError(400, "BAD_REQUEST", "This board has no channel to post in")
+    try:
+        chat.post_weekly_report(info.stream_id, report, datetime.now(timezone.utc))
+    except ZulipError as error:
+        raise ApiError(502, "CHAT_FAILED", error.code) from error
+
+
+@router.put("/settings/overload-threshold")
+def put_overload_threshold(body: ThresholdIn, user: User, service: Service) -> ThresholdIn:
+    """The number of open tasks above which the weekly report warns about a person."""
+    if not service.access.is_moderator(user.user_id):
+        raise ApiError(403, "FORBIDDEN", "Only moderators and above can change the threshold")
+    weekly_report.set_overload_threshold(service.connection, body.overload_threshold, user.user_id)
+    return body
 
 
 def create_app(

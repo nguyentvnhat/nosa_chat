@@ -152,6 +152,19 @@ TEXTS = {
         "summary_count_next_day": "{count} việc cần làm hôm nay",
         "summary_count_created": "{count} việc mới",
         "summary_count_done": "{count} việc xong",
+        "week_header": "📊 **Báo cáo tuần {start} - {end}**",
+        "week_counts": (
+            "{done} việc xong (tuần trước {before}) · {overdue} quá hạn"
+            " · {next_week} đến hạn tuần tới · {stale} việc đứng yên"
+        ),
+        "week_overloaded": "⚠️ **Quá tải** ({count})",
+        "week_overloaded_line": "{person}: {open} việc mở, ngưỡng {threshold}",
+        "week_stale": "⏸️ **Đứng yên quá 7 ngày** ({count})",
+        "week_idle": "đứng yên {days} ngày",
+        "week_overdue": "🔴 **Quá hạn** ({count})",
+        "week_next": "📅 **Đến hạn tuần tới** ({count})",
+        "week_load": "Việc mở theo người (ngưỡng {threshold})",
+        "week_load_overdue": "{count} quá hạn",
         "summary_ai_system": (
             "Bạn lọc trao đổi hôm qua của một nhóm chat công việc cho bản tin sáng. "
             "Chỉ trả lời JSON, không thêm chữ nào khác: "
@@ -313,6 +326,19 @@ TEXTS = {
         "summary_count_next_day": "{count} due today",
         "summary_count_created": "{count} new",
         "summary_count_done": "{count} done",
+        "week_header": "📊 **Weekly report {start} - {end}**",
+        "week_counts": (
+            "{done} done (last week {before}) · {overdue} overdue"
+            " · {next_week} due next week · {stale} stale"
+        ),
+        "week_overloaded": "⚠️ **Overloaded** ({count})",
+        "week_overloaded_line": "{person}: {open} open tasks, threshold {threshold}",
+        "week_stale": "⏸️ **Untouched for over 7 days** ({count})",
+        "week_idle": "untouched for {days} days",
+        "week_overdue": "🔴 **Overdue** ({count})",
+        "week_next": "📅 **Due next week** ({count})",
+        "week_load": "Open tasks by person (threshold {threshold})",
+        "week_load_overdue": "{count} overdue",
         "summary_ai_system": (
             "You filter yesterday's conversation in a work chat channel for a morning "
             "summary. Answer with JSON only, no other text: "

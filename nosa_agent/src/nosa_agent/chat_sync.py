@@ -19,7 +19,9 @@ is already saved.
 import logging
 import time
 from collections.abc import Callable
+from datetime import datetime
 
+from nosa_agent import messages, weekly_report
 from nosa_agent.bot import Bot
 from nosa_agent.domain import TaskService, TaskSnapshot, task_topic_name
 from nosa_agent.zulip_api import ZulipClient, ZulipError
@@ -67,6 +69,21 @@ class ChatSync:
                     self.bot.client.rename_topic(after.card_message_id, topic)
         except ZulipError as error:
             logger.warning("Could not tell chat about task #%d: %s", after.number, error.code)
+
+    def post_weekly_report(
+        self, stream_id: int, report: weekly_report.WeeklyReport, now: datetime
+    ) -> None:
+        """Posts the report beside the daily summaries; raises ZulipError on failure."""
+        language = self.bot.language()
+        names = {
+            int(user["user_id"]): str(user["full_name"]) for user in self.bot.client.get_users()
+        }
+        content = weekly_report.render(
+            language, report, now, stream_id, self.bot.stream_name(stream_id), names
+        )
+        self.bot.client.send_stream_message(
+            stream_id, messages.text(language, "summary_topic"), content
+        )
 
 
 class RealmLanguage:

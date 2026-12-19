@@ -17,6 +17,7 @@ from nosa_agent.domain import TaskService, TaskSnapshot
 from nosa_agent.events import TaskChange, TaskChangeHub
 from nosa_agent.web_api.app import API_PREFIX, PersonOut, create_app, server_sent_events
 from nosa_agent.web_api.auth import ZulipSessionAuthenticator
+from nosa_agent.weekly_report import WeeklyReport
 
 SITE = "http://zulip.test"
 STREAM = 10
@@ -788,3 +789,40 @@ def test_recurring_task(client: TestClient, service: TaskService) -> None:
         headers=headers,
     ).json()
     assert stopped["recurrence_rule"] is None
+
+
+class ReportingChat:
+    def __init__(self) -> None:
+        self.posted: list[tuple[int, int]] = []
+
+    def post_weekly_report(self, stream_id: int, report: WeeklyReport, now: datetime) -> None:
+        self.posted.append((stream_id, sum(person.open for person in report.load)))
+
+
+def test_weekly_report_is_for_moderators(client: TestClient, service: TaskService) -> None:
+    board_id = make_task(service, STREAM).board_id
+    chat = ReportingChat()
+    assert isinstance(client.app, FastAPI)
+    client.app.state.services = dataclasses.replace(client.app.state.services, chat=chat)
+    log_in(client)
+    assert client.get(f"{API_PREFIX}/boards/{board_id}/weekly-report").status_code == 403
+    assert post(client, f"/boards/{board_id}/weekly-report/send", {}).status_code == 403
+    threshold = {"overload_threshold": 3}
+    response = client.put(
+        f"{API_PREFIX}/settings/overload-threshold", json=threshold, headers={"X-CSRFToken": CSRF}
+    )
+    assert response.status_code == 403
+    assert chat.posted == []
+
+    log_in(client, "moderator-session")
+    response = client.put(
+        f"{API_PREFIX}/settings/overload-threshold", json=threshold, headers={"X-CSRFToken": CSRF}
+    )
+    assert response.status_code == 200
+    report = client.get(f"{API_PREFIX}/boards/{board_id}/weekly-report").json()
+    assert report["overload_threshold"] == 3
+    assert report["load"] == [
+        {"assignee_zulip_id": BOB, "open": 1, "overdue": 0, "started": 0, "not_started": 1}
+    ]
+    assert post(client, f"/boards/{board_id}/weekly-report/send", {}).status_code == 200
+    assert chat.posted == [(STREAM, 1)]

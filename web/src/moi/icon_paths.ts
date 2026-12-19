@@ -45,6 +45,7 @@ export const paths = {
     check: "M20 6 9 17l-5-5",
     kanban: "M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z",
     gantt: "M4 6h9M8 12h10M6 18h7",
+    report: "M4 4v16h16M8 16v-4M12 16V8M16 16v-6",
     plus: "M12 5v14M5 12h14",
     tools: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6",
     snippet: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 8h10M7 12h6",

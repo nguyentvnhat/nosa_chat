@@ -5104,3 +5104,468 @@ button.moi-edited {
     font-size: 15px;
     font-weight: 600;
 }
+
+/* The board's weekly report ("Tuần này"), for moderators and above. */
+.moi-week {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    padding: 10px 20px 24px;
+    overflow-y: auto;
+}
+
+.moi-week-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.moi-week-range {
+    color: var(--moi-muted);
+    font-weight: 600;
+}
+
+#moi-root .moi-week-send {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 16px;
+    font-weight: 600;
+    box-shadow: 0 6px 16px hsl(153deg 38% 18% / 25%);
+}
+
+.moi-week-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.moi-week-stat,
+.moi-week-card {
+    border: 1px solid var(--moi-border);
+    border-radius: 14px;
+    background-color: var(--moi-surface);
+    box-shadow:
+        var(--moi-shadow),
+        0 8px 24px hsl(220deg 40% 20% / 4%);
+}
+
+.moi-week-stat {
+    --tone: var(--moi-brand);
+    --tone-bg: var(--moi-brand-subtle);
+
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-top: 3px solid var(--tone);
+
+    &.done {
+        --tone: var(--moi-green-fg);
+        --tone-bg: var(--moi-green-bg);
+    }
+
+    &.late {
+        --tone: var(--moi-red);
+        --tone-bg: hsl(4deg 90% 95%);
+    }
+
+    &.next {
+        --tone: var(--moi-blue-fg);
+        --tone-bg: var(--moi-blue-bg);
+    }
+
+    &.stale {
+        --tone: var(--moi-amber-fg);
+        --tone-bg: var(--moi-amber-bg);
+    }
+}
+
+.moi-week-stat-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--moi-muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.moi-week-stat-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background-color: var(--tone-bg);
+    color: var(--tone);
+}
+
+.moi-week-stat-value {
+    font-size: 32px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.moi-week-stat-note {
+    color: var(--moi-muted);
+    font-size: 12px;
+}
+
+.moi-week-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+}
+
+.moi-week-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 18px;
+}
+
+.moi-week-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+
+    & h3 {
+        flex: 1;
+        margin: 0;
+        font-size: inherit;
+    }
+}
+
+.moi-week-count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+
+    &.stale {
+        background-color: var(--moi-amber-bg);
+        color: var(--moi-amber-fg);
+    }
+
+    &.late {
+        background-color: hsl(4deg 90% 95%);
+        color: hsl(4deg 75% 40%);
+    }
+}
+
+.moi-week-none {
+    margin: 0;
+    color: var(--moi-muted);
+}
+
+.moi-week-stale {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li + li {
+        border-top: 1px solid var(--moi-border);
+    }
+
+    & a {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto auto;
+        gap: 6px 12px;
+        align-items: center;
+        padding: 10px 4px;
+        border-radius: 8px;
+
+        &:hover {
+            background-color: var(--moi-hover);
+        }
+    }
+}
+
+.moi-week-task {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    & .moi-task-code {
+        margin-right: 6px;
+    }
+}
+
+.moi-week-person {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.moi-week-nobody {
+    flex: none;
+    border: 1.5px dashed var(--moi-muted);
+    border-radius: 50%;
+
+    &.xs {
+        width: 24px;
+        height: 24px;
+    }
+
+    &.sm {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+.moi-week-idle {
+    justify-self: end;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background-color: var(--moi-amber-bg);
+    color: var(--moi-amber-fg);
+    font-weight: 700;
+    white-space: nowrap;
+
+    &.long {
+        background-color: hsl(4deg 90% 95%);
+        color: hsl(4deg 75% 40%);
+    }
+}
+
+.moi-week-threshold {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    color: var(--moi-muted);
+    font-size: 13px;
+    font-weight: 600;
+
+    & input {
+        width: 64px;
+        padding: 4px 8px;
+        border: 1px solid var(--moi-border);
+        border-radius: 8px;
+        background-color: var(--moi-surface);
+        color: var(--moi-fg);
+        font: inherit;
+
+        &[aria-invalid="true"] {
+            border-color: var(--moi-red);
+        }
+    }
+}
+
+.moi-week-threshold-error {
+    flex-basis: 100%;
+    color: var(--moi-red);
+    font-weight: 400;
+    text-align: right;
+}
+
+.moi-week-alert {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid hsl(4deg 80% 85%);
+    border-radius: 10px;
+    background-color: hsl(4deg 90% 96%);
+    color: hsl(4deg 75% 32%);
+    font-size: 13px;
+
+    & .moi-icon {
+        margin-top: 1px;
+    }
+}
+
+.moi-week-load {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px 8px;
+        align-items: center;
+    }
+
+    & li.over .moi-week-person {
+        font-weight: 700;
+    }
+
+    & li.over .moi-av {
+        box-shadow:
+            0 0 0 2px var(--moi-surface),
+            0 0 0 4px var(--moi-red);
+    }
+}
+
+.moi-week-load-count {
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+
+    .over & {
+        color: hsl(4deg 75% 40%);
+    }
+}
+
+.moi-week-load-bar {
+    position: relative;
+    display: flex;
+    grid-column: 1 / -1;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--moi-hover);
+    overflow: hidden;
+}
+
+.moi-week-load-bar,
+.moi-week-legend {
+    & .late {
+        --swatch: var(--moi-red);
+    }
+
+    & .started {
+        --swatch: var(--moi-brand);
+    }
+
+    & .not-started {
+        --swatch: hsl(150deg 25% 72%);
+    }
+
+    & .limit {
+        --swatch: var(--moi-fg);
+    }
+}
+
+.moi-week-load-bar > span {
+    background-color: var(--swatch);
+}
+
+.moi-week-load-limit {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background-color: var(--moi-fg);
+}
+
+.moi-week-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px dashed var(--moi-border);
+    color: var(--moi-muted);
+    font-size: 12px;
+
+    & span {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    & span::before {
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background-color: var(--swatch);
+        content: "";
+    }
+
+    & .limit::before {
+        width: 2px;
+        height: 10px;
+    }
+}
+
+.moi-week-late ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & a {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: baseline;
+        padding: 4px 12px;
+        border: 1px solid var(--moi-border);
+        border-radius: 999px;
+        background-color: var(--moi-bg);
+
+        &:hover {
+            background-color: var(--moi-hover);
+        }
+    }
+
+    & strong {
+        color: hsl(4deg 75% 40%);
+    }
+}
+
+@media (width < 1100px) {
+    .moi-week-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (width < 760px) {
+    .moi-week {
+        gap: 12px;
+        padding: 8px 12px 24px;
+    }
+
+    .moi-week-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .moi-week-stat-value {
+        font-size: 28px;
+    }
+
+    .moi-week-card {
+        padding: 12px 14px;
+    }
+
+    #moi-root .moi-week-send {
+        flex-basis: 100%;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    /* The task first, then who, its status and how long on a second line. */
+    .moi-week-stale a {
+        display: flex;
+        flex-wrap: wrap;
+
+        & .moi-week-task {
+            flex-basis: 100%;
+        }
+
+        & .moi-week-idle {
+            margin-left: auto;
+        }
+    }
+}

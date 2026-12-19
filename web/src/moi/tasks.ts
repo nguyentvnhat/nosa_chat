@@ -447,6 +447,42 @@ export async function find_channel_task(
     return (await get_board_tasks(board.id)).find((task) => task.number === number);
 }
 
+const weekly_report_schema = z.object({
+    // Monday of this week, as YYYY-MM-DD in Vietnam's time zone.
+    week_start: z.string(),
+    done: z.array(task_schema),
+    done_week_before: z.number(),
+    overdue: z.array(task_schema),
+    due_next_week: z.array(task_schema),
+    stale: z.array(z.object({task: task_schema, last_activity_at: z.string()})),
+    load: z.array(
+        z.object({
+            assignee_zulip_id: z.nullable(z.number()),
+            open: z.number(),
+            overdue: z.number(),
+            started: z.number(),
+            not_started: z.number(),
+        }),
+    ),
+    overload_threshold: z.number(),
+});
+
+export type WeeklyReport = z.infer<typeof weekly_report_schema>;
+
+// Only moderators and above may see a board's weekly report.
+export async function get_weekly_report(board_id: number): Promise<WeeklyReport> {
+    return weekly_report_schema.parse(await get_json(`/boards/${board_id}/weekly-report`));
+}
+
+// Posts the report in the channel's "Tóm tắt hằng ngày" topic.
+export async function send_weekly_report(board_id: number): Promise<void> {
+    await send_json("POST", `/boards/${board_id}/weekly-report/send`);
+}
+
+export async function set_overload_threshold(overload_threshold: number): Promise<void> {
+    await send_json("PUT", "/settings/overload-threshold", {overload_threshold});
+}
+
 export function is_done(task: Task): boolean {
     return task.status === "done";
 }

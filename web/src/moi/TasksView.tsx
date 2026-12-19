@@ -9,10 +9,12 @@ import {Icon} from "./Icon.tsx";
 import type {IconName} from "./Icon.tsx";
 import {Kanban} from "./Kanban.tsx";
 import {TaskCard} from "./TaskCard.tsx";
+import {WeeklyReport} from "./WeeklyReport.tsx";
 import {channel_name} from "./conversation.ts";
 import {useAppState} from "./hooks.ts";
 import type {MessageKey} from "./i18n.ts";
 import {t} from "./i18n.ts";
+import {is_moderator} from "./permissions.ts";
 import {useIsPhone} from "./phone.ts";
 import {route_hash} from "./route.ts";
 import {FILTER_LABELS, task_error_message} from "./task_labels.ts";
@@ -25,19 +27,22 @@ type Loaded =
     | {kind: "no_board"}
     | {kind: "board"; board: Board; columns: Column[]; tasks: Task[]};
 
-const MODES = ["list", "kanban", "gantt"] as const;
+// "week", the weekly report, is for moderators and above.
+const MODES = ["list", "kanban", "gantt", "week"] as const;
 type Mode = (typeof MODES)[number];
 
 const MODE_LABELS: Record<Mode, MessageKey> = {
     list: "tasks_mode_list",
     kanban: "tasks_mode_kanban",
     gantt: "tasks_mode_gantt",
+    week: "tasks_mode_week",
 };
 
 const MODE_ICONS: Record<Mode, IconName> = {
     list: "bulleted",
     kanban: "kanban",
     gantt: "gantt",
+    week: "report",
 };
 
 // Kept while moving between channels, like the Việc app's view.
@@ -49,7 +54,9 @@ export function TasksView({stream_id}: {stream_id: number}) {
     const state = useAppState();
     const [loaded, setLoaded] = useState<Loaded>({kind: "loading"});
     const [filter, setFilter] = useState<TaskFilter>("all");
-    const [mode, setMode] = useState<Mode>(last_mode);
+    const modes = MODES.filter((id) => id !== "week" || is_moderator(state));
+    const [chosen_mode, setMode] = useState<Mode>(last_mode);
+    const mode = modes.includes(chosen_mode) ? chosen_mode : "list";
     const [creating, setCreating] = useState(false);
     const [error, setError] = useState<string>();
     const channel = channel_name(state, stream_id);
@@ -187,7 +194,7 @@ export function TasksView({stream_id}: {stream_id: number}) {
             role="group"
             aria-label={t("tasks_mode")}
         >
-            {MODES.map((id) => (
+            {modes.map((id) => (
                 <button
                     key={id}
                     type="button"
@@ -232,6 +239,7 @@ export function TasksView({stream_id}: {stream_id: number}) {
             )}
             {loaded.kind === "board" && (
                 <div className="moi-tasks-tools">
+                    {mode !== "week" && (
                     <div className="moi-topic-filters" role="group">
                         {tasks.TASK_FILTERS.map((id) => (
                             <button
@@ -250,8 +258,9 @@ export function TasksView({stream_id}: {stream_id: number}) {
                             </button>
                         ))}
                     </div>
+                    )}
                     {!is_phone && mode_switch(false)}
-                    {!loaded.board.archived && (
+                    {!loaded.board.archived && mode !== "week" && (
                         <button
                             type="button"
                             className="moi-compose-notice-button primary moi-new-task"
@@ -332,6 +341,14 @@ export function TasksView({stream_id}: {stream_id: number}) {
                         task_href={task_href}
                     />
                 )}
+            {loaded.kind === "board" && mode === "week" && (
+                <WeeklyReport
+                    board_id={loaded.board.id}
+                    columns={loaded.columns}
+                    board_tasks={loaded.tasks}
+                    task_href={task_href}
+                />
+            )}
             {creating && loaded.kind === "board" && (
                 <CreateTaskDialog
                     boards={[loaded.board]}

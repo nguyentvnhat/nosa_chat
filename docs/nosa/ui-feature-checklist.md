@@ -130,33 +130,33 @@ thái trong Danh bạ, Cài đặt AI chỉ cho quản trị.
 ### Lỗi
 
 - [x] Đăng xuất không chạy: menu đóng ngay khi bấm nên form bị gỡ trước khi gửi; nay gửi form
-  ngay trong lúc bấm
+      ngay trong lúc bấm
 - [x] Màu chữ sai trong `/cai-dat` (chữ xám nhạt, không đọc được): máy bật giao diện tối thì
-  `/cai-dat` lấy màu chữ của giao diện tối trên nền trắng; nay `/cai-dat` luôn dùng giao diện sáng
+      `/cai-dat` lấy màu chữ của giao diện tối trên nền trắng; nay `/cai-dat` luôn dùng giao diện sáng
 - [x] Người giao bị @nhắc bởi chính việc mình giao: thẻ việc ghi "Người giao" bằng nhắc im lặng
-  (`@_**…**`), không còn gắn cờ "được nhắc"
+      (`@_**…**`), không còn gắn cờ "được nhắc"
 - [x] Biểu tượng thông báo bị "dính": Pop giao việc cho Thắng, Thắng đánh dấu xong; Pop thấy thông
-  báo, chuyển sang nhóm khác vẫn thấy thông báo ở Chat. Nguyên nhân: React chỉ đóng thông báo của
-  trình duyệt khi bấm vào nó; nay như web cũ, quay lại cửa sổ thì đóng hết, tin đã đọc (ở máy này hay
-  máy khác) thì đóng thông báo của tin đó. Đã chạy thử lại trên máy dev (giao việc, `xong`, xem nhóm,
-  chủ đề, chi tiết việc; máy tính và điện thoại): số chưa đọc đều về đúng
+      báo, chuyển sang nhóm khác vẫn thấy thông báo ở Chat. Nguyên nhân: React chỉ đóng thông báo của
+      trình duyệt khi bấm vào nó; nay như web cũ, quay lại cửa sổ thì đóng hết, tin đã đọc (ở máy này hay
+      máy khác) thì đóng thông báo của tin đó. Đã chạy thử lại trên máy dev (giao việc, `xong`, xem nhóm,
+      chủ đề, chi tiết việc; máy tính và điện thoại): số chưa đọc đều về đúng
 - [ ] Phân quyền có vấn đề: chưa rõ chỗ nào, cần hỏi lại anh Pop (thành viên thường thấy/làm được
-  gì không nên, hay bị chặn gì lẽ ra được làm)
+      gì không nên, hay bị chặn gì lẽ ra được làm)
 
 ### Cập nhật
 
 - [x] Giảm cỡ chữ của thanh bên (cột giữa, danh sách nhóm và chủ đề) xuống 1px; tab Nhóm trên điện
-  thoại giữ nguyên
+      thoại giữ nguyên
 - [x] Bỏ hẳn mục "Chế độ xem" ở thanh bên: Bảng tin tổng hợp đã có ở nút Chat trên thanh trái; Tin
-  hẹn giờ và Lời nhắc chuyển vào menu Công cụ (chỉ hiện khi có)
+      hẹn giờ và Lời nhắc chuyển vào menu Công cụ (chỉ hiện khi có)
 - [x] Làm rõ cách tạo chủ đề trong nhóm: Pop không biết tạo, phải tự đoán là gõ tên vào ô "chủ đề".
-  Nay có dòng "+ Chủ đề mới" dưới các chủ đề của nhóm đang mở ở thanh bên (chỉ hiện khi được tạo chủ
-  đề): mở nhóm, xóa trống ô Chủ đề và đặt con trỏ vào đó
+      Nay có dòng "+ Chủ đề mới" dưới các chủ đề của nhóm đang mở ở thanh bên (chỉ hiện khi được tạo chủ
+      đề): mở nhóm, xóa trống ô Chủ đề và đặt con trỏ vào đó
 - [x] Khi @nhắc người chưa ở trong nhóm, nếu người nhắc đủ quyền thêm người thì sau khi gửi, ô soạn
-  gợi ý "… chưa ở trong nhóm này" với nút "Mời vào nhóm" và "Bỏ qua" (chỉ là gợi ý, vì có thể nhắc
-  nhầm). Chủ đề không có thành viên riêng nên chỉ mời vào nhóm. Nhắc im lặng (`@_`) không tính
+      gợi ý "… chưa ở trong nhóm này" với nút "Mời vào nhóm" và "Bỏ qua" (chỉ là gợi ý, vì có thể nhắc
+      nhầm). Chủ đề không có thành viên riêng nên chỉ mời vào nhóm. Nhắc im lặng (`@_`) không tính
 - [ ] Thay "mỗi việc một chủ đề" bằng "chủ đề là chuyện gì, việc là thẻ trong chủ đề" (thay đổi
-  lớn, cần lên kế hoạch và thống nhất với anh Pop trước khi làm):
+      lớn, cần lên kế hoạch và thống nhất với anh Pop trước khi làm):
   - Việc tạo trong chủ đề/luồng nơi nó được giao, không mở chủ đề mới; giao từ "chung" thì nằm ở
     "chung"
   - Thẻ việc tự cập nhật (đổi hạn, chuyển cột, "Đang làm", "Xong ✓") ngay trên thẻ, không sinh
@@ -176,17 +176,17 @@ thái trong Danh bạ, Cài đặt AI chỉ cho quản trị.
 Chỉ có trên máy dev, không dùng trên VPS. Mọi tài khoản đăng nhập được không cần mật khẩu ở
 `/devlogin/`; các tài khoản có mật khẩu dưới đây dùng để thử trang `/login/`.
 
-| Email | Tên | Vai trò | Mật khẩu |
-| --- | --- | --- | --- |
-| nhatnguyen@uway.asia | Nguyễn Nhật | Chủ sở hữu | (dùng `/devlogin/`) |
-| le.thu.ha@uway.asia | Lê Thu Hà | Chủ sở hữu | (dùng `/devlogin/`) |
-| tran.minh.quan@uway.asia | Trần Minh Quân | Quản trị | (dùng `/devlogin/`) |
-| pham.ngoc.anh@uway.asia | Phạm Ngọc Anh | Điều phối viên | (dùng `/devlogin/`) |
-| dang.mai.linh@uway.asia | Đặng Mai Linh | Thành viên | `MatKhauMoi#2026x` (đổi qua luồng quên mật khẩu) |
-| vo.duc.thang@uway.asia, hoang.gia.bao@uway.asia, bui.thanh.tam@uway.asia | | Thành viên | (dùng `/devlogin/`) |
-| nguoi.moi.thu@uway.asia | Người Mới Thử | Thành viên | `MatKhauMoi#2026x` (tạo khi thử đăng ký) |
-| nguoi.duoc.moi@uway.asia | Người Mới Thử | Thành viên | `MatKhauMoi#2026x` (tạo khi thử link mời) |
-| ngo.quoc.huy@uway.asia | Ngô Quốc Huy | Khách | (dùng `/devlogin/`) |
+| Email                                                                    | Tên            | Vai trò        | Mật khẩu                                         |
+| ------------------------------------------------------------------------ | -------------- | -------------- | ------------------------------------------------ |
+| nhatnguyen@uway.asia                                                     | Nguyễn Nhật    | Chủ sở hữu     | (dùng `/devlogin/`)                              |
+| le.thu.ha@uway.asia                                                      | Lê Thu Hà      | Chủ sở hữu     | (dùng `/devlogin/`)                              |
+| tran.minh.quan@uway.asia                                                 | Trần Minh Quân | Quản trị       | (dùng `/devlogin/`)                              |
+| pham.ngoc.anh@uway.asia                                                  | Phạm Ngọc Anh  | Điều phối viên | (dùng `/devlogin/`)                              |
+| dang.mai.linh@uway.asia                                                  | Đặng Mai Linh  | Thành viên     | `MatKhauMoi#2026x` (đổi qua luồng quên mật khẩu) |
+| vo.duc.thang@uway.asia, hoang.gia.bao@uway.asia, bui.thanh.tam@uway.asia |                | Thành viên     | (dùng `/devlogin/`)                              |
+| nguoi.moi.thu@uway.asia                                                  | Người Mới Thử  | Thành viên     | `MatKhauMoi#2026x` (tạo khi thử đăng ký)         |
+| nguoi.duoc.moi@uway.asia                                                 | Người Mới Thử  | Thành viên     | `MatKhauMoi#2026x` (tạo khi thử link mời)        |
+| ngo.quoc.huy@uway.asia                                                   | Ngô Quốc Huy   | Khách          | (dùng `/devlogin/`)                              |
 
 Ảnh cho `/huong-dan` cần quyền quản trị (xóa chủ đề, mời người) chụp bằng
 `GUIDE_USER=nhatnguyen@uway.asia`.
@@ -244,7 +244,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Danh sách nhóm, tin nhắn riêng, số chưa đọc — `/register` + events
 - [x] Thư mục nhóm (channel folders) — `/channel_folders`
 - [x] Ghim mục vào sidebar (navigation views) — `/navigation_views`: bỏ qua, web cũ
-  không có giao diện cho tính năng này (chỉ có API)
+      không có giao diện cho tính năng này (chỉ có API)
 - [x] Danh sách người, chấm online — `POST /users/me/presence`, `/realm/presence`
 - [x] Tìm kiếm cơ bản — `GET /messages` (narrow)
 - [x] Tìm kiếm có toán tử nâng cao (người gửi, has:link, is:unread…)
@@ -262,11 +262,11 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Đính kèm, dán ảnh, kéo thả file — `POST /user_uploads`
 - [x] Giữ chữ gõ dở của từng cuộc trò chuyện khi chuyển qua lại (chỉ trong bộ nhớ, tải lại trang thì mất)
 - [ ] Bản nháp, làm sau (đã chốt 2026-12-10 là chưa cần): lưu qua lần tải lại trang, màn
-  hình danh sách bản nháp (mở lại, xóa), tự xóa sau 30 ngày, đồng bộ lên server theo cài
-  đặt "Đồng bộ bản nháp" — `/drafts`
+      hình danh sách bản nháp (mở lại, xóa), tự xóa sau 30 ngày, đồng bộ lên server theo cài
+      đặt "Đồng bộ bản nháp" — `/drafts`
 - [x] Hẹn giờ gửi — `/scheduled_messages`
 - [x] Nhắc lại tin, làm cùng thanh thao tác của tin (nút "Nhắc tôi về tin này" nằm trong
-  menu đó) — `/reminders`
+      menu đó) — `/reminders`
 - [x] Bình chọn, danh sách việc trong tin — `POST /messages` + `/json/submessage` (chưa công khai)
 - [x] Gọi video, gọi thoại (Jitsi) — link phía giao diện, `/calls/*`
 - [x] Giờ toàn cầu, mẫu câu lưu sẵn — `/saved_snippets`
@@ -285,7 +285,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Lịch sử sửa, xem nguồn — `GET /messages/{id}/history`
 - [x] Báo cáo tin vi phạm — `POST /messages/{id}/report`
 - [x] Tắt tiếng người dùng — `/users/me/muted_users`: ẩn tin, danh bạ, tin riêng như web cũ;
-  nút "Tắt tiếng" đặt trong thẻ hồ sơ người dùng (làm cùng mục đó), trước mắt tắt/bỏ ở `/cai-dat`
+      nút "Tắt tiếng" đặt trong thẻ hồ sơ người dùng (làm cùng mục đó), trước mắt tắt/bỏ ở `/cai-dat`
 - [x] Xem ảnh phóng to, video, spoiler, copy code
 - [x] Từ khóa cảnh báo: hiển thị — `/users/me/alert_words`
 - [x] Thanh thao tác nổi khi rê chuột (cảm xúc, trả lời, sửa, sao, thêm; nút tạo việc làm ở mục 5)
@@ -315,7 +315,7 @@ Mỗi khi xong một dòng, trong cùng việc đó:
 - [x] Mời người dùng, link mời — `/invites`, `/invites/multiuse`
 - [x] Cỡ chữ, độ rộng, giãn dòng (không làm chế độ tối)
 - [x] Khách xem nhóm công khai không cần đăng nhập: bỏ (đã chốt 2026-12-13); `/moi/` vẫn
-  bắt đăng nhập như trang chính hiện tại
+      bắt đăng nhập như trang chính hiện tại
 
 ### Bổ sung sau khi rà help center (2026-12-14)
 
@@ -333,9 +333,9 @@ có. Trang về app máy tính/điện thoại, thanh toán, nhập dữ liệu,
 - [x] Đổi tên chủ đề ngay trong menu chủ đề (mục "Đổi tên hoặc di chuyển chủ đề" mở hộp thoại di chuyển, chọn sẵn cả chủ đề, như web cũ; hiện theo quyền dời tin trong nhóm)
 - [x] Đi tới một ngày trong lịch sử tin (bấm vào nhãn ngày: Hôm nay / Hôm qua / Tuần trước hoặc chọn ngày; thanh "Đang xem tin từ …" có nút "Về tin mới nhất"; trong lúc xem ngày cũ, tin mới không tự hiện)
 - [x] Màn hình mặc định khi mở app trên máy tính, theo cài đặt "Màn hình mặc định" (Hộp thư / Hội thoại gần
-  đây / Bảng tin tổng hợp); điện thoại vẫn mở tab Tin nhắn như thiết kế đã chốt
+      đây / Bảng tin tổng hợp); điện thoại vẫn mở tab Tin nhắn như thiết kế đã chốt
 - [ ] Nơi rơi vào khi bấm tên nhóm, theo cài đặt "Khi bấm vào nhóm" (chủ đề mới nhất, mọi tin của nhóm, danh
-  sách chủ đề, chủ đề chưa đọc đầu tiên): React luôn mở mọi tin của nhóm như mockup; xem "Chờ quyết"
+      sách chủ đề, chủ đề chưa đọc đầu tiên): React luôn mở mọi tin của nhóm như mockup; xem "Chờ quyết"
 
 ### Điện thoại lệch mockup (so ngày 2026-12-14)
 
@@ -346,10 +346,10 @@ dữ liệu (số việc, ngày) hay do quy tắc của Việc (4 mức ưu tiê
 - [x] Tab Nhóm: thiếu ô "Tìm nhóm" và mục "Nhóm đã ghim" (thêm ô Tìm nhóm; mục "Nhóm đã ghim" đã có, hiện khi có nhóm được ghim)
 - [x] Chủ đề mở thành màn riêng: dòng phụ thiếu số người; nút "Đang theo dõi" khi đang theo dõi phải là nền xanh đặc (thêm số người; nút theo dõi vốn đã nền xanh khi đang theo dõi)
 - [x] Chat với Trợ lý: nhãn BOT và dòng mô tả ở đầu màn, không có hàng tab; nút "việc của tôi", "giao việc…", "trợ giúp"
-  phía trên ô soạn, đổi thành "đồng ý" / "hủy" khi Trợ lý hỏi xác nhận (có cả trên máy tính). "giao việc…" mở hộp
-  thoại "Việc mới" vì Trợ lý chỉ nhận lệnh giao việc trong nhóm
+      phía trên ô soạn, đổi thành "đồng ý" / "hủy" khi Trợ lý hỏi xác nhận (có cả trên máy tính). "giao việc…" mở hộp
+      thoại "Việc mới" vì Trợ lý chỉ nhận lệnh giao việc trong nhóm
 - [x] Việc của tôi: thiếu nút chuyển "Việc của tôi | Bảng việc", hàng lọc "Tôi phụ trách / Đang theo dõi / Đã xong", nhóm
-  "Hôm nay" và "Tuần này", nút tìm và nút "+" ("Đang theo dõi" và "Đã xong" lấy từ `GET /my-tasks?show=`; "Đã xong" hiện 100 việc xong gần nhất; "Bảng việc" liệt kê bảng của các nhóm)
+      "Hôm nay" và "Tuần này", nút tìm và nút "+" ("Đang theo dõi" và "Đã xong" lấy từ `GET /my-tasks?show=`; "Đã xong" hiện 100 việc xong gần nhất; "Bảng việc" liệt kê bảng của các nhóm)
 - [x] Bảng việc (Kanban, Gantt) là màn riêng có nút quay lại như thiết kế; cột bên cạnh ló ra và chấm trang; nút "Việc mới" nổi
 - [x] Chi tiết việc: thuộc tính hiện dạng chữ (bấm mới sửa) thay vì ô chọn; tab "Bình luận | Lịch sử" và ô soạn ở đáy (Bình luận là các tin trong chủ đề của việc; ô soạn nằm cuối các tin, cuộn cùng chi tiết; áp dụng cả máy tính)
 - [x] Tạo việc: Hủy / Việc mới / Tạo việc ở trên cùng; thuộc tính trong một khung có mũi tên
@@ -363,25 +363,25 @@ không có quyền, dựa trên dữ liệu trong `/register`, còn màn hình
 cấu hình quyền nằm ở `/cai-dat`.
 
 - [x] Vai trò (Chủ sở hữu, Quản trị, Điều phối viên, Thành viên, Khách): ẩn nút theo vai trò (đổi vai trò ở `/cai-dat`);
-  đổi vai trò thì nút đổi theo ngay, không cần tải lại
+      đổi vai trò thì nút đổi theo ngay, không cần tải lại
 - [x] Nhóm hệ thống (role:owners … nobody): đọc
 - [x] Quyền thành viên và nhắn tin (xem mọi người, thêm người vào nhóm, mời, link mời, nhắc @all, tin riêng): áp ở nút
-  (thêm người vào nhóm chưa có nút trong React, sẽ áp khi làm mục 4)
+      (thêm người vào nhóm chưa có nút trong React, sẽ áp khi làm mục 4)
 - [x] Quyền tạo mới (emoji, bot, nhóm người dùng, nhóm công khai/riêng tư/web công khai): áp ở nút
-  (React chưa có nút tạo nào, các nút này nằm ở `/cai-dat` và đã kiểm quyền ở đó; áp khi làm nút tạo nhóm ở mục 4)
+      (React chưa có nút tạo nào, các nút này nằm ở `/cai-dat` và đã kiểm quyền ở đó; áp khi làm nút tạo nhóm ở mục 4)
 - [x] Quyền tin nhắn và chủ đề (xóa, dời, giải quyết, chính sách chủ đề, tóm tắt): áp ở nút
-  (xóa chủ đề chỉ Quản trị như web cũ; ô soạn báo trước khi nhóm bắt buộc có chủ đề hoặc không
-  được tạo chủ đề mới; tóm tắt chủ đề bằng AI: React chưa có nút, web cũ chỉ hiện khi server bật AI)
+      (xóa chủ đề chỉ Quản trị như web cũ; ô soạn báo trước khi nhóm bắt buộc có chủ đề hoặc không
+      được tạo chủ đề mới; tóm tắt chủ đề bằng AI: React chưa có nút, web cũ chỉ hiện khi server bật AI)
 - [x] Giới hạn thời gian sửa/xóa/dời, khóa đổi tên/email/avatar: ẩn nút khi hết hạn (hết hạn sửa thì
-  nút Sửa thành Xem nguồn; đổi tên/email/avatar chỉ có ở `/cai-dat`, đã khóa ở đó)
+      nút Sửa thành Xem nguồn; đổi tên/email/avatar chỉ có ở `/cai-dat`, đã khóa ở đó)
 - [x] Quyền từng nhóm chat (gửi tin, tạo chủ đề, tham gia, thêm/bớt người, quản trị, xóa, dời, giải quyết): áp ở nút, khóa ô soạn tin khi không được gửi
-  (tạo chủ đề mới khi không có quyền: ô soạn báo trước và tắt nút Gửi, như web cũ)
+      (tạo chủ đề mới khi không có quyền: ô soạn báo trước và tắt nút Gửi, như web cũ)
 - [x] Kiểu riêng tư nhóm chat: biểu tượng ổ khóa
 - [x] Quyền nhóm người dùng (thêm/bớt, tham gia, rời, quản lý, nhắc tên): nhắc tên áp ở ô gợi ý;
-  quản lý tổ nằm ở `/cai-dat`
+      quản lý tổ nằm ở `/cai-dat`
 - [x] Quyền đặc biệt của server (is_staff, can_forge_sender…) [Không đổi]
 - [x] Quyền ứng dụng Việc: xem theo quyền xem nhóm nhà; hoàn thành/mở lại chỉ người được giao, người tạo, Điều phối viên trở lên; Cài đặt AI chỉ Chủ sở hữu, Quản trị: ẩn nút tương ứng
-  (quyền xem do server lọc; nút Hoàn thành/Mở lại và mục "Cài đặt AI" ẩn theo quyền)
+      (quyền xem do server lọc; nút Hoàn thành/Mở lại và mục "Cài đặt AI" ẩn theo quyền)
 
 ## 3. Cài đặt cá nhân
 
@@ -423,7 +423,7 @@ lý tổ" hiện cho mọi người trừ khách. Trang Nhóm và Tổ (hai cộ
 - [x] Mặc định cho người dùng mới
 - [x] Cách đăng nhập
 - [x] Nhóm mặc định
-- [x] Thư mục nhóm 
+- [x] Thư mục nhóm
 - [x] Emoji tùy chỉnh
 - [x] Linkifier
 - [x] Code playground
@@ -431,7 +431,7 @@ lý tổ" hiện cho mọi người trừ khách. Trang Nhóm và Tổ (hai cộ
 - [x] Người dùng (danh sách, vai trò, sửa, ngừng/kích hoạt, lời mời, bot tổ chức)
 - [x] Xuất dữ liệu
 - [x] Quản lý nhóm chat: tạo nhóm, thêm người ngay trong giao diện React; sửa, quyền, lưu trữ ở `/cai-dat`
-  (nút + cạnh "Nhóm" và nút thêm người ở đầu khung chat, theo mockup; bớt người ở `/cai-dat`)
+      (nút + cạnh "Nhóm" và nút thêm người ở đầu khung chat, theo mockup; bớt người ở `/cai-dat`)
 - [x] Quản lý nhóm người dùng (tổ)
 - [ ] Thanh toán, nhập dữ liệu, tạo tổ chức, tên miền phụ [Không đổi]
 
@@ -445,13 +445,17 @@ nên không đổi.
 - [x] Tab "Việc": danh sách + lọc (Tất cả / Của tôi / Quá hạn / Đã xong) — `GET /boards/{id}/tasks`
 - [x] Kanban kéo thả (và Shift + phím mũi tên như web Việc cũ; điện thoại: mỗi lần một cột, vuốt ngang hoặc bấm tên cột)
 - [x] Gantt (tính năng mới): thanh từ ngày bắt đầu tới hạn, màu theo trạng thái, việc chỉ có hạn là hình thoi, vạch hôm nay, xem 2 tuần / tháng (điện thoại: 1 tuần); việc chưa có hạn liệt kê riêng; bấm thanh mở chi tiết. Kéo thả đổi ngày: chưa quyết
+- [x] Báo cáo tuần "Tuần này" (tính năng mới, chỉ điều phối viên trở lên): xong trong tuần so với tuần trước,
+      quá hạn, đến hạn tuần tới, việc đứng yên > 7 ngày (không đổi cột, không bình luận), việc mở theo người và
+      cảnh báo quá tải theo ngưỡng chỉnh được (mặc định 10); nút "Gửi vào nhóm" đăng vào chủ đề "Tóm tắt hằng ngày"
+      — `GET /boards/{id}/weekly-report`, `POST /boards/{id}/weekly-report/send`, `PUT /settings/overload-threshold`
 - [x] Nút "Giao việc", "Tạo việc từ tin này" — `POST /boards/{id}/tasks`
-  ("Giao việc" ở ô soạn tin, "Việc mới" ở tab Việc; "Tạo việc từ tin này" ở thanh thao tác của tin trên máy
-  tính, tự quyết 2026-12-13 theo đề xuất: tiêu đề lấy từ nội dung tin, mô tả ghi "Từ tin của …" kèm link,
-  tin riêng thì chọn bảng; trên điện thoại chờ quyết nhấn giữ vào tin)
+      ("Giao việc" ở ô soạn tin, "Việc mới" ở tab Việc; "Tạo việc từ tin này" ở thanh thao tác của tin trên máy
+      tính, tự quyết 2026-12-13 theo đề xuất: tiêu đề lấy từ nội dung tin, mô tả ghi "Từ tin của …" kèm link,
+      tin riêng thì chọn bảng; trên điện thoại chờ quyết nhấn giữ vào tin)
 - [x] Mục "Việc của tôi" ở sidebar — `GET /my-tasks`
 - [x] Chi tiết việc (sửa tiêu đề, mô tả, ngày, ưu tiên, lặp lại; cả cột và người phụ trách)
-  (mô tả đang là ô chữ thường, chưa xem trước markdown như web Việc cũ)
+      (mô tả đang là ô chữ thường, chưa xem trước markdown như web Việc cũ)
 - [x] Tích hoàn thành / mở lại trong tab "Việc" (nút trong chi tiết việc, như web Việc cũ; mockup không vẽ ô tích trên thẻ) — `/tasks/{id}/complete`, `/reopen`, `/assign`
 - [x] Người theo dõi, lịch sử, lời nhắc
 - [x] Bấm thẻ việc mở trao đổi của việc (chủ đề): tab "Trao đổi" trong chi tiết việc, kèm link "Trao đổi trong chat"
@@ -459,24 +463,24 @@ nên không đổi.
 - [x] Cài đặt thông báo việc (menu bánh răng → "Thông báo của Việc")
 - [x] Cài đặt AI (chỉ Chủ sở hữu, Quản trị)
 - [x] Hiển thị đẹp tin của Trợ lý: thẻ việc, trả lời lệnh, tóm tắt hằng ngày, nhắc hạn
-  (thẻ việc có khung như mockup, bấm mở chi tiết việc; nhãn BOT cạnh tên; các tin khác là markdown thường)
+      (thẻ việc có khung như mockup, bấm mở chi tiết việc; nhãn BOT cạnh tên; các tin khác là markdown thường)
 - [x] Trợ lý vẫn chạy: giao việc, `việc của tôi`, `xong`, thả ✅, `trợ giúp`, AI có xác nhận, đồng bộ chủ đề, việc lặp lại, nhắc hạn, tóm tắt 08:00, tin tổng hợp [Không đổi]
-  (2026-12-13: code `nosa_agent` không đổi so với nhánh gốc; 283 test Python và 17 test giao diện của Trợ lý đều qua)
+      (2026-12-13: code `nosa_agent` không đổi so với nhánh gốc; 283 test Python và 17 test giao diện của Trợ lý đều qua)
 
 ## 6. Tính năng riêng của fork
 
 - [x] Thương hiệu Uway Chat (logo, tiêu đề trang, link uway.asia)
-  (logo tổ chức đã tải lên hiện ở thanh bên, không có thì chữ cái đầu; tiêu đề tab đổi theo tên tổ chức;
-  menu bánh răng có "Về Uway Chat" tới uway.asia, "Hướng dẫn sử dụng" và "Đăng xuất")
+      (logo tổ chức đã tải lên hiện ở thanh bên, không có thì chữ cái đầu; tiêu đề tab đổi theo tên tổ chức;
+      menu bánh răng có "Về Uway Chat" tới uway.asia, "Hướng dẫn sử dụng" và "Đăng xuất")
 - [x] Đa ngôn ngữ trong React: tiếng Việt và tiếng Anh, mặc định tiếng Việt; không còn chuỗi viết cứng trong code
-  (mọi chuỗi qua `t()` trong `web/src/moi/i18n.ts`; bản tiếng Anh thiếu khóa nào thì `tsc` báo lỗi)
+      (mọi chuỗi qua `t()` trong `web/src/moi/i18n.ts`; bản tiếng Anh thiếu khóa nào thì `tsc` báo lỗi)
 - [x] Chuỗi tiếng Việt đúng thuật ngữ (Nhóm, Tổ, Chủ đề), chuỗi tiếng Anh tương ứng (channel, user group, topic)
 - [x] Đổi ngôn ngữ trong cài đặt cá nhân thì React đổi theo ngay (vẽ lại cả app, hộp thoại đang mở sẽ đóng)
 - [x] `/cai-dat`, trang đăng nhập và `/viec` theo cùng ngôn ngữ của người dùng
-  (`/cai-dat` và đăng nhập do server dịch; tab Việc của React theo ngôn ngữ; trang `/viec` cũ
-  chỉ có tiếng Việt, xem "Chờ quyết")
+      (`/cai-dat` và đăng nhập do server dịch; tab Việc của React theo ngôn ngữ; trang `/viec` cũ
+      chỉ có tiếng Việt, xem "Chờ quyết")
 - [x] Ngôn ngữ của tổ chức ưu tiên hơn trình duyệt, đọc từ `/register` (React không đọc ngôn ngữ
-  trình duyệt; trang chưa đăng nhập dùng ngôn ngữ tổ chức nhờ `LocaleMiddleware` của fork)
+      trình duyệt; trang chưa đăng nhập dùng ngôn ngữ tổ chức nhờ `LocaleMiddleware` của fork)
 - [x] Form tạo nhóm mới mặc định chỉ có chat chung (hộp "Tạo nhóm mới" của React chọn sẵn `empty_topic_only` khi người dùng được đổi chính sách chủ đề)
 - [x] "Việc của tôi" mở từ nút "Việc tôi" ở thanh xanh; sidebar không lặp lại mục này
 - [x] Sắp nhóm theo tin mới nhất (đọc `NOSA_SIDEBAR_RECENT_FIRST`, `/moi/` truyền qua trang vì API không có)
@@ -485,19 +489,19 @@ nên không đổi.
 - [x] Link "Cài đặt AI" trong menu (menu bánh răng, chỉ hiện cho Chủ sở hữu, Quản trị)
 - [x] Ô soạn luôn mở trong hội thoại; không thừa khoảng trống cuối danh sách tin
 - [x] Nút "+" và "Aa" gom nút ô soạn tin (Ảnh, File hiện sẵn như mockup; nút định dạng mở các nút định dạng,
-  "+" mở gọi video, gọi thoại, giờ toàn cầu, mẫu câu; mỗi lần mở một nhóm)
+      "+" mở gọi video, gọi thoại, giờ toàn cầu, mẫu câu; mỗi lần mở một nhóm)
 - [x] Revert commit sửa `zerver/lib/avatar.py`; avatar chữ cái do React vẽ (người dùng Jdenticon vẫn hiện
-  ảnh hoa văn, xem "Chờ quyết")
+      ảnh hoa văn, xem "Chờ quyết")
 - [x] Bộ biến màu, font Be Vietnam Pro dùng chung cho React (chat, `/viec`) và `/cai-dat`
-  (`web/styles/uway_theme.css`, dùng cả cho `/huong-dan` và trang đăng nhập)
+      (`web/styles/uway_theme.css`, dùng cả cho `/huong-dan` và trang đăng nhập)
 - [x] PWA: manifest, biểu tượng, cài lên màn hình điện thoại (Chrome báo cài được ở `/moi/`; app cài
-  vẫn mở `/` cho tới khi đổi ở mục 7)
+      vẫn mở `/` cho tới khi đổi ở mục 7)
 - [x] Giao diện điện thoại kiểu app: một cột, thanh tab dưới, vuốt quay lại, bàn phím không che ô soạn
-  (5 tab, menu "+", lọc Tin nhắn, chủ đề xổ dưới nhóm, tab Tôi; nút ‹ quay lại; vuốt từ mép trái chỉ khi
-  cài lên màn hình, vì trong trình duyệt cử chỉ đó đã là quay lại; `/cai-dat` không còn tràn ngang.
-  Chưa có: ô "Tìm nhóm" ở tab Nhóm, thao tác nhấn giữ vào tin (chờ quyết))
+      (5 tab, menu "+", lọc Tin nhắn, chủ đề xổ dưới nhóm, tab Tôi; nút ‹ quay lại; vuốt từ mép trái chỉ khi
+      cài lên màn hình, vì trong trình duyệt cử chỉ đó đã là quay lại; `/cai-dat` không còn tràn ngang.
+      Chưa có: ô "Tìm nhóm" ở tab Nhóm, thao tác nhấn giữ vào tin (chờ quyết))
 - [x] Trang hướng dẫn `/huong-dan`: danh sách tính năng bên trái, hướng dẫn có ảnh bên phải, dùng được trên điện thoại; đủ mục cho mọi tính năng đã làm
-  (thêm mục "Dùng trên điện thoại"; ảnh chụp lại 2026-12-14)
+      (thêm mục "Dùng trên điện thoại"; ảnh chụp lại 2026-12-14)
 - [x] Tên tiếng Việt cho bot hệ thống vẫn đúng [Không đổi] (Thông báo, Chào mừng, Cổng email, Trợ lý)
 
 ## 6b. Đăng nhập và tài khoản
@@ -509,19 +513,19 @@ chạy đúng và không lộ chữ "Zulip" (kể cả trang trung gian của Go
 
 - [x] Đăng nhập bằng email và mật khẩu (`EmailAuthBackend`) (đã thử: đúng, sai mật khẩu, giữ link `next=`)
 - [ ] Đăng nhập bằng Google (`GoogleAuthBackend`), khả năng cao là cách team đang dùng
-  (máy dev chưa cấu hình Google nên chưa thử được; cần thử trên VPS, và xem tên ứng dụng trên màn
-  đồng ý của Google trong Google Cloud Console không phải "Zulip")
+      (máy dev chưa cấu hình Google nên chưa thử được; cần thử trên VPS, và xem tên ứng dụng trên màn
+      đồng ý của Google trong Google Cloud Console không phải "Zulip")
 - [ ] Các cách khác nếu có bật: GitHub, GitLab, Apple, Microsoft (Azure AD), Discord, SAML, OpenID Connect, LDAP, Remote user (SSO qua nginx)
-  (nút đã theo style mới; cần xem `AUTHENTICATION_BACKENDS` trên VPS để biết cách nào đang bật rồi thử)
+      (nút đã theo style mới; cần xem `AUTHENTICATION_BACKENDS` trên VPS để biết cách nào đang bật rồi thử)
 - [x] Đăng nhập ở máy dev (`DevAuthBackend`): vẫn chạy để test
 - [x] Đăng ký tài khoản mới, nhận lời mời, xác nhận email, chọn tên khi đăng ký (đã thử cả đăng ký
-  thường và link mời)
+      thường và link mời)
 - [x] Quên mật khẩu, đặt lại mật khẩu (nút "Submit" chưa được dịch, đã sửa)
 - [x] Đăng xuất (từ menu React; trên điện thoại ở tab Tôi)
 - [x] Đăng nhập trên app di động (luồng cho app) vẫn chạy [Không đổi] (code đăng nhập không đổi so với nhánh gốc)
 - [x] Trang tìm tài khoản, tổ chức bị ngừng, link hết hạn
 - [x] Sau khi đăng nhập chuyển đúng vào giao diện React (và giữ link `next=` tới tin/chủ đề)
-  (link `/moi/#…` quay lại đúng chỗ; đăng nhập không có `next=` vào `/`, tức React sau khi đổi ở mục 7)
+      (link `/moi/#…` quay lại đúng chỗ; đăng nhập không có `next=` vào `/`, tức React sau khi đổi ở mục 7)
 
 ## 6c. Bỏ chữ "Zulip" khỏi mọi chỗ người dùng thấy
 
@@ -531,13 +535,13 @@ biến, module, API giữ nguyên.
 
 - [x] Giao diện React: chuỗi, tiêu đề tab, logo, favicon (rà 2026-12-14: không còn chuỗi nào)
 - [x] `/cai-dat`: chuỗi cài đặt, link "Zulip help", thông tin phiên bản, "Powered by Zulip"
-  (bản dịch vi/en không còn chữ Zulip; nút "?" đã ẩn)
+      (bản dịch vi/en không còn chữ Zulip; nút "?" đã ẩn)
 - [x] Trang đăng nhập, đăng ký, quên mật khẩu, lỗi 404/500, tổ chức bị ngừng (tiêu đề "… | Uway Chat", chân trang ẩn)
 - [x] Email gửi đi: tiêu đề, nội dung, chân email, tên người gửi (chuỗi qua bản dịch; thẻ `<title>` sửa 2026-12-14)
 - [x] Thông báo trình duyệt và push di động (rà 2026-12-14: thông báo trình duyệt của React chỉ có tên người gửi, nhóm, chủ đề; lỗi dịch vụ push đã dịch thành "Uway Chat" ở vi và en; nội dung push lấy tên tổ chức và người gửi)
 - [x] Tin hệ thống của bot (Notification Bot, Welcome Bot…) (chuỗi qua bản dịch, tên bot tiếng Việt)
 - [x] Ẩn mọi link trợ giúp (zulip.com/help, "?", "Trợ giúp" trong menu, link trong lỗi và email)
-  (2026-12-14: nút "?" ẩn; link giữa câu ở `/cai-dat`, trang đăng nhập, trang lỗi và email thành chữ thường, theo quyết định "bỏ link, giữ chữ")
+      (2026-12-14: nút "?" ẩn; link giữa câu ở `/cai-dat`, trang đăng nhập, trang lỗi và email thành chữ thường, theo quyết định "bỏ link, giữ chữ")
 - [x] PWA manifest, meta tag, tiêu đề trang khi chia sẻ link
 - [x] `/viec` và tin của Trợ lý
 - [x] Không làm app máy tính; team dùng web
@@ -546,30 +550,30 @@ biến, module, API giữ nguyên.
 ## 7. Điều kiện thay giao diện cũ
 
 - [ ] Mọi màn hình React khớp mockup đã thống nhất (so ảnh chụp từng màn hình với mockup)
-  (2026-12-14: đã so màn chat nhóm có chủ đề mở. Thêm nút "Tin nhắn mới" và dòng "N thành viên · mô tả";
-  thanh bên rộng hơn và chữ to hơn mockup là theo yêu cầu đã chốt. Còn số trên tab và 3 nút đầu khung, xem
-  "Chờ quyết"; chưa so các hộp thoại và tab Việc)
-  (2026-12-14, máy tính: đã thêm số trên tab, 3 nút đầu khung, nút × và nhãn ô của hộp thoại, link "Xem N thành viên",
-  thẻ chủ đề ở tab Chủ đề; tab Việc khớp. Khác còn lại: mockup có ô soạn dưới tab Việc và tab Chủ đề.
-  Điện thoại: còn lệch, xem "Điện thoại lệch mockup" dưới đây)
+      (2026-12-14: đã so màn chat nhóm có chủ đề mở. Thêm nút "Tin nhắn mới" và dòng "N thành viên · mô tả";
+      thanh bên rộng hơn và chữ to hơn mockup là theo yêu cầu đã chốt. Còn số trên tab và 3 nút đầu khung, xem
+      "Chờ quyết"; chưa so các hộp thoại và tab Việc)
+      (2026-12-14, máy tính: đã thêm số trên tab, 3 nút đầu khung, nút × và nhãn ô của hộp thoại, link "Xem N thành viên",
+      thẻ chủ đề ở tab Chủ đề; tab Việc khớp. Khác còn lại: mockup có ô soạn dưới tab Việc và tab Chủ đề.
+      Điện thoại: còn lệch, xem "Điện thoại lệch mockup" dưới đây)
 - [x] Trang `/cai-dat` chạy đủ, style khớp giao diện React
-  (2026-12-14: duyệt cả 23 mục cài đặt, không lỗi JS, không còn chữ hay link Zulip; ô "Khi bấm vào nhóm" đã ẩn theo quyết định)
+      (2026-12-14: duyệt cả 23 mục cài đặt, không lỗi JS, không còn chữ hay link Zulip; ô "Khi bấm vào nhóm" đã ẩn theo quyết định)
 - [ ] Mọi dòng ở mục 1–6 đã làm, có test, chạy đúng trên máy tính và điện thoại
 - [ ] So từng luồng với bản cũ: cùng kết quả, cùng quyền
-  (2026-12-14, lần 2: mở thử 18 màn ở cả máy tính và điện thoại, tất cả tải xong, không lỗi JS, không lỗi 5xx.
-  Hộp thoại "Tạo nhóm mới" và "Thêm người vào nhóm" khớp mockup; mở hộp thoại thì con trỏ vào ô đầu tiên như mockup)
-  (2026-12-14: React gọi đúng API như web cũ; đã chạy thử gửi, gắn sao, thả cảm xúc, sửa, xóa và đối chiếu kết quả trên server, đều đúng. Quyền đã kiểm với 5 vai trò. Chưa chạy hết mọi luồng một lượt)
+      (2026-12-14, lần 2: mở thử 18 màn ở cả máy tính và điện thoại, tất cả tải xong, không lỗi JS, không lỗi 5xx.
+      Hộp thoại "Tạo nhóm mới" và "Thêm người vào nhóm" khớp mockup; mở hộp thoại thì con trỏ vào ô đầu tiên như mockup)
+      (2026-12-14: React gọi đúng API như web cũ; đã chạy thử gửi, gắn sao, thả cảm xúc, sửa, xóa và đối chiếu kết quả trên server, đều đúng. Quyền đã kiểm với 5 vai trò. Chưa chạy hết mọi luồng một lượt)
 - [x] Kiểm tra quyền với cả 5 vai trò
-  (2026-12-14, máy dev, mỗi vai trò một tài khoản trong bảng ở đầu file: menu bánh răng, nút tạo nhóm, nút
-  mời người, nút thêm người vào nhóm, ô soạn, "Xóa chủ đề" trong từng nhóm đều khớp với kiểm quyền của
-  server. Chủ sở hữu và Quản trị có thêm Người dùng, Cài đặt tổ chức, Cài đặt AI, Xóa chủ đề; Khách không
-  tạo nhóm, không mời, không thêm người; Thành viên bị khóa ô soạn ở "Thông báo công ty")
+      (2026-12-14, máy dev, mỗi vai trò một tài khoản trong bảng ở đầu file: menu bánh răng, nút tạo nhóm, nút
+      mời người, nút thêm người vào nhóm, ô soạn, "Xóa chủ đề" trong từng nhóm đều khớp với kiểm quyền của
+      server. Chủ sở hữu và Quản trị có thêm Người dùng, Cài đặt tổ chức, Cài đặt AI, Xóa chủ đề; Khách không
+      tạo nhóm, không mời, không thêm người; Thành viên bị khóa ô soạn ở "Thông báo công ty")
 - [ ] Deploy lên VPS bằng đúng cách cũ, không sửa gì trên server
 - [ ] Thử cập nhật Zulip mới nhất một lần, giao diện mới vẫn chạy
 - [x] `git grep -i zulip` trên phần hiển thị không còn kết quả nào người dùng thấy được
-  (2026-12-14: chuỗi trong template đều qua bản dịch đã đổi tên; chân trang "© Kandra Labs" có trong HTML nhưng bị ẩn; `/devtools/` chỉ có ở máy dev)
+      (2026-12-14: chuỗi trong template đều qua bản dịch đã đổi tên; chân trang "© Kandra Labs" có trong HTML nhưng bị ẩn; `/devtools/` chỉ có ở máy dev)
 - [x] Rà 259 trang help center (`starlight_help/`), bổ sung tính năng nhỏ còn thiếu vào checklist này
-  (2026-12-14: thêm mục "Bổ sung sau khi rà help center" ở phần 1)
+      (2026-12-14: thêm mục "Bổ sung sau khi rà help center" ở phần 1)
 
 ## 8. Mã hóa dữ liệu khi lưu (GDPR, làm sau)
 
@@ -606,13 +610,15 @@ cung cấp VPS khi server đang chạy.
   ```
 
   Chạy ổn thì xóa `*.old` và `systemctl disable postgresql` (chưa mở khóa thì không có dữ liệu).
+
 - [ ] Script `/root/unlock.sh` chạy sau mỗi lần reboot:
 
   ```bash
   cryptsetup open /encrypted.img securedata && mount /dev/mapper/securedata /secure
   systemctl start postgresql && /home/zulip/deployments/current/scripts/start-server
   ```
+
 - [ ] Mã hóa backup trước khi đưa ra khỏi VPS: `gpg --symmetric --cipher-algo AES256 file.tar.gz`
-  (hoặc `WALG_LIBSODIUM_KEY` nếu dùng wal-g, SSE nếu lưu S3)
+      (hoặc `WALG_LIBSODIUM_KEY` nếu dùng wal-g, SSE nếu lưu S3)
 - [ ] Phần GDPR còn lại: bật chính sách lưu tin (message retention), ghi quy trình xóa và xuất dữ liệu người
-  dùng (Zulip có sẵn), chính sách quyền riêng tư, hợp đồng DPA với nhà cung cấp VPS
+      dùng (Zulip có sẵn), chính sách quyền riêng tư, hợp đồng DPA với nhà cung cấp VPS

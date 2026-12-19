@@ -22,6 +22,8 @@ const puppeteer = require("puppeteer");
 
 const base_url = process.env.GUIDE_URL ?? "http://localhost:9991";
 const user = process.env.GUIDE_USER ?? "dang.mai.linh@uway.asia";
+// For what only moderators see, like the weekly report.
+const moderator = process.env.GUIDE_MODERATOR ?? "pham.ngoc.anh@uway.asia";
 const only = process.env.GUIDE_ONLY?.split(",");
 const out_dir = path.join(__dirname, "../../web/images/huong-dan");
 
@@ -31,15 +33,20 @@ async function main() {
             process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         headless: true,
     });
-    const page = await browser.newPage();
-    page.setDefaultTimeout(90_000);
-    await page.setViewport({width: 1280, height: 800, deviceScaleFactor: 2});
+    let page;
 
-    await page.goto(`${base_url}/devlogin/`, {waitUntil: "domcontentloaded"});
-    await Promise.all([
-        page.waitForNavigation({waitUntil: "domcontentloaded"}),
-        page.click(`[value="${user}"]`),
-    ]);
+    // Opens a new window, with its own cookies, logged in as `email`.
+    async function log_in(email) {
+        page = await (await browser.createBrowserContext()).newPage();
+        page.setDefaultTimeout(90_000);
+        await page.setViewport({width: 1280, height: 800, deviceScaleFactor: 2});
+        await page.goto(`${base_url}/devlogin/`, {waitUntil: "domcontentloaded"});
+        await Promise.all([
+            page.waitForNavigation({waitUntil: "domcontentloaded"}),
+            page.click(`[value="${email}"]`),
+        ]);
+    }
+    await log_in(user);
 
     async function open(hash) {
         await page.goto(`${base_url}/moi/${hash}`, {waitUntil: "domcontentloaded"});
@@ -168,6 +175,7 @@ async function main() {
         }
     }
     await shot("tab-viec", ".moi-chat", {height: 520});
+    const board_hash = new URL(page.url()).hash;
 
     // The same board as a Kanban board and a timeline, then a task's details.
     async function choose(label) {
@@ -673,6 +681,14 @@ async function main() {
     await page.waitForSelector(".moi-sheet[open]");
     await shot("dien-thoai-nhan-giu", ".moi-app");
     await page.keyboard.press("Escape");
+
+    // The weekly report on the same board, which only moderators and above see.
+    await log_in(moderator);
+    await open(board_hash);
+    await page.waitForSelector(".moi-segmented button");
+    await choose("Tuần này");
+    await page.waitForSelector(".moi-week-stats");
+    await shot("tuan-nay", ".moi-chat", {height: 760});
 
     await browser.close();
 }

@@ -60,6 +60,7 @@ import trang_thai_cong_viec from "../../images/huong-dan/trang-thai-cong-viec.we
 import trang_thai from "../../images/huong-dan/trang-thai.webp";
 import trao_doi_viec from "../../images/huong-dan/trao-doi-viec.webp";
 import trich_dan from "../../images/huong-dan/trich-dan.webp";
+import tuan_nay from "../../images/huong-dan/tuan-nay.webp";
 import viec_can_lam from "../../images/huong-dan/viec-can-lam.webp";
 import viec_cua_toi from "../../images/huong-dan/viec-cua-toi.webp";
 import xem_anh from "../../images/huong-dan/xem-anh.webp";
@@ -404,6 +405,36 @@ export const groups: Group[] = [
                     {
                         type: "tip",
                         text: "Việc chưa có hạn không hiện trên lịch. Bấm dòng **… việc chưa có hạn · Xem** ở dưới để xem chúng. Trên điện thoại lịch hiện từng tuần; bấm biểu tượng thanh ngang ở góc phải để mở.",
+                    },
+                ],
+            },
+            {
+                id: "tuan-nay",
+                title: "Báo cáo tuần cho quản lý",
+                icon: "report",
+                summary:
+                    "Xem nhanh tuần này nhóm làm được gì, việc nào bị bỏ quên, ai đang ôm quá nhiều việc.",
+                blocks: [
+                    {type: "image", src: tuan_nay, alt: "Báo cáo tuần của nhóm"},
+                    {
+                        type: "steps",
+                        items: [
+                            "Mở tab **Việc** của nhóm.",
+                            "Bấm **Tuần này** ở góc phải.",
+                            "Bấm **Gửi vào nhóm** để đăng báo cáo vào chủ đề **Tóm tắt hằng ngày** của nhóm, cho cả nhóm cùng xem.",
+                        ],
+                    },
+                    {
+                        type: "text",
+                        text: "Bốn ô ở trên cho biết số việc xong trong tuần (so với tuần trước), số việc quá hạn, số việc đến hạn tuần tới và số việc đứng yên. **Việc đứng yên** là việc chưa xong mà hơn 7 ngày không ai chuyển cột, không ai nhắn trong chủ đề của việc: rất có thể đã bị quên. Bấm vào việc để mở.",
+                    },
+                    {
+                        type: "text",
+                        text: "**Việc mở theo người** đếm việc chưa xong của từng người: đỏ là quá hạn, xanh đậm là đang làm, xanh nhạt là chưa làm. Ai có nhiều việc hơn **Ngưỡng** sẽ được báo quá tải, để bạn san bớt việc cho người khác. Gõ số mới vào ô **Ngưỡng** để đổi; ngưỡng dùng chung cho cả công ty.",
+                    },
+                    {
+                        type: "tip",
+                        text: "Chỉ điều phối viên, quản trị viên và chủ sở hữu thấy mục **Tuần này**. Thành viên không thấy.",
                     },
                 ],
             },

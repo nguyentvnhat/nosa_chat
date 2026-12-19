@@ -1111,7 +1111,13 @@ class TaskService:
         )
 
     def note_comment(self, actor_id: int, task: TaskSnapshot, message_id: int) -> None:
-        """Queues a new message in the task's topic for the task's people."""
+        """Records a new message in the task's topic and queues it for the task's people.
+
+        Like `attach_card`, this neither bumps the version nor adds history.
+        """
+        self.connection.execute(
+            update(Task).where(Task.id == task.id).values(last_comment_at=func.now())
+        )
         self._queue_notifications(actor_id, task, "comment", None, message_id)
 
     def due_notification_recipients(self, queued_before: datetime) -> list[int]:

@@ -180,6 +180,9 @@ class Task(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The latest message someone other than the bot sent in the task's
+    # topic, for finding tasks left untouched.
+    last_comment_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Optimistic locking (ADR-012).
     version: Mapped[int] = mapped_column(Integer, server_default="1")
 

@@ -3,6 +3,9 @@
 #
 # Usage: tools/nosa/release.sh [git-ref]   (default: origin/main)
 #
+# For another VPS, set NOSA_VPS and NOSA_SITE, e.g.
+#   NOSA_VPS=root@150.95.104.246 NOSA_SITE=https://chat.trivo.vn tools/nosa/release.sh
+#
 # Steps: check the ref is pushed -> build image pinned to the commit ->
 # push to ghcr.io -> on the VPS: back up, switch image, start (migrations
 # run automatically when the container boots) -> health check.
@@ -10,6 +13,7 @@
 set -euo pipefail
 
 VPS="${NOSA_VPS:-kelpyadmin@184.168.122.14}"
+SITE="${NOSA_SITE:-https://chat.uway.asia}"
 REMOTE_DIR=/opt/zulip/docker-zulip
 IMAGE=ghcr.io/nguyentvnhat/nosa-chat
 GIT_URL=https://github.com/nguyentvnhat/nosa_chat.git
@@ -91,10 +95,10 @@ REMOTE
 ssh -t "$VPS" "sudo bash /tmp/nosa-deploy.sh '$IMAGE' '$TAG' '$REMOTE_DIR'"
 
 echo "== 5/5 Health check"
-code=$(curl -s -o /dev/null -w '%{http_code}' https://chat.uway.asia/login/)
+code=$(curl -s -o /dev/null -w "%{http_code}" "$SITE/login/")
 if [ "$code" != 200 ]; then
-    echo "!! https://chat.uway.asia/login/ returned $code." >&2
+    echo "!! $SITE/login/ returned $code." >&2
     echo "   Roll back with: tools/nosa/rollback.sh" >&2
     exit 1
 fi
-echo "Deployed $TAG: https://chat.uway.asia"
+echo "Deployed $TAG: $SITE"

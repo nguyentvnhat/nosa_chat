@@ -18,7 +18,7 @@ hoặc làm tay đều được.
 | Image | `ghcr.io/nguyentvnhat/nosa-chat:<mã commit>` (public) |
 | Cổng | Zulip chỉ nghe `127.0.0.1:8080`; Apache (vhost `chat.uway.asia.conf` + certbot) chuyển tiếp từ 443 |
 | Cấu hình | `compose.override.yaml` (dòng `image:`), bí mật trong `.env` (không chia sẻ, không commit) |
-| Sao lưu | `/opt/zulip/backups/` |
+| Sao lưu | `/opt/zulip/backups/` (lúc release); hằng đêm trong `daily/` và `weekly/` |
 
 VPS dùng chung với các website khác (Apache, MySQL, Node). Không sửa vhost khác
 của Apache.
@@ -121,7 +121,8 @@ Các lệnh chạy trong `/opt/zulip/docker-zulip`.
 
 - Luôn dùng tag là mã commit, không dùng `latest`, để biết VPS đang chạy code
   nào và quay lại được.
-- Dọn bớt bản sao lưu cũ trong `/opt/zulip/backups/` để không đầy ổ đĩa.
+- Dọn bớt bản sao lưu cũ trong `/opt/zulip/backups/` để không đầy ổ đĩa
+  (`release.sh` giữ 5 bản; `backup.sh` tự dọn `daily/` và `weekly/`).
 - Cài đặt tổ chức sau khi tạo: `docs/nosa/org-setup.md`.
 
 ## Nhiều VPS
@@ -160,7 +161,17 @@ trỏ về IP của VPS.
    ssh -t root@<ip> bash /tmp/set-email.sh <tài-khoản-gửi> <email-nhận-thử>
    ```
 
-4. Thêm một dòng vào `tools/nosa/vps.tsv` và một dòng `install` vào
+4. Sao lưu hằng đêm lúc 2:00, giữ 7 bản ngày và 4 bản tuần trong
+   `/opt/zulip/backups/daily/` và `weekly/`. Bản sao lưu nằm trên chính VPS,
+   nên thỉnh thoảng tải một bản về máy.
+
+   ```bash
+   scp tools/nosa/backup.sh root@<ip>:/tmp/
+   ssh -t root@<ip> bash /tmp/backup.sh install
+   scp -r 'root@<ip>:/opt/zulip/backups/weekly' ~/Downloads/nosa-backup-<tên-vps>
+   ```
+
+5. Thêm một dòng vào `tools/nosa/vps.tsv` và một dòng `install` vào
    `docs/nosa/vps-log.md`, rồi commit.
 
 Đổi mật khẩu trong `.env` sau lần cài đầu không có tác dụng: container chỉ chép

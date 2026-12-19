@@ -11,3 +11,4 @@ Danh sách VPS nằm trong `tools/nosa/vps.tsv`. Thêm VPS mới: cài bằng
 | Thời gian | VPS | Thao tác | Image | Người làm |
 |---|---|---|---|---|
 | 2026-12-05 | uway | install | ghcr.io/nguyentvnhat/nosa-chat:1caf677 | nhatnguyen |
+| 2026-12-19 09:23 | trivo | install | ghcr.io/nguyentvnhat/nosa-chat:604ce9d | nhatnguyen |
